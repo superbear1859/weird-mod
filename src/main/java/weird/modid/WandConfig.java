@@ -1,7 +1,7 @@
 package weird.modid;
 
 /**
- * Runtime-tunable configuration values for the Pig Zombifier Wand and Unzombifing Wand.
+ * Runtime-tunable configuration values for wands and swords.
  */
 public final class WandConfig {
 	public static final double DEFAULT_RANGE = 32.0;
@@ -32,6 +32,14 @@ public final class WandConfig {
 	public static final int MIN_DUST_COOLDOWN = 0;
 	public static final int MAX_DUST_COOLDOWN = 200;
 
+	public static final double DEFAULT_QUAKE_SIZE = 5.0;
+	public static final double MIN_QUAKE_SIZE = 3.0;
+	public static final double MAX_QUAKE_SIZE = 25.0;
+
+	public static final int DEFAULT_QUAKE_COOLDOWN = 16;
+	public static final int MIN_QUAKE_COOLDOWN = 0;
+	public static final int MAX_QUAKE_COOLDOWN = 200;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -40,6 +48,9 @@ public final class WandConfig {
 	private static volatile double dustRange = DEFAULT_DUST_RANGE;
 	private static volatile double dustWidth = DEFAULT_DUST_WIDTH;
 	private static volatile int dustCooldown = DEFAULT_DUST_COOLDOWN;
+
+	private static volatile double quakeSize = DEFAULT_QUAKE_SIZE;
+	private static volatile int quakeCooldown = DEFAULT_QUAKE_COOLDOWN;
 
 	private WandConfig() {
 	}
@@ -107,6 +118,24 @@ public final class WandConfig {
 		return dustCooldown;
 	}
 
+	public static double getQuakeSize() {
+		return quakeSize;
+	}
+
+	public static double setQuakeSize(double value) {
+		quakeSize = Math.clamp(value, MIN_QUAKE_SIZE, MAX_QUAKE_SIZE);
+		return quakeSize;
+	}
+
+	public static int getQuakeCooldown() {
+		return quakeCooldown;
+	}
+
+	public static int setQuakeCooldown(int value) {
+		quakeCooldown = Math.clamp(value, MIN_QUAKE_COOLDOWN, MAX_QUAKE_COOLDOWN);
+		return quakeCooldown;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -115,5 +144,7 @@ public final class WandConfig {
 		dustRange = DEFAULT_DUST_RANGE;
 		dustWidth = DEFAULT_DUST_WIDTH;
 		dustCooldown = DEFAULT_DUST_COOLDOWN;
+		quakeSize = DEFAULT_QUAKE_SIZE;
+		quakeCooldown = DEFAULT_QUAKE_COOLDOWN;
 	}
 }

@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
+import weird.modid.item.ModItems;
+
 /**
  * True 3D skinny stick-figure model with giant comic head and angry 3D V-eyebrows.
  */
@@ -161,11 +163,29 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 		}
 
 		if (state.swingAnimation > 0.0F) {
-			float sinSwing = Mth.sin(state.swingAnimation * (float) Math.PI);
+			float swing = state.swingAnimation;
 			ModelPart activeArm = state.mainArm == HumanoidArm.LEFT ? leftArm : rightArm;
 			float armSide = state.mainArm == HumanoidArm.LEFT ? -1.0F : 1.0F;
-			activeArm.xRot -= sinSwing * 1.6F;
-			body.yRot = sinSwing * 0.2F * armSide;
+			if (state.getMainHandItemStack().is(ModItems.INFINITY_QUAKE_SWORD)) {
+				// Overhead wind-up -> heavy downward ground slam -> smooth recovery.
+				if (swing < 0.35F) {
+					float t = swing / 0.35F;
+					activeArm.xRot = Mth.lerp(t, activeArm.xRot, -2.7F);
+					body.xRot = Mth.lerp(t, 0.0F, -0.15F);
+				} else if (swing < 0.65F) {
+					float t = (swing - 0.35F) / 0.30F;
+					activeArm.xRot = Mth.lerp(t, -2.7F, 0.95F);
+					body.xRot = Mth.lerp(t, -0.15F, 0.45F);
+				} else {
+					float t = (swing - 0.65F) / 0.35F;
+					activeArm.xRot = Mth.lerp(t, 0.95F, activeArm.xRot);
+					body.xRot = Mth.lerp(t, 0.45F, 0.0F);
+				}
+			} else {
+				float sinSwing = Mth.sin(swing * (float) Math.PI);
+				activeArm.xRot -= sinSwing * 1.6F;
+				body.yRot = sinSwing * 0.2F * armSide;
+			}
 		}
 
 		if (state.isPassenger) {

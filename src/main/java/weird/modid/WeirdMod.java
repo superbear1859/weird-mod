@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import weird.modid.command.WeirdModCommands;
 import weird.modid.item.BlueDustSprayManager;
 import weird.modid.item.ModItems;
+import weird.modid.item.QuakeSlamManager;
 
 public class WeirdMod implements ModInitializer {
 	public static final String MOD_ID = "weird-mod";
@@ -27,6 +28,7 @@ public class WeirdMod implements ModInitializer {
 
 		ModItems.register();
 		BlueDustSprayManager.register();
+		QuakeSlamManager.register();
 		WeirdModCommands.register();
 		LOGGER.info("Weird Mod initialized!");
 	}

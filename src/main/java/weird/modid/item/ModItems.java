@@ -2,13 +2,18 @@ package weird.modid.item;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SwingAnimationType;
+import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.component.SwingAnimation;
 
 import weird.modid.WeirdMod;
 
@@ -23,6 +28,16 @@ public final class ModItems {
 	public static final Item UNZOMBIFING_WAND = registerItem(
 			"unzombifing_wand",
 			properties -> new UnzombifingWandItem(properties.stacksTo(1).rarity(Rarity.RARE))
+	);
+	public static final Item INFINITY_QUAKE_SWORD = registerItem(
+			"infinity_quake_sword",
+			properties -> new InfinityQuakeSwordItem(
+					properties
+							.sword(ToolMaterial.NETHERITE, 3.0F, -2.4F)
+							.rarity(Rarity.EPIC)
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.component(DataComponents.ATTACK_ANIMATION, new SwingAnimation(SwingAnimationType.WHACK, 12))
+			)
 	);
 
 	private ModItems() {
@@ -41,5 +56,7 @@ public final class ModItems {
 					output.accept(PIG_ZOMBIFIER_WAND);
 					output.accept(UNZOMBIFING_WAND);
 				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
+				.register(output -> output.accept(INFINITY_QUAKE_SWORD));
 	}
 }

@@ -138,6 +138,38 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("quake_size")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_QUAKE_SIZE, WandConfig.MAX_QUAKE_SIZE)
+												).executes(ctx -> {
+													double size = WandConfig.setQuakeSize(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Infinity Quake shockwave size set to " + size + "x" + size + "!")
+																	.withStyle(ChatFormatting.LIGHT_PURPLE),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("quake_cooldown")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_QUAKE_COOLDOWN, WandConfig.MAX_QUAKE_COOLDOWN)
+												).executes(ctx -> {
+													int ticks = WandConfig.setQuakeCooldown(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Infinity Quake Sword cooldown set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.LIGHT_PURPLE),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -216,6 +248,10 @@ public final class WeirdModCommands {
 																	+ WandConfig.getDustWidth()
 																	+ ", dust_cooldown: "
 																	+ WandConfig.getDustCooldown()
+																	+ " ticks, quake_size: "
+																	+ WandConfig.getQuakeSize()
+																	+ ", quake_cooldown: "
+																	+ WandConfig.getQuakeCooldown()
 																	+ " ticks, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "

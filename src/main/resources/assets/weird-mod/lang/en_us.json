@@ -2,5 +2,8 @@
   "item.weird-mod.pig_zombifier_wand": "Pig Zombifier Wand",
   "item.weird-mod.pig_zombifier_wand.tooltip": "Right-click to shoot a magic lightning beam that turns pigs into Zombified Piglins!",
   "item.weird-mod.unzombifing_wand": "Unzombifing Wand",
-  "item.weird-mod.unzombifing_wand.tooltip": "Right-click to spray a blast of magic blue dust that turns Zombified Piglins back into pigs!"
+  "item.weird-mod.unzombifing_wand.tooltip": "Right-click to spray a blast of magic blue dust that turns Zombified Piglins back into pigs!",
+  "item.weird-mod.infinity_quake_sword": "Infinity Quake Sword",
+  "item.weird-mod.infinity_quake_sword.tooltip": "Attack to slam the ground and unleash a 5x5 cosmic shockwave!",
+  "item.weird-mod.infinity_quake_sword.tooltip2": "Deals INFINITE damage with a purple & blue sonic boom!"
 }
