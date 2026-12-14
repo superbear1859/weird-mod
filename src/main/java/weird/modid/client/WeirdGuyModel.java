@@ -231,8 +231,8 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 		this.root().translateAndRotate(poseStack);
 		ModelPart armPart = arm == HumanoidArm.LEFT ? this.leftArm : this.rightArm;
 		armPart.translateAndRotate(poseStack);
-		// Cancel vanilla ItemInHandLayer's +/-1.0 Steve arm box X-offset and snug grip onto the stick tip.
+		// Cancel vanilla ItemInHandLayer's +/-1.0 Steve arm box X-offset and snug grip onto the thin stick tip.
 		float xCancel = (arm == HumanoidArm.RIGHT ? 1.0F : -1.0F) / 16.0F;
-		poseStack.translate(xCancel, -0.5F / 16.0F, 0.0F);
+		poseStack.translate(xCancel, -0.5F / 16.0F, 1.2F / 16.0F);
 	}
 }
