@@ -10,7 +10,8 @@
 		"AbstractClientPlayerMixin",
 		"AvatarRendererMixin",
 		"HumanoidArmorLayerMixin",
-		"LivingEntityRendererMixin"
+		"LivingEntityRendererMixin",
+		"PlayerModelMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

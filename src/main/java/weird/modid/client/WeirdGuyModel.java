@@ -1,5 +1,7 @@
 package weird.modid.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -222,5 +224,15 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 			rightLeg.y += 0.2F;
 			leftLeg.y += 0.2F;
 		}
+	}
+
+	public void translateToHand(AvatarRenderState state, HumanoidArm arm, PoseStack poseStack) {
+		this.setupAnim(state);
+		this.root().translateAndRotate(poseStack);
+		ModelPart armPart = arm == HumanoidArm.LEFT ? this.leftArm : this.rightArm;
+		armPart.translateAndRotate(poseStack);
+		// Cancel vanilla ItemInHandLayer's +/-1.0 Steve arm box X-offset and snug grip onto the stick tip.
+		float xCancel = (arm == HumanoidArm.RIGHT ? 1.0F : -1.0F) / 16.0F;
+		poseStack.translate(xCancel, -0.5F / 16.0F, 0.0F);
 	}
 }
