@@ -13,12 +13,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
 /**
- * True 3D skinny stick-figure model with giant comic head and bouncy 3D V-hair antennae.
+ * True 3D skinny stick-figure model with giant comic head and angry 3D V-eyebrows.
  */
 public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 	private final ModelPart head;
-	private final ModelPart hairLeft;
-	private final ModelPart hairRight;
+	private final ModelPart eyebrowLeft;
+	private final ModelPart eyebrowRight;
 	private final ModelPart body;
 	private final ModelPart rightArm;
 	private final ModelPart leftArm;
@@ -28,8 +28,8 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 	public WeirdGuyModel(ModelPart root) {
 		super(root, RenderTypes::entityCutout);
 		this.head = root.getChild("head");
-		this.hairLeft = this.head.getChild("hair_left");
-		this.hairRight = this.head.getChild("hair_right");
+		this.eyebrowLeft = this.head.getChild("eyebrow_left");
+		this.eyebrowRight = this.head.getChild("eyebrow_right");
 		this.body = root.getChild("body");
 		this.rightArm = root.getChild("right_arm");
 		this.leftArm = root.getChild("left_arm");
@@ -50,19 +50,19 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 		);
 
 		head.addOrReplaceChild(
-				"hair_left",
+				"eyebrow_left",
 				CubeListBuilder.create()
 						.texOffs(40, 0)
-						.addBox(-0.6F, -5.2F, -0.6F, 1.2F, 5.4F, 1.2F),
-				PartPose.offsetAndRotation(0.0F, -11.6F, 0.0F, 0.0F, 0.0F, -0.44F)
+						.addBox(-0.55F, -3.8F, -0.55F, 1.1F, 4.0F, 1.1F),
+				PartPose.offsetAndRotation(0.0F, -11.4F, -3.25F, 0.0F, 0.0F, -0.64F)
 		);
 
 		head.addOrReplaceChild(
-				"hair_right",
+				"eyebrow_right",
 				CubeListBuilder.create()
 						.texOffs(40, 0)
-						.addBox(-0.6F, -5.2F, -0.6F, 1.2F, 5.4F, 1.2F),
-				PartPose.offsetAndRotation(0.0F, -11.6F, 0.0F, 0.0F, 0.0F, 0.44F)
+						.addBox(-0.55F, -3.8F, -0.55F, 1.1F, 4.0F, 1.1F),
+				PartPose.offsetAndRotation(0.0F, -11.4F, -3.25F, 0.0F, 0.0F, 0.64F)
 		);
 
 		root.addOrReplaceChild(
@@ -131,10 +131,14 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 		boolean excited = state.skin != null
 				&& state.skin.body() != null
 				&& WeirdGuyRenderHelper.isExcitedTexture(state.skin.body().texturePath());
-		float baseSpread = excited ? 0.56F : 0.42F;
-		float wiggle = 0.05F * Mth.sin(state.ageInTicks * (excited ? 0.45F : 0.14F));
-		hairLeft.zRot = -(baseSpread + wiggle);
-		hairRight.zRot = baseSpread + wiggle;
+		float baseAngle = excited ? 0.54F : 0.64F;
+		float twitch = (excited ? 0.05F : 0.03F) * Mth.sin(state.ageInTicks * (excited ? 0.45F : 0.14F));
+		eyebrowLeft.zRot = -(baseAngle + twitch);
+		eyebrowRight.zRot = baseAngle + twitch;
+		if (excited) {
+			eyebrowLeft.y += 0.35F;
+			eyebrowRight.y += 0.35F;
+		}
 
 		float walkPos = state.walkAnimationPos;
 		float walkSpeed = state.walkAnimationSpeed;
