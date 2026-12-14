@@ -1,0 +1,125 @@
+package weird.modid.command;
+
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+
+import weird.modid.WandConfig;
+
+/**
+ * Registers /weird-mod commands so wand settings can be tuned live in chat.
+ */
+public final class WeirdModCommands {
+	private WeirdModCommands() {
+	}
+
+	public static void register() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+				dispatcher.register(
+						Commands.literal("weird-mod")
+								.then(Commands.literal("set")
+										.then(Commands.literal("range")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_RANGE, WandConfig.MAX_RANGE)
+												).executes(ctx -> {
+													double value = WandConfig.setRange(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Wand beam range set to " + value + " blocks!")
+																	.withStyle(ChatFormatting.GREEN),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("cooldown")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_COOLDOWN, WandConfig.MAX_COOLDOWN)
+												).executes(ctx -> {
+													int ticks = WandConfig.setCooldown(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Wand cooldown set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.GREEN),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("radius")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_RADIUS, WandConfig.MAX_RADIUS)
+												).executes(ctx -> {
+													double radius = WandConfig.setRadius(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal(
+																	radius <= 0.0
+																			? "Wand splash radius set to 0 (single pig zap)!"
+																			: "Wand splash radius set to " + radius + " blocks!"
+															).withStyle(ChatFormatting.GREEN),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("sparkles")
+												.then(Commands.argument(
+														"count",
+														IntegerArgumentType.integer(WandConfig.MIN_SPARKLES, WandConfig.MAX_SPARKLES)
+												).executes(ctx -> {
+													int count = WandConfig.setSparkles(
+															IntegerArgumentType.getInteger(ctx, "count")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Wand sparkles set to " + count + "!")
+																	.withStyle(ChatFormatting.GREEN),
+															true
+													);
+													return 1;
+												}))
+										)
+								)
+								.then(Commands.literal("status")
+										.executes(ctx -> {
+											ctx.getSource().sendSuccess(
+													() -> Component.literal(
+															"Pig Zombifier Wand settings -> range: "
+																	+ WandConfig.getRange()
+																	+ ", cooldown: "
+																	+ WandConfig.getCooldown()
+																	+ " ticks, radius: "
+																	+ WandConfig.getRadius()
+																	+ ", sparkles: "
+																	+ WandConfig.getSparkles()
+													).withStyle(ChatFormatting.AQUA),
+													false
+											);
+											return 1;
+										})
+								)
+								.then(Commands.literal("reset")
+										.executes(ctx -> {
+											WandConfig.reset();
+											ctx.getSource().sendSuccess(
+													() -> Component.literal("Reset Pig Zombifier Wand settings to defaults!")
+															.withStyle(ChatFormatting.YELLOW),
+													true
+											);
+											return 1;
+										})
+								)
+				)
+		);
+	}
+}

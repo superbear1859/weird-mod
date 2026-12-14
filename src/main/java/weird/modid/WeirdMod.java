@@ -7,6 +7,9 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import weird.modid.command.WeirdModCommands;
+import weird.modid.item.ModItems;
+
 public class WeirdMod implements ModInitializer {
 	public static final String MOD_ID = "weird-mod";
 
@@ -21,7 +24,9 @@ public class WeirdMod implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
-		LOGGER.info("Hello Fabric world!");
+		ModItems.register();
+		WeirdModCommands.register();
+		LOGGER.info("Weird Mod initialized!");
 	}
 
 	public static Identifier id(String path) {
