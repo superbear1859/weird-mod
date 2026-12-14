@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
+import weird.modid.SkinConfig;
 import weird.modid.WandConfig;
 
 /**
@@ -90,6 +91,30 @@ public final class WeirdModCommands {
 												}))
 										)
 								)
+								.then(Commands.literal("skin")
+										.then(Commands.literal("weird-guy")
+												.executes(ctx -> {
+													SkinConfig.setWeirdGuySkinEnabled(true);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("You are now The Weird Guy! Press F5 to check yourself out!")
+																	.withStyle(ChatFormatting.GREEN),
+															true
+													);
+													return 1;
+												})
+										)
+										.then(Commands.literal("normal")
+												.executes(ctx -> {
+													SkinConfig.setWeirdGuySkinEnabled(false);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Switched back to your normal Minecraft skin!")
+																	.withStyle(ChatFormatting.YELLOW),
+															true
+													);
+													return 1;
+												})
+										)
+								)
 								.then(Commands.literal("status")
 										.executes(ctx -> {
 											ctx.getSource().sendSuccess(
@@ -102,6 +127,8 @@ public final class WeirdModCommands {
 																	+ WandConfig.getRadius()
 																	+ ", sparkles: "
 																	+ WandConfig.getSparkles()
+																	+ ", skin: "
+																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 													).withStyle(ChatFormatting.AQUA),
 													false
 											);
