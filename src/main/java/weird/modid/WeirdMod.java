@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import weird.modid.command.WeirdModCommands;
+import weird.modid.item.BlueDustSprayManager;
 import weird.modid.item.ModItems;
 
 public class WeirdMod implements ModInitializer {
@@ -25,6 +26,7 @@ public class WeirdMod implements ModInitializer {
 		// Proceed with mild caution.
 
 		ModItems.register();
+		BlueDustSprayManager.register();
 		WeirdModCommands.register();
 		LOGGER.info("Weird Mod initialized!");
 	}

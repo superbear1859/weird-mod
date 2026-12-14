@@ -20,6 +20,10 @@ public final class ModItems {
 			"pig_zombifier_wand",
 			properties -> new PigZombifierWandItem(properties.stacksTo(1).rarity(Rarity.EPIC))
 	);
+	public static final Item UNZOMBIFING_WAND = registerItem(
+			"unzombifing_wand",
+			properties -> new UnzombifingWandItem(properties.stacksTo(1).rarity(Rarity.RARE))
+	);
 
 	private ModItems() {
 	}
@@ -33,6 +37,9 @@ public final class ModItems {
 
 	public static void register() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-				.register(output -> output.accept(PIG_ZOMBIFIER_WAND));
+				.register(output -> {
+					output.accept(PIG_ZOMBIFIER_WAND);
+					output.accept(UNZOMBIFING_WAND);
+				});
 	}
 }

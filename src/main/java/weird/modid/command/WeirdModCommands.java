@@ -90,6 +90,54 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("dust_range")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_DUST_RANGE, WandConfig.MAX_DUST_RANGE)
+												).executes(ctx -> {
+													double value = WandConfig.setDustRange(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Blue dust spray range set to " + value + " blocks!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("dust_width")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_DUST_WIDTH, WandConfig.MAX_DUST_WIDTH)
+												).executes(ctx -> {
+													double value = WandConfig.setDustWidth(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Blue dust spray width set to " + value + " blocks!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("dust_cooldown")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_DUST_COOLDOWN, WandConfig.MAX_DUST_COOLDOWN)
+												).executes(ctx -> {
+													int ticks = WandConfig.setDustCooldown(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Unzombifing Wand cooldown set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -162,7 +210,13 @@ public final class WeirdModCommands {
 																	+ WandConfig.getRadius()
 																	+ ", sparkles: "
 																	+ WandConfig.getSparkles()
-																	+ ", skin: "
+																	+ ", dust_range: "
+																	+ WandConfig.getDustRange()
+																	+ ", dust_width: "
+																	+ WandConfig.getDustWidth()
+																	+ ", dust_cooldown: "
+																	+ WandConfig.getDustCooldown()
+																	+ " ticks, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()

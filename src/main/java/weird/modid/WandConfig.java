@@ -1,7 +1,7 @@
 package weird.modid;
 
 /**
- * Runtime-tunable configuration values for the Pig Zombifier Wand.
+ * Runtime-tunable configuration values for the Pig Zombifier Wand and Unzombifing Wand.
  */
 public final class WandConfig {
 	public static final double DEFAULT_RANGE = 32.0;
@@ -20,10 +20,26 @@ public final class WandConfig {
 	public static final int MIN_SPARKLES = 5;
 	public static final int MAX_SPARKLES = 200;
 
+	public static final double DEFAULT_DUST_RANGE = 16.0;
+	public static final double MIN_DUST_RANGE = 4.0;
+	public static final double MAX_DUST_RANGE = 64.0;
+
+	public static final double DEFAULT_DUST_WIDTH = 2.8;
+	public static final double MIN_DUST_WIDTH = 0.8;
+	public static final double MAX_DUST_WIDTH = 16.0;
+
+	public static final int DEFAULT_DUST_COOLDOWN = 6;
+	public static final int MIN_DUST_COOLDOWN = 0;
+	public static final int MAX_DUST_COOLDOWN = 200;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
 	private static volatile int sparkles = DEFAULT_SPARKLES;
+
+	private static volatile double dustRange = DEFAULT_DUST_RANGE;
+	private static volatile double dustWidth = DEFAULT_DUST_WIDTH;
+	private static volatile int dustCooldown = DEFAULT_DUST_COOLDOWN;
 
 	private WandConfig() {
 	}
@@ -64,10 +80,40 @@ public final class WandConfig {
 		return sparkles;
 	}
 
+	public static double getDustRange() {
+		return dustRange;
+	}
+
+	public static double setDustRange(double value) {
+		dustRange = Math.clamp(value, MIN_DUST_RANGE, MAX_DUST_RANGE);
+		return dustRange;
+	}
+
+	public static double getDustWidth() {
+		return dustWidth;
+	}
+
+	public static double setDustWidth(double value) {
+		dustWidth = Math.clamp(value, MIN_DUST_WIDTH, MAX_DUST_WIDTH);
+		return dustWidth;
+	}
+
+	public static int getDustCooldown() {
+		return dustCooldown;
+	}
+
+	public static int setDustCooldown(int value) {
+		dustCooldown = Math.clamp(value, MIN_DUST_COOLDOWN, MAX_DUST_COOLDOWN);
+		return dustCooldown;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
 		radius = DEFAULT_RADIUS;
 		sparkles = DEFAULT_SPARKLES;
+		dustRange = DEFAULT_DUST_RANGE;
+		dustWidth = DEFAULT_DUST_WIDTH;
+		dustCooldown = DEFAULT_DUST_COOLDOWN;
 	}
 }
