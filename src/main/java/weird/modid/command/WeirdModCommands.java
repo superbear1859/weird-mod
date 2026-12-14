@@ -230,6 +230,30 @@ public final class WeirdModCommands {
 												})
 										)
 								)
+								.then(Commands.literal("armor")
+										.then(Commands.literal("fitted")
+												.executes(ctx -> {
+													SkinConfig.setArmorMode(SkinConfig.ArmorMode.FITTED);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Guy armor set to FITTED! Giant helmet, skinny chestplate, and stick-leg boots!")
+																	.withStyle(ChatFormatting.GREEN),
+															true
+													);
+													return 1;
+												})
+										)
+										.then(Commands.literal("hidden")
+												.executes(ctx -> {
+													SkinConfig.setArmorMode(SkinConfig.ArmorMode.HIDDEN);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Guy armor is now INVISIBLE (you still keep full protection)!")
+																	.withStyle(ChatFormatting.YELLOW),
+															true
+													);
+													return 1;
+												})
+										)
+								)
 								.then(Commands.literal("status")
 										.executes(ctx -> {
 											ctx.getSource().sendSuccess(
@@ -256,6 +280,8 @@ public final class WeirdModCommands {
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()
+																	+ ", armor: "
+																	+ SkinConfig.getArmorMode().name().toLowerCase()
 													).withStyle(ChatFormatting.AQUA),
 													false
 											);

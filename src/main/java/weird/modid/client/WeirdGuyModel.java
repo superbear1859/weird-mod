@@ -127,9 +127,6 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 	public void setupAnim(AvatarRenderState state) {
 		super.setupAnim(state);
 
-		head.yRot = state.yRot * ((float) Math.PI / 180.0F);
-		head.xRot = state.xRot * ((float) Math.PI / 180.0F);
-
 		boolean excited = state.skin != null
 				&& state.skin.body() != null
 				&& WeirdGuyRenderHelper.isExcitedTexture(state.skin.body().texturePath());
@@ -141,6 +138,21 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 			eyebrowLeft.y += 0.35F;
 			eyebrowRight.y += 0.35F;
 		}
+
+		applyLimbPose(state, head, body, rightArm, leftArm, rightLeg, leftLeg);
+	}
+
+	public static void applyLimbPose(
+			AvatarRenderState state,
+			ModelPart head,
+			ModelPart body,
+			ModelPart rightArm,
+			ModelPart leftArm,
+			ModelPart rightLeg,
+			ModelPart leftLeg
+	) {
+		head.yRot = state.yRot * ((float) Math.PI / 180.0F);
+		head.xRot = state.xRot * ((float) Math.PI / 180.0F);
 
 		float walkPos = state.walkAnimationPos;
 		float walkSpeed = state.walkAnimationSpeed;

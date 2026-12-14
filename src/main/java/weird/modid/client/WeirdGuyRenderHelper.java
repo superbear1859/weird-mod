@@ -2,9 +2,11 @@ package weird.modid.client;
 
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
 
 import weird.modid.SkinConfig;
 import weird.modid.WeirdMod;
@@ -22,6 +24,7 @@ public final class WeirdGuyRenderHelper {
 	public static final Identifier EXCITED_TEXTURE = EXCITED_ASSET.texturePath();
 
 	private static WeirdGuyModel model;
+	private static ArmorModelSet<WeirdGuyArmorModel> armorModels;
 	private static ModelPart firstPersonRightArm;
 	private static ModelPart firstPersonLeftArm;
 
@@ -63,6 +66,13 @@ public final class WeirdGuyRenderHelper {
 			model = new WeirdGuyModel(WeirdGuyModel.createBodyLayer().bakeRoot());
 		}
 		return model;
+	}
+
+	public static WeirdGuyArmorModel getArmorModel(EquipmentSlot slot) {
+		if (armorModels == null) {
+			armorModels = WeirdGuyArmorModel.createArmorModelSet();
+		}
+		return armorModels.get(slot);
 	}
 
 	public static ModelPart getFirstPersonRightArm() {

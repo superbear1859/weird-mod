@@ -1,7 +1,7 @@
 package weird.modid;
 
 /**
- * Runtime toggles for The Weird Guy character skin and facial expression mode.
+ * Runtime toggles for The Weird Guy character skin, facial expression mode, and armor display mode.
  */
 public final class SkinConfig {
 	public enum FaceMode {
@@ -10,8 +10,14 @@ public final class SkinConfig {
 		EXCITED
 	}
 
+	public enum ArmorMode {
+		FITTED,
+		HIDDEN
+	}
+
 	private static volatile boolean weirdGuySkinEnabled = true;
 	private static volatile FaceMode faceMode = FaceMode.AUTO;
+	private static volatile ArmorMode armorMode = ArmorMode.FITTED;
 
 	private SkinConfig() {
 	}
@@ -30,5 +36,13 @@ public final class SkinConfig {
 
 	public static void setFaceMode(FaceMode mode) {
 		faceMode = mode;
+	}
+
+	public static ArmorMode getArmorMode() {
+		return armorMode;
+	}
+
+	public static void setArmorMode(ArmorMode mode) {
+		armorMode = mode;
 	}
 }
