@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "minecraft:stick",
+    "D": "minecraft:diamond",
+    "L": "minecraft:lapis_lazuli"
+  },
+  "pattern": [
+    "D",
+    "L",
+    "#"
+  ],
+  "result": {
+    "id": "weird-mod:unzombifing_wand"
+  }
+}

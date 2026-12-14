@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "minecraft:stick",
+    "L": "minecraft:lightning_rod",
+    "R": "minecraft:rotten_flesh"
+  },
+  "pattern": [
+    "L",
+    "R",
+    "#"
+  ],
+  "result": {
+    "id": "weird-mod:pig_zombifier_wand"
+  }
+}
