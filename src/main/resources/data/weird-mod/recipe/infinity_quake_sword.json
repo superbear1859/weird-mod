@@ -6,9 +6,9 @@
     "X": "minecraft:sculk_catalyst"
   },
   "pattern": [
-    "X",
-    "X",
-    "#"
+    " X ",
+    "XXX",
+    " # "
   ],
   "result": {
     "id": "weird-mod:infinity_quake_sword"
