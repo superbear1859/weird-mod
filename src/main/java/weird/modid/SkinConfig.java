@@ -6,8 +6,8 @@ package weird.modid;
 public final class SkinConfig {
 	public enum FaceMode {
 		AUTO,
-		SHOCKED,
-		HAPPY
+		RESTING,
+		EXCITED
 	}
 
 	private static volatile boolean weirdGuySkinEnabled = true;

@@ -128,11 +128,11 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 		head.yRot = state.yRot * ((float) Math.PI / 180.0F);
 		head.xRot = state.xRot * ((float) Math.PI / 180.0F);
 
-		boolean shocked = state.skin != null
+		boolean excited = state.skin != null
 				&& state.skin.body() != null
-				&& WeirdGuyRenderHelper.isShockedTexture(state.skin.body().texturePath());
-		float baseSpread = shocked ? 0.54F : 0.42F;
-		float wiggle = 0.05F * Mth.sin(state.ageInTicks * (shocked ? 0.45F : 0.14F));
+				&& WeirdGuyRenderHelper.isExcitedTexture(state.skin.body().texturePath());
+		float baseSpread = excited ? 0.56F : 0.42F;
+		float wiggle = 0.05F * Mth.sin(state.ageInTicks * (excited ? 0.45F : 0.14F));
 		hairLeft.zRot = -(baseSpread + wiggle);
 		hairRight.zRot = baseSpread + wiggle;
 

@@ -13,13 +13,13 @@ import weird.modid.WeirdMod;
  * Shared textures, expression selector, and lazily baked 3D Weird Guy models.
  */
 public final class WeirdGuyRenderHelper {
-	public static final ClientAsset.Texture SHOCKED_ASSET =
-			new ClientAsset.ResourceTexture(WeirdMod.id("entity/player/weird_guy_shocked"));
-	public static final ClientAsset.Texture HAPPY_ASSET =
-			new ClientAsset.ResourceTexture(WeirdMod.id("entity/player/weird_guy_happy"));
+	public static final ClientAsset.Texture RESTING_ASSET =
+			new ClientAsset.ResourceTexture(WeirdMod.id("entity/player/weird_guy_resting"));
+	public static final ClientAsset.Texture EXCITED_ASSET =
+			new ClientAsset.ResourceTexture(WeirdMod.id("entity/player/weird_guy_excited"));
 
-	public static final Identifier SHOCKED_TEXTURE = SHOCKED_ASSET.texturePath();
-	public static final Identifier HAPPY_TEXTURE = HAPPY_ASSET.texturePath();
+	public static final Identifier RESTING_TEXTURE = RESTING_ASSET.texturePath();
+	public static final Identifier EXCITED_TEXTURE = EXCITED_ASSET.texturePath();
 
 	private static WeirdGuyModel model;
 	private static ModelPart firstPersonRightArm;
@@ -28,29 +28,27 @@ public final class WeirdGuyRenderHelper {
 	private WeirdGuyRenderHelper() {
 	}
 
-	public static boolean shouldShowShockedFace(LocalPlayer player) {
+	public static boolean shouldShowExcitedFace(LocalPlayer player) {
 		return switch (SkinConfig.getFaceMode()) {
-			case SHOCKED -> true;
-			case HAPPY -> false;
+			case EXCITED -> true;
+			case RESTING -> false;
 			case AUTO -> !player.onGround()
-					|| player.isSprinting()
 					|| player.isSwinging()
 					|| player.hurtTime > 0
-					|| player.isOnFire()
-					|| player.isUsingItem();
+					|| player.isOnFire();
 		};
 	}
 
 	public static ClientAsset.Texture getTextureForPlayer(LocalPlayer player) {
-		return shouldShowShockedFace(player) ? SHOCKED_ASSET : HAPPY_ASSET;
+		return shouldShowExcitedFace(player) ? EXCITED_ASSET : RESTING_ASSET;
 	}
 
 	public static boolean isWeirdGuyTexture(Identifier texture) {
-		return SHOCKED_TEXTURE.equals(texture) || HAPPY_TEXTURE.equals(texture);
+		return RESTING_TEXTURE.equals(texture) || EXCITED_TEXTURE.equals(texture);
 	}
 
-	public static boolean isShockedTexture(Identifier texture) {
-		return SHOCKED_TEXTURE.equals(texture);
+	public static boolean isExcitedTexture(Identifier texture) {
+		return EXCITED_TEXTURE.equals(texture);
 	}
 
 	public static boolean isWeirdGuy(AvatarRenderState state) {

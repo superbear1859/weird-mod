@@ -120,29 +120,29 @@ public final class WeirdModCommands {
 												.executes(ctx -> {
 													SkinConfig.setFaceMode(SkinConfig.FaceMode.AUTO);
 													ctx.getSource().sendSuccess(
-															() -> Component.literal("Weird Guy face set to AUTO! Happy when chilling, shocked when jumping or zapping!")
+															() -> Component.literal("Weird Guy face set to AUTO! Jump to see his mouth and tongue get HUGE!")
 																	.withStyle(ChatFormatting.GREEN),
 															true
 													);
 													return 1;
 												})
 										)
-										.then(Commands.literal("shocked")
+										.then(Commands.literal("resting")
 												.executes(ctx -> {
-													SkinConfig.setFaceMode(SkinConfig.FaceMode.SHOCKED);
+													SkinConfig.setFaceMode(SkinConfig.FaceMode.RESTING);
 													ctx.getSource().sendSuccess(
-															() -> Component.literal("Weird Guy face locked to SHOCKED 'O' yelling mode!")
+															() -> Component.literal("Weird Guy face locked to RESTING oval mouth!")
 																	.withStyle(ChatFormatting.GREEN),
 															true
 													);
 													return 1;
 												})
 										)
-										.then(Commands.literal("happy")
+										.then(Commands.literal("excited")
 												.executes(ctx -> {
-													SkinConfig.setFaceMode(SkinConfig.FaceMode.HAPPY);
+													SkinConfig.setFaceMode(SkinConfig.FaceMode.EXCITED);
 													ctx.getSource().sendSuccess(
-															() -> Component.literal("Weird Guy face locked to HAPPY smile mode!")
+															() -> Component.literal("Weird Guy face locked to EXCITED giant mouth & tongue!")
 																	.withStyle(ChatFormatting.GREEN),
 															true
 													);
