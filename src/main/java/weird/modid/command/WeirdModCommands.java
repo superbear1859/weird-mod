@@ -115,6 +115,41 @@ public final class WeirdModCommands {
 												})
 										)
 								)
+								.then(Commands.literal("face")
+										.then(Commands.literal("auto")
+												.executes(ctx -> {
+													SkinConfig.setFaceMode(SkinConfig.FaceMode.AUTO);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Guy face set to AUTO! Happy when chilling, shocked when jumping or zapping!")
+																	.withStyle(ChatFormatting.GREEN),
+															true
+													);
+													return 1;
+												})
+										)
+										.then(Commands.literal("shocked")
+												.executes(ctx -> {
+													SkinConfig.setFaceMode(SkinConfig.FaceMode.SHOCKED);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Guy face locked to SHOCKED 'O' yelling mode!")
+																	.withStyle(ChatFormatting.GREEN),
+															true
+													);
+													return 1;
+												})
+										)
+										.then(Commands.literal("happy")
+												.executes(ctx -> {
+													SkinConfig.setFaceMode(SkinConfig.FaceMode.HAPPY);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Guy face locked to HAPPY smile mode!")
+																	.withStyle(ChatFormatting.GREEN),
+															true
+													);
+													return 1;
+												})
+										)
+								)
 								.then(Commands.literal("status")
 										.executes(ctx -> {
 											ctx.getSource().sendSuccess(
@@ -129,6 +164,8 @@ public final class WeirdModCommands {
 																	+ WandConfig.getSparkles()
 																	+ ", skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
+																	+ ", face: "
+																	+ SkinConfig.getFaceMode().name().toLowerCase()
 													).withStyle(ChatFormatting.AQUA),
 													false
 											);

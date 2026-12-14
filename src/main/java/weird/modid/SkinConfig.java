@@ -1,10 +1,17 @@
 package weird.modid;
 
 /**
- * Runtime toggle for The Weird Guy character skin.
+ * Runtime toggles for The Weird Guy character skin and facial expression mode.
  */
 public final class SkinConfig {
+	public enum FaceMode {
+		AUTO,
+		SHOCKED,
+		HAPPY
+	}
+
 	private static volatile boolean weirdGuySkinEnabled = true;
+	private static volatile FaceMode faceMode = FaceMode.AUTO;
 
 	private SkinConfig() {
 	}
@@ -15,5 +22,13 @@ public final class SkinConfig {
 
 	public static void setWeirdGuySkinEnabled(boolean enabled) {
 		weirdGuySkinEnabled = enabled;
+	}
+
+	public static FaceMode getFaceMode() {
+		return faceMode;
+	}
+
+	public static void setFaceMode(FaceMode mode) {
+		faceMode = mode;
 	}
 }
