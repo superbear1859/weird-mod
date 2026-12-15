@@ -60,6 +60,10 @@ public final class WandConfig {
 	public static final double MIN_GOLEM_HEALTH = 20.0;
 	public static final double MAX_GOLEM_HEALTH = 1000.0;
 
+	public static final int DEFAULT_GOLEM_LASER_COOLDOWN = 10;
+	public static final int MIN_GOLEM_LASER_COOLDOWN = 0;
+	public static final int MAX_GOLEM_LASER_COOLDOWN = 100;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -78,6 +82,7 @@ public final class WandConfig {
 	private static volatile double golemPower = DEFAULT_GOLEM_POWER;
 	private static volatile double golemSpeed = DEFAULT_GOLEM_SPEED;
 	private static volatile double golemHealth = DEFAULT_GOLEM_HEALTH;
+	private static volatile int golemLaserCooldown = DEFAULT_GOLEM_LASER_COOLDOWN;
 
 	private WandConfig() {
 	}
@@ -208,6 +213,15 @@ public final class WandConfig {
 		return golemHealth;
 	}
 
+	public static int getGolemLaserCooldown() {
+		return golemLaserCooldown;
+	}
+
+	public static int setGolemLaserCooldown(int value) {
+		golemLaserCooldown = Math.clamp(value, MIN_GOLEM_LASER_COOLDOWN, MAX_GOLEM_LASER_COOLDOWN);
+		return golemLaserCooldown;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -223,5 +237,6 @@ public final class WandConfig {
 		golemPower = DEFAULT_GOLEM_POWER;
 		golemSpeed = DEFAULT_GOLEM_SPEED;
 		golemHealth = DEFAULT_GOLEM_HEALTH;
+		golemLaserCooldown = DEFAULT_GOLEM_LASER_COOLDOWN;
 	}
 }

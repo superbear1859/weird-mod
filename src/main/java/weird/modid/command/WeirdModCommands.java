@@ -250,6 +250,22 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("golem_laser_cooldown")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_GOLEM_LASER_COOLDOWN, WandConfig.MAX_GOLEM_LASER_COOLDOWN)
+												).executes(ctx -> {
+													int ticks = WandConfig.setGolemLaserCooldown(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Golem laser cooldown set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -366,7 +382,9 @@ public final class WeirdModCommands {
 																	+ WandConfig.getGolemSpeed()
 																	+ "x, golem_health: "
 																	+ WandConfig.getGolemHealth()
-																	+ ", skin: "
+																	+ ", golem_laser_cooldown: "
+																	+ WandConfig.getGolemLaserCooldown()
+																	+ " ticks, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()

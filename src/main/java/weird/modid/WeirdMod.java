@@ -1,19 +1,24 @@
 package weird.modid;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import weird.modid.command.WeirdModCommands;
 import weird.modid.entity.ModEntities;
+import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.item.BlueDustSprayManager;
 import weird.modid.item.InvisibleArmorRecipe;
 import weird.modid.item.ModItems;
 import weird.modid.item.QuakeSlamManager;
 import weird.modid.item.WeirdArmorManager;
+import weird.modid.network.WeirdGolemFirePayload;
 
 public class WeirdMod implements ModInitializer {
 	public static final String MOD_ID = "weird-mod";
@@ -36,6 +41,23 @@ public class WeirdMod implements ModInitializer {
 		QuakeSlamManager.register();
 		WeirdArmorManager.register();
 		WeirdModCommands.register();
+
+		PayloadTypeRegistry.serverboundPlay().register(
+				WeirdGolemFirePayload.TYPE,
+				WeirdGolemFirePayload.STREAM_CODEC
+		);
+		ServerPlayNetworking.registerGlobalReceiver(WeirdGolemFirePayload.TYPE, (payload, context) ->
+				context.server().execute(() -> {
+					ServerPlayer player = context.player();
+					if (player.isAlive()
+							&& !player.isSpectator()
+							&& player.getVehicle() instanceof WeirdGolemEntity golem
+							&& golem.isAlive()
+							&& golem.getControllingPassenger() == player) {
+						golem.firePilotRangedAttack(player);
+					}
+				})
+		);
 		LOGGER.info("Weird Mod initialized!");
 	}
 
