@@ -13,9 +13,11 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 import weird.modid.SkinConfig;
 import weird.modid.client.WeirdGuyRenderHelper;
+import weird.modid.item.InvisibleArmorHelper;
 
 /**
  * Fits armor pieces onto The Weird Guy's custom 3D model, or hides armor while keeping protection.
@@ -42,6 +44,21 @@ public abstract class HumanoidArmorLayerMixin<
 		if (state instanceof AvatarRenderState avatarState
 				&& WeirdGuyRenderHelper.isWeirdGuy(avatarState)
 				&& SkinConfig.getArmorMode() == SkinConfig.ArmorMode.HIDDEN) {
+			ci.cancel();
+		}
+	}
+
+	@Inject(method = "renderArmorPiece", at = @At("HEAD"), cancellable = true)
+	private void weirdMod$hideCloakedArmorPiece(
+			PoseStack poseStack,
+			SubmitNodeCollector submitNodeCollector,
+			ItemStack itemStack,
+			EquipmentSlot slot,
+			int packedLight,
+			S state,
+			CallbackInfo ci
+	) {
+		if (InvisibleArmorHelper.isArmorHidden(itemStack)) {
 			ci.cancel();
 		}
 	}

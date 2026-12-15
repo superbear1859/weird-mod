@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import weird.modid.command.WeirdModCommands;
 import weird.modid.item.BlueDustSprayManager;
+import weird.modid.item.InvisibleArmorRecipe;
 import weird.modid.item.ModItems;
 import weird.modid.item.QuakeSlamManager;
 import weird.modid.item.WeirdArmorManager;
@@ -28,6 +29,7 @@ public class WeirdMod implements ModInitializer {
 		// Proceed with mild caution.
 
 		ModItems.register();
+		InvisibleArmorRecipe.register();
 		BlueDustSprayManager.register();
 		QuakeSlamManager.register();
 		WeirdArmorManager.register();

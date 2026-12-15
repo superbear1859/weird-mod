@@ -4,14 +4,17 @@
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"ExampleMixin",
+		"ItemStackMixin",
 		"ServerGamePacketListenerImplMixin"
 	],
 	"client": [
 		"AbstractClientPlayerMixin",
 		"AvatarRendererMixin",
+		"GuiGraphicsExtractorMixin",
 		"HumanoidArmorLayerMixin",
 		"LivingEntityRendererMixin",
-		"PlayerModelMixin"
+		"PlayerModelMixin",
+		"WingsLayerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
