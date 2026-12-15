@@ -7,6 +7,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 
 import weird.modid.entity.WeirdGolemEntity;
@@ -21,6 +22,7 @@ public class WeirdGolemModel extends EntityModel<WeirdGolemRenderState> {
 	private final ModelPart eyebrowRight;
 	private final ModelPart antennaRod;
 	private final ModelPart body;
+	private final ModelPart cockpitBulb;
 	private final ModelPart rightArm;
 	private final ModelPart rightFist;
 	private final ModelPart leftArm;
@@ -29,12 +31,13 @@ public class WeirdGolemModel extends EntityModel<WeirdGolemRenderState> {
 	private final ModelPart leftShin;
 
 	public WeirdGolemModel(ModelPart root) {
-		super(root);
+		super(root, RenderTypes::entityCutout);
 		this.head = root.getChild("head");
 		this.eyebrowLeft = this.head.getChild("eyebrow_left");
 		this.eyebrowRight = this.head.getChild("eyebrow_right");
 		this.antennaRod = this.head.getChild("antenna_rod");
 		this.body = root.getChild("body");
+		this.cockpitBulb = this.body.getChild("cockpit_bulb");
 		this.rightArm = root.getChild("right_arm");
 		this.rightFist = this.rightArm.getChild("right_fist");
 		this.leftArm = root.getChild("left_arm");
@@ -113,6 +116,15 @@ public class WeirdGolemModel extends EntityModel<WeirdGolemRenderState> {
 				PartPose.ZERO
 		);
 
+		// Solid glowing bulb plate behind the yellow cockpit window (hidden when a pilot climbs inside)
+		body.addOrReplaceChild(
+				"cockpit_bulb",
+				CubeListBuilder.create()
+						.texOffs(90, 90)
+						.addBox(-4.2F, 2.3F, -4.35F, 8.4F, 8.4F, 1.0F),
+				PartPose.ZERO
+		);
+
 		// HUGE glowing copper-bulb hulk arm on right side
 		PartDefinition rightArm = root.addOrReplaceChild(
 				"right_arm",
@@ -187,6 +199,8 @@ public class WeirdGolemModel extends EntityModel<WeirdGolemRenderState> {
 	@Override
 	public void setupAnim(WeirdGolemRenderState state) {
 		super.setupAnim(state);
+
+		this.cockpitBulb.visible = !state.hasPilot;
 
 		boolean excited = state.excitedTicks > 0;
 		float age = state.ageInTicks;

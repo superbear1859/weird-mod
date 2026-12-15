@@ -31,6 +31,7 @@ public class WeirdGolemRenderer
 		super.extractRenderState(entity, state, partialTick);
 		state.excitedTicks = entity.getExcitedTicks();
 		state.chaosAnimType = entity.getChaosAnimType();
+		state.hasPilot = entity.isVehicle();
 	}
 
 	@Override

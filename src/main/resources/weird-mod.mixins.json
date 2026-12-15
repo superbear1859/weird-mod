@@ -6,6 +6,8 @@
 		"CarvedPumpkinBlockMixin",
 		"ExampleMixin",
 		"ItemStackMixin",
+		"MobMixin",
+		"PlayerMixin",
 		"ServerGamePacketListenerImplMixin"
 	],
 	"client": [

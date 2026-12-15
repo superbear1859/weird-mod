@@ -23,7 +23,7 @@ public final class ModEntities {
 			EntityType.Builder.of(WeirdGolemEntity::new, MobCategory.MISC)
 					.sized(1.4F, 2.5F)
 					.eyeHeight(2.15F)
-					.passengerAttachments(2.75F)
+					.passengerAttachments(0.76F)
 					.clientTrackingRange(10)
 					.build(WEIRD_GOLEM_KEY)
 	);

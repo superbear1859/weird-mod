@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -22,6 +23,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -87,6 +89,7 @@ public class WeirdGolemEntity extends AbstractGolem {
 	private int chaosAnimType;
 	private int chaosCooldownTicks;
 	private int pilotLaserCooldownTicks;
+	private long lastLaserSoundTick = Long.MIN_VALUE / 4;
 	private int lastChaosType;
 
 	public WeirdGolemEntity(EntityType<? extends WeirdGolemEntity> entityType, Level level) {
@@ -412,6 +415,13 @@ public class WeirdGolemEntity extends AbstractGolem {
 	}
 
 	@Override
+	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+		float rad = this.yBodyRot * ((float) Math.PI / 180.0F);
+		double forward = 0.22 * scale;
+		return new Vec3(-Mth.sin(rad) * forward, 0.76 * scale, Mth.cos(rad) * forward);
+	}
+
+	@Override
 	public LivingEntity getControllingPassenger() {
 		return this.getFirstPassenger() instanceof Player player ? player : null;
 	}
@@ -454,7 +464,7 @@ public class WeirdGolemEntity extends AbstractGolem {
 		}
 		this.pilotLaserCooldownTicks = WandConfig.getGolemLaserCooldown();
 
-		double maxRange = 36.0;
+		double maxRange = WandConfig.getGolemLaserRange();
 		Vec3 eyePos = pilot.getEyePosition();
 		Vec3 look = pilot.getLookAngle();
 		Vec3 maxEnd = eyePos.add(look.scale(maxRange));
@@ -485,30 +495,34 @@ public class WeirdGolemEntity extends AbstractGolem {
 				: null;
 
 		setExcited(18, CHAOS_LASER);
-		this.playSound(SoundEvents.COPPER_BULB_TURN_ON, 1.1F, 1.3F);
-		this.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6F, 1.5F);
-		this.playSound(SoundEvents.COPPER_GOLEM_SPIN, 0.85F, 1.25F);
+		long now = level.getGameTime();
+		if (now - this.lastLaserSoundTick >= 4) {
+			this.lastLaserSoundTick = now;
+			this.playSound(SoundEvents.COPPER_BULB_TURN_ON, 1.0F, 1.3F);
+			this.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 0.55F, 1.5F);
+			this.playSound(SoundEvents.COPPER_GOLEM_SPIN, 0.8F, 1.25F);
+		}
 
 		Vec3 beamStart = new Vec3(this.getX(), this.getY() + 1.4, this.getZ());
 		double dist = beamStart.distanceTo(beamEnd);
-		int steps = Math.clamp((int) (dist * 2.5), 12, 80);
+		int steps = Math.clamp((int) (dist * 1.4), 10, 56);
 		for (int i = 0; i <= steps; i++) {
 			double t = (double) i / (double) steps;
 			double px = beamStart.x + (beamEnd.x - beamStart.x) * t;
 			double py = beamStart.y + (beamEnd.y - beamStart.y) * t;
 			double pz = beamStart.z + (beamEnd.z - beamStart.z) * t;
 			DustParticleOptions dust = (i % 2 == 0) ? CYAN_LASER_DUST : COPPER_LASER_DUST;
-			level.sendParticles(dust, px, py, pz, 2, 0.08, 0.08, 0.08, 0.01);
-			if (i % 3 == 0) {
-				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, px, py, pz, 2, 0.08, 0.08, 0.08, 0.04);
+			level.sendParticles(dust, px, py, pz, 1, 0.06, 0.06, 0.06, 0.01);
+			if (i % 4 == 0) {
+				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, px, py, pz, 1, 0.06, 0.06, 0.06, 0.04);
 			}
 		}
 
-		level.sendParticles(ParticleTypes.GUST, beamEnd.x, beamEnd.y, beamEnd.z, 3, 0.4, 0.4, 0.4, 0.05);
-		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, beamEnd.x, beamEnd.y, beamEnd.z, 20, 0.6, 0.6, 0.6, 0.14);
-		level.sendParticles(ParticleTypes.FIREWORK, beamEnd.x, beamEnd.y, beamEnd.z, 12, 0.5, 0.5, 0.5, 0.08);
+		level.sendParticles(ParticleTypes.GUST, beamEnd.x, beamEnd.y, beamEnd.z, 2, 0.35, 0.35, 0.35, 0.04);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, beamEnd.x, beamEnd.y, beamEnd.z, 12, 0.5, 0.5, 0.5, 0.12);
+		level.sendParticles(ParticleTypes.FIREWORK, beamEnd.x, beamEnd.y, beamEnd.z, 6, 0.4, 0.4, 0.4, 0.06);
 		for (int i = 0; i < RAINBOW_DUST.length; i++) {
-			level.sendParticles(RAINBOW_DUST[i], beamEnd.x, beamEnd.y, beamEnd.z, 3, 0.5, 0.5, 0.5, 0.04);
+			level.sendParticles(RAINBOW_DUST[i], beamEnd.x, beamEnd.y, beamEnd.z, 2, 0.4, 0.4, 0.4, 0.03);
 		}
 
 		double power = WandConfig.getGolemPower();
@@ -531,7 +545,11 @@ public class WeirdGolemEntity extends AbstractGolem {
 		}
 
 		for (LivingEntity target : hitTargets) {
-			target.hurtServer(level, level.damageSources().playerAttack(pilot), damage);
+			if (now % 3 == 0) {
+				target.setInvulnerableTime(0);
+			}
+			target.hurtServer(level, level.damageSources().mobAttack(this), damage);
+			target.setLastHurtByPlayer(pilot, 100);
 			Vec3 dir = horizontalDir(beamStart.x, beamStart.z, target.getX(), target.getZ());
 			target.push(dir.x * 1.0 * power, Math.min(0.65 * power, 1.6), dir.z * 1.0 * power);
 			target.syncVelocity = true;
@@ -606,9 +624,18 @@ public class WeirdGolemEntity extends AbstractGolem {
 			if (!this.level().isClientSide() && player.startRiding(this)) {
 				this.playSound(SoundEvents.COPPER_BULB_TURN_ON, 1.0F, 1.15F);
 				this.playSound(SoundEvents.COPPER_GOLEM_SPIN, 0.9F, 1.15F);
+				if (this.level() instanceof ServerLevel serverLevel) {
+					for (Mob nearby : serverLevel.getEntitiesOfClass(
+							Mob.class,
+							this.getBoundingBox().inflate(32.0),
+							mob -> mob instanceof Enemy && mob.getTarget() == player
+					)) {
+						nearby.setTarget(player);
+					}
+				}
 				if (player instanceof ServerPlayer serverPlayer) {
 					serverPlayer.sendOverlayMessage(
-							Component.literal("MECH MODE! WASD to move, Space to jump, Middle-Click to fire!")
+							Component.literal("MECH MODE! WASD to move, Space to jump, HOLD Middle-Click for INFINITE BEAMS!")
 									.withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
 					);
 				}

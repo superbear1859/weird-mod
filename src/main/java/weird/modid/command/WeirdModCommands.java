@@ -266,6 +266,22 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("golem_laser_range")
+												.then(Commands.argument(
+														"blocks",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_GOLEM_LASER_RANGE, WandConfig.MAX_GOLEM_LASER_RANGE)
+												).executes(ctx -> {
+													double blocks = WandConfig.setGolemLaserRange(
+															DoubleArgumentType.getDouble(ctx, "blocks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Golem laser range set to " + blocks + " blocks!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -384,7 +400,9 @@ public final class WeirdModCommands {
 																	+ WandConfig.getGolemHealth()
 																	+ ", golem_laser_cooldown: "
 																	+ WandConfig.getGolemLaserCooldown()
-																	+ " ticks, skin: "
+																	+ " ticks, golem_laser_range: "
+																	+ WandConfig.getGolemLaserRange()
+																	+ " blocks, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()
