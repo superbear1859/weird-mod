@@ -228,6 +228,7 @@ public class WeirdGolemModel extends EntityModel<WeirdGolemRenderState> {
 
 		this.body.zRot = 0.06F * Mth.sin(walkPos * 0.6F) * walkSpeed + 0.04F;
 		this.body.xRot = 0.0F;
+		this.body.yRot = 0.0F;
 
 		// Tiny left stick arm flaps cheerfully fast
 		this.leftArm.xRot = Mth.cos(walkPos * 0.6F) * 1.6F * walkSpeed - 0.15F;
@@ -235,12 +236,37 @@ public class WeirdGolemModel extends EntityModel<WeirdGolemRenderState> {
 
 		// Giant right copper-bulb arm swings dramatically
 		this.rightArm.xRot = Mth.cos(walkPos * 0.6F + (float) Math.PI) * 1.1F * walkSpeed;
+		this.rightArm.yRot = 0.0F;
 		this.rightArm.zRot = 0.14F + 0.04F * Mth.cos(age * 0.1F);
+		this.rightArm.z = 0.0F;
 		this.rightFist.xRot = 0.0F;
 
 		if (excited) {
 			float progress = 1.0F - Math.min(1.0F, state.excitedTicks / 28.0F);
-			if (state.chaosAnimType == WeirdGolemEntity.CHAOS_SNEEZE) {
+			if (state.chaosAnimType == WeirdGolemEntity.CHAOS_PUNCH) {
+				// Crisp giant copper-fist haymaker thrust right out across cockpit view
+				float p = 1.0F - Math.min(1.0F, state.excitedTicks / 12.0F);
+				if (p < 0.22F) {
+					float t = p / 0.22F;
+					this.rightArm.xRot = Mth.lerp(t, 0.0F, 0.55F);
+					this.rightArm.zRot = Mth.lerp(t, 0.14F, 0.35F);
+					this.body.yRot = Mth.lerp(t, 0.0F, 0.18F);
+				} else if (p < 0.55F) {
+					float t = (p - 0.22F) / 0.33F;
+					this.rightArm.xRot = Mth.lerp(t, 0.55F, -1.75F);
+					this.rightArm.yRot = Mth.lerp(t, 0.0F, 0.38F);
+					this.rightArm.zRot = Mth.lerp(t, 0.35F, -0.22F);
+					this.rightArm.z = Mth.lerp(t, 0.0F, -3.8F);
+					this.body.yRot = Mth.lerp(t, 0.18F, -0.25F);
+				} else {
+					float t = (p - 0.55F) / 0.45F;
+					this.rightArm.xRot = Mth.lerp(t, -1.75F, 0.0F);
+					this.rightArm.yRot = Mth.lerp(t, 0.38F, 0.0F);
+					this.rightArm.zRot = Mth.lerp(t, -0.22F, 0.14F);
+					this.rightArm.z = Mth.lerp(t, -3.8F, 0.0F);
+					this.body.yRot = Mth.lerp(t, -0.25F, 0.0F);
+				}
+			} else if (state.chaosAnimType == WeirdGolemEntity.CHAOS_SNEEZE) {
 				// Overhead sneeze wind-up slam
 				float slam = progress < 0.35F
 						? Mth.lerp(progress / 0.35F, 0.0F, -2.5F)

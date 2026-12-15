@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -70,6 +71,12 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 		}
 	}
 
+	@Unique
+	private static boolean weirdMod$isInWeirdGolemMech() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.player != null && mc.player.getVehicle() instanceof WeirdGolemEntity;
+	}
+
 	@Inject(method = "renderRightHand", at = @At("HEAD"), cancellable = true)
 	private void weirdMod$renderRightStickHand(
 			PoseStack poseStack,
@@ -79,6 +86,10 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 			boolean isSleeveVisible,
 			CallbackInfo ci
 	) {
+		if (weirdMod$isInWeirdGolemMech()) {
+			ci.cancel();
+			return;
+		}
 		if (trySubmitStickHand(poseStack, submitNodeCollector, packedLight, skinTexture, true)) {
 			ci.cancel();
 		}
@@ -93,6 +104,10 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 			boolean isSleeveVisible,
 			CallbackInfo ci
 	) {
+		if (weirdMod$isInWeirdGolemMech()) {
+			ci.cancel();
+			return;
+		}
 		if (trySubmitStickHand(poseStack, submitNodeCollector, packedLight, skinTexture, false)) {
 			ci.cancel();
 		}

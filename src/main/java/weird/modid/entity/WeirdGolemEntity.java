@@ -68,6 +68,7 @@ public class WeirdGolemEntity extends AbstractGolem {
 	public static final int CHAOS_SNEEZE = 1;
 	public static final int CHAOS_LASER = 2;
 	public static final int CHAOS_BUBBLES = 3;
+	public static final int CHAOS_PUNCH = 4;
 
 	private static final double BASE_SPEED = 0.30;
 	private static final EntityDataAccessor<Integer> DATA_EXCITED_TICKS =
@@ -568,20 +569,20 @@ public class WeirdGolemEntity extends AbstractGolem {
 		}
 		this.lastPilotPunchTick = now;
 
-		setExcited(16, CHAOS_SNEEZE);
+		setExcited(12, CHAOS_PUNCH);
 		this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.0F, 1.05F);
 
 		Entity target = isValidPunchTarget(directTarget, pilot) ? directTarget : null;
 		if (target == null) {
 			Vec3 eyePos = pilot.getEyePosition();
-			Vec3 endPos = eyePos.add(pilot.getLookAngle().scale(5.0));
+			Vec3 endPos = eyePos.add(pilot.getLookAngle().scale(5.5));
 			EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
 					pilot,
 					eyePos,
 					endPos,
-					new AABB(eyePos, endPos).inflate(1.2),
+					new AABB(eyePos, endPos).inflate(1.3),
 					entity -> isValidPunchTarget(entity, pilot),
-					25.0
+					30.25
 			);
 			if (entityHit != null) {
 				target = entityHit.getEntity();

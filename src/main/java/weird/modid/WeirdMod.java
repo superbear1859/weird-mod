@@ -19,6 +19,7 @@ import weird.modid.item.ModItems;
 import weird.modid.item.QuakeSlamManager;
 import weird.modid.item.WeirdArmorManager;
 import weird.modid.network.WeirdGolemFirePayload;
+import weird.modid.network.WeirdGolemPunchPayload;
 
 public class WeirdMod implements ModInitializer {
 	public static final String MOD_ID = "weird-mod";
@@ -46,6 +47,10 @@ public class WeirdMod implements ModInitializer {
 				WeirdGolemFirePayload.TYPE,
 				WeirdGolemFirePayload.STREAM_CODEC
 		);
+		PayloadTypeRegistry.serverboundPlay().register(
+				WeirdGolemPunchPayload.TYPE,
+				WeirdGolemPunchPayload.STREAM_CODEC
+		);
 		ServerPlayNetworking.registerGlobalReceiver(WeirdGolemFirePayload.TYPE, (payload, context) ->
 				context.server().execute(() -> {
 					ServerPlayer player = context.player();
@@ -55,6 +60,19 @@ public class WeirdMod implements ModInitializer {
 							&& golem.isAlive()
 							&& golem.getControllingPassenger() == player) {
 						golem.firePilotRangedAttack(player);
+					}
+				})
+		);
+		ServerPlayNetworking.registerGlobalReceiver(WeirdGolemPunchPayload.TYPE, (payload, context) ->
+				context.server().execute(() -> {
+					ServerPlayer player = context.player();
+					if (player.isAlive()
+							&& !player.isSpectator()
+							&& player.getMainHandItem().isEmpty()
+							&& player.getVehicle() instanceof WeirdGolemEntity golem
+							&& golem.isAlive()
+							&& golem.getControllingPassenger() == player) {
+						golem.performPilotHandPunch(player, null);
 					}
 				})
 		);
