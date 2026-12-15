@@ -40,6 +40,14 @@ public final class WandConfig {
 	public static final int MIN_QUAKE_COOLDOWN = 0;
 	public static final int MAX_QUAKE_COOLDOWN = 200;
 
+	public static final int DEFAULT_WEIRD_COOLDOWN = 20;
+	public static final int MIN_WEIRD_COOLDOWN = 0;
+	public static final int MAX_WEIRD_COOLDOWN = 200;
+
+	public static final double DEFAULT_WEIRD_POWER = 1.0;
+	public static final double MIN_WEIRD_POWER = 0.5;
+	public static final double MAX_WEIRD_POWER = 5.0;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -51,6 +59,9 @@ public final class WandConfig {
 
 	private static volatile double quakeSize = DEFAULT_QUAKE_SIZE;
 	private static volatile int quakeCooldown = DEFAULT_QUAKE_COOLDOWN;
+
+	private static volatile int weirdCooldown = DEFAULT_WEIRD_COOLDOWN;
+	private static volatile double weirdPower = DEFAULT_WEIRD_POWER;
 
 	private WandConfig() {
 	}
@@ -136,6 +147,24 @@ public final class WandConfig {
 		return quakeCooldown;
 	}
 
+	public static int getWeirdCooldown() {
+		return weirdCooldown;
+	}
+
+	public static int setWeirdCooldown(int value) {
+		weirdCooldown = Math.clamp(value, MIN_WEIRD_COOLDOWN, MAX_WEIRD_COOLDOWN);
+		return weirdCooldown;
+	}
+
+	public static double getWeirdPower() {
+		return weirdPower;
+	}
+
+	public static double setWeirdPower(double value) {
+		weirdPower = Math.clamp(value, MIN_WEIRD_POWER, MAX_WEIRD_POWER);
+		return weirdPower;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -146,5 +175,7 @@ public final class WandConfig {
 		dustCooldown = DEFAULT_DUST_COOLDOWN;
 		quakeSize = DEFAULT_QUAKE_SIZE;
 		quakeCooldown = DEFAULT_QUAKE_COOLDOWN;
+		weirdCooldown = DEFAULT_WEIRD_COOLDOWN;
+		weirdPower = DEFAULT_WEIRD_POWER;
 	}
 }

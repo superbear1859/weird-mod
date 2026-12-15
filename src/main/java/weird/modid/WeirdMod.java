@@ -11,6 +11,7 @@ import weird.modid.command.WeirdModCommands;
 import weird.modid.item.BlueDustSprayManager;
 import weird.modid.item.ModItems;
 import weird.modid.item.QuakeSlamManager;
+import weird.modid.item.WeirdArmorManager;
 
 public class WeirdMod implements ModInitializer {
 	public static final String MOD_ID = "weird-mod";
@@ -29,6 +30,7 @@ public class WeirdMod implements ModInitializer {
 		ModItems.register();
 		BlueDustSprayManager.register();
 		QuakeSlamManager.register();
+		WeirdArmorManager.register();
 		WeirdModCommands.register();
 		LOGGER.info("Weird Mod initialized!");
 	}

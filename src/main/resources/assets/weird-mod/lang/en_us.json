@@ -5,5 +5,11 @@
   "item.weird-mod.unzombifing_wand.tooltip": "Right-click to spray a blast of magic blue dust that turns Zombified Piglins back into pigs!",
   "item.weird-mod.infinity_quake_sword": "Infinity Quake Sword",
   "item.weird-mod.infinity_quake_sword.tooltip": "Attack to slam the ground and unleash a 5x5 cosmic shockwave!",
-  "item.weird-mod.infinity_quake_sword.tooltip2": "Deals INFINITE damage with a purple & blue sonic boom!"
+  "item.weird-mod.infinity_quake_sword.tooltip2": "Deals INFINITE damage with a purple & blue sonic boom!",
+  "item.weird-mod.weird_helmet": "Weird Helmet",
+  "item.weird-mod.weird_chestplate": "Weird Chestplate",
+  "item.weird-mod.weird_leggings": "Weird Leggings",
+  "item.weird-mod.weird_boots": "Weird Boots",
+  "item.weird-mod.weird_armor.tooltip": "Hand-drawn comic armor packed with chaotic weird powers!",
+  "item.weird-mod.weird_armor.tooltip2": "Sneak, jump, sprint, splash, or get bonked to unleash random silly blasts!"
 }

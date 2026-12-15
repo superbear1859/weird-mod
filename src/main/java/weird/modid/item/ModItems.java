@@ -14,6 +14,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.item.equipment.ArmorType;
 
 import weird.modid.WeirdMod;
 
@@ -39,6 +40,38 @@ public final class ModItems {
 							.component(DataComponents.ATTACK_ANIMATION, new SwingAnimation(SwingAnimationType.WHACK, 12))
 			)
 	);
+	public static final Item WEIRD_HELMET = registerItem(
+			"weird_helmet",
+			properties -> new WeirdArmorItem(
+					properties
+							.humanoidArmor(WeirdArmorItem.MATERIAL, ArmorType.HELMET)
+							.rarity(Rarity.EPIC)
+			)
+	);
+	public static final Item WEIRD_CHESTPLATE = registerItem(
+			"weird_chestplate",
+			properties -> new WeirdArmorItem(
+					properties
+							.humanoidArmor(WeirdArmorItem.MATERIAL, ArmorType.CHESTPLATE)
+							.rarity(Rarity.EPIC)
+			)
+	);
+	public static final Item WEIRD_LEGGINGS = registerItem(
+			"weird_leggings",
+			properties -> new WeirdArmorItem(
+					properties
+							.humanoidArmor(WeirdArmorItem.MATERIAL, ArmorType.LEGGINGS)
+							.rarity(Rarity.EPIC)
+			)
+	);
+	public static final Item WEIRD_BOOTS = registerItem(
+			"weird_boots",
+			properties -> new WeirdArmorItem(
+					properties
+							.humanoidArmor(WeirdArmorItem.MATERIAL, ArmorType.BOOTS)
+							.rarity(Rarity.EPIC)
+			)
+	);
 
 	private ModItems() {
 	}
@@ -57,6 +90,12 @@ public final class ModItems {
 					output.accept(UNZOMBIFING_WAND);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
-				.register(output -> output.accept(INFINITY_QUAKE_SWORD));
+				.register(output -> {
+					output.accept(INFINITY_QUAKE_SWORD);
+					output.accept(WEIRD_HELMET);
+					output.accept(WEIRD_CHESTPLATE);
+					output.accept(WEIRD_LEGGINGS);
+					output.accept(WEIRD_BOOTS);
+				});
 	}
 }

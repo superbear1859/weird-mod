@@ -170,6 +170,38 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("weird_cooldown")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_WEIRD_COOLDOWN, WandConfig.MAX_WEIRD_COOLDOWN)
+												).executes(ctx -> {
+													int ticks = WandConfig.setWeirdCooldown(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Armor cooldown set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("weird_power")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_WEIRD_POWER, WandConfig.MAX_WEIRD_POWER)
+												).executes(ctx -> {
+													double power = WandConfig.setWeirdPower(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Armor power set to " + power + "x!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -276,7 +308,11 @@ public final class WeirdModCommands {
 																	+ WandConfig.getQuakeSize()
 																	+ ", quake_cooldown: "
 																	+ WandConfig.getQuakeCooldown()
-																	+ " ticks, skin: "
+																	+ " ticks, weird_cooldown: "
+																	+ WandConfig.getWeirdCooldown()
+																	+ " ticks, weird_power: "
+																	+ WandConfig.getWeirdPower()
+																	+ "x, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()
@@ -292,7 +328,7 @@ public final class WeirdModCommands {
 										.executes(ctx -> {
 											WandConfig.reset();
 											ctx.getSource().sendSuccess(
-													() -> Component.literal("Reset Pig Zombifier Wand settings to defaults!")
+													() -> Component.literal("Reset all Weird Mod settings to defaults!")
 															.withStyle(ChatFormatting.YELLOW),
 													true
 											);
