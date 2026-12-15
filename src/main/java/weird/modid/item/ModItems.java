@@ -11,12 +11,14 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.equipment.ArmorType;
 
 import weird.modid.WeirdMod;
+import weird.modid.entity.ModEntities;
 
 /**
  * Registers custom mod items and places them into Creative tabs.
@@ -72,6 +74,10 @@ public final class ModItems {
 							.rarity(Rarity.EPIC)
 			)
 	);
+	public static final Item WEIRD_GOLEM_SPAWN_EGG = registerItem(
+			"weird_golem_spawn_egg",
+			properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.WEIRD_GOLEM).rarity(Rarity.EPIC))
+	);
 
 	private ModItems() {
 	}
@@ -97,5 +103,7 @@ public final class ModItems {
 					output.accept(WEIRD_LEGGINGS);
 					output.accept(WEIRD_BOOTS);
 				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS)
+				.register(output -> output.accept(WEIRD_GOLEM_SPAWN_EGG));
 	}
 }

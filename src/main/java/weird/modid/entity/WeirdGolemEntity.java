@@ -1,0 +1,573 @@
+package weird.modid.entity;
+
+import java.util.EnumSet;
+import java.util.List;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.CopperBulbBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import weird.modid.WandConfig;
+
+/**
+ * Lopsided Copper-Bulb Weird Golem with The Weird Guy's face that protects players
+ * using random silly chaos attacks (sneeze shockwaves, copper laser zaps, and bubble floats).
+ */
+public class WeirdGolemEntity extends AbstractGolem {
+	public static final int CHAOS_NONE = 0;
+	public static final int CHAOS_SNEEZE = 1;
+	public static final int CHAOS_LASER = 2;
+	public static final int CHAOS_BUBBLES = 3;
+
+	private static final double BASE_SPEED = 0.30;
+	private static final EntityDataAccessor<Integer> DATA_EXCITED_TICKS =
+			SynchedEntityData.defineId(WeirdGolemEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_CHAOS_ANIM_TYPE =
+			SynchedEntityData.defineId(WeirdGolemEntity.class, EntityDataSerializers.INT);
+
+	private static final DustParticleOptions CYAN_LASER_DUST = new DustParticleOptions(0x29E8FF, 1.55F);
+	private static final DustParticleOptions COPPER_LASER_DUST = new DustParticleOptions(0xFFCC33, 1.55F);
+	private static final DustParticleOptions[] RAINBOW_DUST = {
+			new DustParticleOptions(0xFF3B8D, 1.8F),
+			new DustParticleOptions(0xFFE135, 1.8F),
+			new DustParticleOptions(0x4AE54A, 1.8F),
+			new DustParticleOptions(0x29C7FF, 1.8F),
+			new DustParticleOptions(0xB84DFF, 1.8F)
+	};
+
+	private int excitedTicks;
+	private int chaosAnimType;
+	private int chaosCooldownTicks;
+	private int lastChaosType;
+
+	public WeirdGolemEntity(EntityType<? extends WeirdGolemEntity> entityType, Level level) {
+		super(entityType, level);
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return Mob.createMobAttributes()
+				.add(Attributes.MAX_HEALTH, WandConfig.DEFAULT_GOLEM_HEALTH)
+				.add(Attributes.MOVEMENT_SPEED, BASE_SPEED)
+				.add(Attributes.KNOCKBACK_RESISTANCE, 0.9)
+				.add(Attributes.ATTACK_DAMAGE, 14.0)
+				.add(Attributes.STEP_HEIGHT, 1.2)
+				.add(Attributes.FOLLOW_RANGE, 28.0);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(DATA_EXCITED_TICKS, 0);
+		builder.define(DATA_CHAOS_ANIM_TYPE, CHAOS_NONE);
+	}
+
+	@Override
+	protected void registerGoals() {
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, true));
+		this.goalSelector.addGoal(2, new FollowNearbyPlayerGoal(this, 1.0, 5.5, 3.8, 24.0));
+		this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.75));
+		this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 10.0F));
+		this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+
+		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+		this.targetSelector.addGoal(
+				2,
+				new NearestAttackableTargetGoal<>(
+						this,
+						Mob.class,
+						5,
+						true,
+						false,
+						(target, level) -> target instanceof Enemy
+				)
+		);
+	}
+
+	@Override
+	public boolean canAttack(LivingEntity target) {
+		if (target instanceof Player || target instanceof WeirdGolemEntity) {
+			return false;
+		}
+		return super.canAttack(target);
+	}
+
+	@Override
+	public boolean causeFallDamage(double fallDistance, float damageMultiplier, DamageSource source) {
+		return false;
+	}
+
+	@Override
+	protected int decreaseAirSupply(int air) {
+		return air;
+	}
+
+	public int getExcitedTicks() {
+		return this.entityData.get(DATA_EXCITED_TICKS);
+	}
+
+	public int getChaosAnimType() {
+		return this.entityData.get(DATA_CHAOS_ANIM_TYPE);
+	}
+
+	private void setExcited(int ticks, int animType) {
+		this.excitedTicks = ticks;
+		this.chaosAnimType = animType;
+		this.entityData.set(DATA_EXCITED_TICKS, ticks);
+		this.entityData.set(DATA_CHAOS_ANIM_TYPE, animType);
+	}
+
+	@Override
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
+		syncLiveAttributes();
+
+		if (this.excitedTicks > 0) {
+			this.excitedTicks--;
+			if (this.excitedTicks == 0) {
+				this.chaosAnimType = CHAOS_NONE;
+			}
+			this.entityData.set(DATA_EXCITED_TICKS, this.excitedTicks);
+			this.entityData.set(DATA_CHAOS_ANIM_TYPE, this.chaosAnimType);
+		}
+
+		if (this.chaosCooldownTicks > 0) {
+			this.chaosCooldownTicks--;
+		}
+
+		LivingEntity target = this.getTarget();
+		if (target != null && target.isAlive() && this.chaosCooldownTicks <= 0) {
+			double distSqr = this.distanceToSqr(target);
+			if (distSqr <= 18.0 * 18.0 && this.hasLineOfSight(target)) {
+				int chosen;
+				if (distSqr > 8.0 * 8.0) {
+					chosen = CHAOS_LASER;
+				} else if (distSqr > 3.5 * 3.5) {
+					chosen = level.getRandom().nextBoolean() ? CHAOS_LASER : CHAOS_BUBBLES;
+				} else {
+					chosen = pickRandomChaosType(level.getRandom());
+				}
+				this.lastChaosType = chosen;
+				this.chaosCooldownTicks = 45;
+				performChaosAttack(level, target, chosen);
+			}
+		}
+	}
+
+	private void syncLiveAttributes() {
+		AttributeInstance speedAttr = this.getAttribute(Attributes.MOVEMENT_SPEED);
+		if (speedAttr != null) {
+			double targetSpeed = BASE_SPEED * WandConfig.getGolemSpeed();
+			if (Math.abs(speedAttr.getBaseValue() - targetSpeed) > 1.0E-4) {
+				speedAttr.setBaseValue(targetSpeed);
+			}
+		}
+
+		AttributeInstance maxHealthAttr = this.getAttribute(Attributes.MAX_HEALTH);
+		if (maxHealthAttr != null) {
+			double targetMax = WandConfig.getGolemHealth();
+			double prevMax = maxHealthAttr.getBaseValue();
+			if (Math.abs(prevMax - targetMax) > 1.0E-4) {
+				double ratio = prevMax > 0.0 ? this.getHealth() / prevMax : 1.0;
+				maxHealthAttr.setBaseValue(targetMax);
+				this.setHealth((float) Math.clamp(ratio * targetMax, 1.0, targetMax));
+			}
+		}
+	}
+
+	@Override
+	public boolean doHurtTarget(ServerLevel level, Entity target) {
+		if (!(target instanceof LivingEntity living)) {
+			return super.doHurtTarget(level, target);
+		}
+		int chosen = pickRandomChaosType(level.getRandom());
+		this.lastChaosType = chosen;
+		this.chaosCooldownTicks = Math.max(this.chaosCooldownTicks, 24);
+		performChaosAttack(level, living, chosen);
+		return true;
+	}
+
+	private int pickRandomChaosType(RandomSource random) {
+		int chosen = 1 + random.nextInt(3);
+		if (chosen == this.lastChaosType) {
+			chosen = (chosen % 3) + 1;
+		}
+		return chosen;
+	}
+
+	private void performChaosAttack(ServerLevel level, LivingEntity primaryTarget, int type) {
+		setExcited(28, type);
+		this.getLookControl().setLookAt(primaryTarget, 30.0F, 30.0F);
+		double power = WandConfig.getGolemPower();
+
+		switch (type) {
+			case CHAOS_SNEEZE -> performSneezeYeet(level, primaryTarget, power);
+			case CHAOS_LASER -> performCopperLaserZap(level, primaryTarget, power);
+			default -> performBubbleFloat(level, primaryTarget, power);
+		}
+	}
+
+	private void performSneezeYeet(ServerLevel level, LivingEntity primaryTarget, double power) {
+		double gx = this.getX();
+		double gy = this.getY() + 1.2;
+		double gz = this.getZ();
+
+		this.playSound(SoundEvents.PANDA_SNEEZE, 1.2F, 0.9F);
+		this.playSound(SoundEvents.SLIME_SQUISH, 0.9F, 1.15F);
+		this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 0.85F, 1.2F);
+
+		level.sendParticles(ParticleTypes.SNEEZE, gx, gy + 0.5, gz, 26, 1.2, 0.5, 1.2, 0.08);
+		level.sendParticles(ParticleTypes.ITEM_SLIME, gx, gy, gz, 24, 1.4, 0.4, 1.4, 0.14);
+		level.sendParticles(ParticleTypes.GUST, gx, gy, gz, 4, 0.6, 0.2, 0.6, 0.05);
+		for (int i = 0; i < 16; i++) {
+			double angle = (Math.PI * 2.0 * i) / 16.0;
+			level.sendParticles(
+					RAINBOW_DUST[i % RAINBOW_DUST.length],
+					gx + Math.cos(angle) * 2.0,
+					this.getY() + 0.6,
+					gz + Math.sin(angle) * 2.0,
+					2,
+					0.15,
+					0.2,
+					0.15,
+					0.02
+			);
+		}
+
+		double radius = Math.clamp(4.5 * Math.sqrt(power), 3.0, 14.0);
+		float damage = (float) (14.0 * power);
+		List<LivingEntity> enemies = getNearbyEnemies(level, this.position(), radius, primaryTarget);
+		for (LivingEntity enemy : enemies) {
+			enemy.hurtServer(level, this.damageSources().mobAttack(this), damage);
+			Vec3 dir = horizontalDir(gx, gz, enemy.getX(), enemy.getZ());
+			enemy.push(dir.x * 1.4 * power, Math.min(1.25 * power, 2.5), dir.z * 1.4 * power);
+			enemy.syncVelocity = true;
+		}
+	}
+
+	private void performCopperLaserZap(ServerLevel level, LivingEntity primaryTarget, double power) {
+		double sx = this.getX();
+		double sy = this.getY() + 1.35;
+		double sz = this.getZ();
+		double tx = primaryTarget.getX();
+		double ty = primaryTarget.getY() + primaryTarget.getBbHeight() * 0.5;
+		double tz = primaryTarget.getZ();
+
+		this.playSound(SoundEvents.COPPER_BULB_TURN_ON, 1.1F, 1.25F);
+		this.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 0.65F, 1.45F);
+		this.playSound(SoundEvents.COPPER_GOLEM_SPIN, 0.9F, 1.2F);
+
+		int steps = 20;
+		for (int i = 0; i <= steps; i++) {
+			double t = (double) i / (double) steps;
+			double px = sx + (tx - sx) * t;
+			double py = sy + (ty - sy) * t;
+			double pz = sz + (tz - sz) * t;
+			DustParticleOptions dust = (i % 2 == 0) ? CYAN_LASER_DUST : COPPER_LASER_DUST;
+			level.sendParticles(dust, px, py, pz, 2, 0.08, 0.08, 0.08, 0.01);
+			if (i % 3 == 0) {
+				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, px, py, pz, 2, 0.1, 0.1, 0.1, 0.04);
+			}
+		}
+		level.sendParticles(ParticleTypes.GUST, tx, ty, tz, 3, 0.4, 0.4, 0.4, 0.05);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, tx, ty, tz, 18, 0.5, 0.5, 0.5, 0.12);
+
+		float damage = (float) (12.0 * power);
+		primaryTarget.hurtServer(level, this.damageSources().mobAttack(this), damage);
+		Vec3 dir = horizontalDir(sx, sz, tx, tz);
+		primaryTarget.push(dir.x * 0.9 * power, Math.min(0.45 * power, 1.2), dir.z * 0.9 * power);
+		primaryTarget.syncVelocity = true;
+		primaryTarget.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));
+	}
+
+	private void performBubbleFloat(ServerLevel level, LivingEntity primaryTarget, double power) {
+		double gx = this.getX();
+		double gy = this.getY() + 1.0;
+		double gz = this.getZ();
+
+		this.playSound(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 1.15F, 1.15F);
+		this.playSound(SoundEvents.SLIME_JUMP, 0.9F, 1.25F);
+		this.playSound(SoundEvents.ALLAY_AMBIENT_WITH_ITEM, 0.95F, 1.3F);
+
+		this.push(0.0, 0.42, 0.0);
+		this.syncVelocity = true;
+
+		level.sendParticles(ParticleTypes.BUBBLE_POP, gx, gy, gz, 28, 2.0, 0.9, 2.0, 0.08);
+		level.sendParticles(ParticleTypes.GLOW, gx, gy + 0.5, gz, 18, 1.6, 0.8, 1.6, 0.04);
+		level.sendParticles(ParticleTypes.HEART, gx, gy + 1.5, gz, 8, 0.7, 0.4, 0.7, 0.05);
+
+		double radius = Math.clamp(6.0 * Math.sqrt(power), 4.0, 16.0);
+		float damage = (float) (10.0 * power);
+		List<LivingEntity> enemies = getNearbyEnemies(level, this.position(), radius, primaryTarget);
+		for (LivingEntity enemy : enemies) {
+			enemy.hurtServer(level, this.damageSources().mobAttack(this), damage);
+			enemy.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 55, 2));
+			enemy.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
+			level.sendParticles(
+					ParticleTypes.BUBBLE_POP,
+					enemy.getX(),
+					enemy.getY() + enemy.getBbHeight() * 0.5,
+					enemy.getZ(),
+					14,
+					0.5,
+					0.5,
+					0.5,
+					0.06
+			);
+		}
+	}
+
+	private List<LivingEntity> getNearbyEnemies(
+			ServerLevel level,
+			Vec3 center,
+			double radius,
+			LivingEntity primaryTarget
+	) {
+		AABB box = new AABB(center, center).inflate(radius, 4.0, radius);
+		List<LivingEntity> list = level.getEntitiesOfClass(
+				LivingEntity.class,
+				box,
+				entity -> entity != this
+						&& entity.isAlive()
+						&& !(entity instanceof Player)
+						&& !(entity instanceof WeirdGolemEntity)
+						&& (entity instanceof Enemy || entity == primaryTarget)
+		);
+		if (primaryTarget.isAlive()
+				&& !(primaryTarget instanceof Player)
+				&& !(primaryTarget instanceof WeirdGolemEntity)
+				&& !list.contains(primaryTarget)) {
+			list.add(primaryTarget);
+		}
+		return list;
+	}
+
+	private static Vec3 horizontalDir(double cx, double cz, double tx, double tz) {
+		double dx = tx - cx;
+		double dz = tz - cz;
+		double len = Math.sqrt(dx * dx + dz * dz);
+		if (len < 1.0E-4) {
+			return new Vec3(0.0, 0.0, 1.0);
+		}
+		return new Vec3(dx / len, 0.0, dz / len);
+	}
+
+	@Override
+	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		ItemStack stack = player.getItemInHand(hand);
+		boolean isCopperRepair = stack.is(Items.COPPER_INGOT)
+				|| (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof CopperBulbBlock);
+
+		if (isCopperRepair) {
+			float maxHp = this.getMaxHealth();
+			float curHp = this.getHealth();
+			if (curHp >= maxHp && this.level().isClientSide()) {
+				return InteractionResult.SUCCESS;
+			}
+			if (!this.level().isClientSide()) {
+				this.heal(35.0F);
+				this.playSound(SoundEvents.COPPER_BULB_TURN_ON, 1.0F, 1.35F);
+				if (this.level() instanceof ServerLevel serverLevel) {
+					serverLevel.sendParticles(
+							ParticleTypes.HEART,
+							this.getX(),
+							this.getY() + 1.8,
+							this.getZ(),
+							8,
+							0.5,
+							0.4,
+							0.5,
+							0.05
+					);
+					serverLevel.sendParticles(
+							ParticleTypes.HAPPY_VILLAGER,
+							this.getX(),
+							this.getY() + 1.3,
+							this.getZ(),
+							12,
+							0.6,
+							0.5,
+							0.6,
+							0.05
+					);
+				}
+				setExcited(25, CHAOS_BUBBLES);
+				stack.consume(1, player);
+			}
+			return InteractionResult.SUCCESS;
+		}
+
+		if (stack.isEmpty() && !this.level().isClientSide()) {
+			this.playSound(SoundEvents.PANDA_SNEEZE, 0.85F, 1.45F);
+			this.push(0.0, 0.32, 0.0);
+			this.syncVelocity = true;
+			if (this.level() instanceof ServerLevel serverLevel) {
+				serverLevel.sendParticles(
+						ParticleTypes.HEART,
+						this.getX(),
+						this.getY() + 2.1,
+						this.getZ(),
+						6,
+						0.4,
+						0.3,
+						0.4,
+						0.05
+				);
+			}
+			setExcited(20, CHAOS_BUBBLES);
+			return InteractionResult.SUCCESS;
+		}
+
+		return super.mobInteract(player, hand);
+	}
+
+	@Override
+	protected SoundEvent getAmbientSound() {
+		return SoundEvents.COPPER_BULB_TURN_ON;
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource source) {
+		return SoundEvents.COPPER_GOLEM_HURT;
+	}
+
+	@Override
+	protected SoundEvent getDeathSound() {
+		return SoundEvents.COPPER_GOLEM_DEATH;
+	}
+
+	@Override
+	protected void playStepSound(BlockPos pos, BlockState blockState) {
+		this.playSound(SoundEvents.COPPER_BULB_STEP, 0.6F, 0.9F);
+	}
+
+	@Override
+	public int getAmbientSoundInterval() {
+		return 180;
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("LastChaosType", this.lastChaosType);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.lastChaosType = input.getIntOr("LastChaosType", 0);
+	}
+
+	private static final class FollowNearbyPlayerGoal extends Goal {
+		private final WeirdGolemEntity golem;
+		private final double speedModifier;
+		private final double startDistanceSqr;
+		private final double stopDistanceSqr;
+		private final double maxDistance;
+		private Player targetPlayer;
+		private int recalcTicks;
+
+		FollowNearbyPlayerGoal(
+				WeirdGolemEntity golem,
+				double speedModifier,
+				double startDistance,
+				double stopDistance,
+				double maxDistance
+		) {
+			this.golem = golem;
+			this.speedModifier = speedModifier;
+			this.startDistanceSqr = startDistance * startDistance;
+			this.stopDistanceSqr = stopDistance * stopDistance;
+			this.maxDistance = maxDistance;
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (this.golem.getTarget() != null) {
+				return false;
+			}
+			Player nearest = this.golem.level().getNearestPlayer(this.golem, this.maxDistance);
+			if (nearest == null || !nearest.isAlive() || nearest.isSpectator()) {
+				return false;
+			}
+			if (this.golem.distanceToSqr(nearest) < this.startDistanceSqr) {
+				return false;
+			}
+			this.targetPlayer = nearest;
+			return true;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			if (this.targetPlayer == null || !this.targetPlayer.isAlive() || this.targetPlayer.isSpectator()) {
+				return false;
+			}
+			if (this.golem.getTarget() != null) {
+				return false;
+			}
+			double distSqr = this.golem.distanceToSqr(this.targetPlayer);
+			return distSqr > this.stopDistanceSqr && distSqr <= this.maxDistance * this.maxDistance;
+		}
+
+		@Override
+		public void start() {
+			this.recalcTicks = 0;
+		}
+
+		@Override
+		public void stop() {
+			this.targetPlayer = null;
+			this.golem.getNavigation().stop();
+		}
+
+		@Override
+		public void tick() {
+			this.golem.getLookControl().setLookAt(this.targetPlayer, 10.0F, this.golem.getMaxHeadXRot());
+			if (--this.recalcTicks <= 0) {
+				this.recalcTicks = 10;
+				this.golem.getNavigation().moveTo(this.targetPlayer, this.speedModifier);
+			}
+		}
+	}
+}

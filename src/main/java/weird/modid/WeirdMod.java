@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import weird.modid.command.WeirdModCommands;
+import weird.modid.entity.ModEntities;
 import weird.modid.item.BlueDustSprayManager;
 import weird.modid.item.InvisibleArmorRecipe;
 import weird.modid.item.ModItems;
@@ -28,6 +29,7 @@ public class WeirdMod implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
+		ModEntities.register();
 		ModItems.register();
 		InvisibleArmorRecipe.register();
 		BlueDustSprayManager.register();

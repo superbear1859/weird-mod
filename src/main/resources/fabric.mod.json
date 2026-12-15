@@ -17,6 +17,9 @@
 	"entrypoints": {
 		"main": [
 			"weird.modid.WeirdMod"
+		],
+		"client": [
+			"weird.modid.client.WeirdModClient"
 		]
 	},
 	"mixins": [

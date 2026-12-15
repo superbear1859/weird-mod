@@ -202,6 +202,54 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("golem_power")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_GOLEM_POWER, WandConfig.MAX_GOLEM_POWER)
+												).executes(ctx -> {
+													double power = WandConfig.setGolemPower(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Golem chaos power set to " + power + "x!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("golem_speed")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_GOLEM_SPEED, WandConfig.MAX_GOLEM_SPEED)
+												).executes(ctx -> {
+													double speed = WandConfig.setGolemSpeed(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Golem speed set to " + speed + "x!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("golem_health")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_GOLEM_HEALTH, WandConfig.MAX_GOLEM_HEALTH)
+												).executes(ctx -> {
+													double health = WandConfig.setGolemHealth(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Weird Golem max health set to " + health + "!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -312,7 +360,13 @@ public final class WeirdModCommands {
 																	+ WandConfig.getWeirdCooldown()
 																	+ " ticks, weird_power: "
 																	+ WandConfig.getWeirdPower()
-																	+ "x, skin: "
+																	+ "x, golem_power: "
+																	+ WandConfig.getGolemPower()
+																	+ "x, golem_speed: "
+																	+ WandConfig.getGolemSpeed()
+																	+ "x, golem_health: "
+																	+ WandConfig.getGolemHealth()
+																	+ ", skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()

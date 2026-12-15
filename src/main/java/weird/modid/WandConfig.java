@@ -48,6 +48,18 @@ public final class WandConfig {
 	public static final double MIN_WEIRD_POWER = 0.5;
 	public static final double MAX_WEIRD_POWER = 5.0;
 
+	public static final double DEFAULT_GOLEM_POWER = 1.0;
+	public static final double MIN_GOLEM_POWER = 0.5;
+	public static final double MAX_GOLEM_POWER = 5.0;
+
+	public static final double DEFAULT_GOLEM_SPEED = 1.0;
+	public static final double MIN_GOLEM_SPEED = 0.5;
+	public static final double MAX_GOLEM_SPEED = 3.0;
+
+	public static final double DEFAULT_GOLEM_HEALTH = 120.0;
+	public static final double MIN_GOLEM_HEALTH = 20.0;
+	public static final double MAX_GOLEM_HEALTH = 1000.0;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -62,6 +74,10 @@ public final class WandConfig {
 
 	private static volatile int weirdCooldown = DEFAULT_WEIRD_COOLDOWN;
 	private static volatile double weirdPower = DEFAULT_WEIRD_POWER;
+
+	private static volatile double golemPower = DEFAULT_GOLEM_POWER;
+	private static volatile double golemSpeed = DEFAULT_GOLEM_SPEED;
+	private static volatile double golemHealth = DEFAULT_GOLEM_HEALTH;
 
 	private WandConfig() {
 	}
@@ -165,6 +181,33 @@ public final class WandConfig {
 		return weirdPower;
 	}
 
+	public static double getGolemPower() {
+		return golemPower;
+	}
+
+	public static double setGolemPower(double value) {
+		golemPower = Math.clamp(value, MIN_GOLEM_POWER, MAX_GOLEM_POWER);
+		return golemPower;
+	}
+
+	public static double getGolemSpeed() {
+		return golemSpeed;
+	}
+
+	public static double setGolemSpeed(double value) {
+		golemSpeed = Math.clamp(value, MIN_GOLEM_SPEED, MAX_GOLEM_SPEED);
+		return golemSpeed;
+	}
+
+	public static double getGolemHealth() {
+		return golemHealth;
+	}
+
+	public static double setGolemHealth(double value) {
+		golemHealth = Math.clamp(value, MIN_GOLEM_HEALTH, MAX_GOLEM_HEALTH);
+		return golemHealth;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -177,5 +220,8 @@ public final class WandConfig {
 		quakeCooldown = DEFAULT_QUAKE_COOLDOWN;
 		weirdCooldown = DEFAULT_WEIRD_COOLDOWN;
 		weirdPower = DEFAULT_WEIRD_POWER;
+		golemPower = DEFAULT_GOLEM_POWER;
+		golemSpeed = DEFAULT_GOLEM_SPEED;
+		golemHealth = DEFAULT_GOLEM_HEALTH;
 	}
 }

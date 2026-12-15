@@ -15,5 +15,7 @@
   "tooltip.weird-mod.invisible_armor.hidden": "Glass Cloak: INVISIBLE",
   "tooltip.weird-mod.invisible_armor.visible": "Glass Cloak: VISIBLE",
   "tooltip.weird-mod.invisible_armor.hint_show": "Right-click in inventory to make visible!",
-  "tooltip.weird-mod.invisible_armor.hint_hide": "Right-click in inventory to make invisible!"
+  "tooltip.weird-mod.invisible_armor.hint_hide": "Right-click in inventory to make invisible!",
+  "entity.weird-mod.weird_golem": "Weird Golem",
+  "item.weird-mod.weird_golem_spawn_egg": "Weird Golem Spawn Egg"
 }
