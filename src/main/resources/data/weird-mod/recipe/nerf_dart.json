@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:blue_wool",
+    "O": "minecraft:orange_wool",
+    "P": "minecraft:paper"
+  },
+  "pattern": [
+    "O",
+    "B",
+    "P"
+  ],
+  "result": {
+    "count": 16,
+    "id": "weird-mod:nerf_dart"
+  }
+}

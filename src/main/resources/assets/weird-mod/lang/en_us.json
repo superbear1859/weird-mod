@@ -17,5 +17,11 @@
   "tooltip.weird-mod.invisible_armor.hint_show": "Right-click in inventory to make visible!",
   "tooltip.weird-mod.invisible_armor.hint_hide": "Right-click in inventory to make invisible!",
   "entity.weird-mod.weird_golem": "Weird Golem",
-  "item.weird-mod.weird_golem_spawn_egg": "Weird Golem Spawn Egg"
+  "item.weird-mod.weird_golem_spawn_egg": "Weird Golem Spawn Egg",
+  "item.weird-mod.nerf_gun": "Nerf Gun",
+  "item.weird-mod.nerf_gun.tooltip": "Right-click to shoot 1 Foam Dart, or HOLD right-click for Rapid-Fire Foam Storm!",
+  "item.weird-mod.nerf_gun.tooltip2": "Uses Foam Darts (unlimited in Creative)!",
+  "item.weird-mod.nerf_dart": "Foam Dart",
+  "item.weird-mod.nerf_dart.tooltip": "Ammo for the Nerf Gun! Walk over stuck darts to pick them back up!",
+  "entity.weird-mod.nerf_dart": "Foam Dart"
 }

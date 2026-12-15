@@ -282,6 +282,70 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("nerf_cooldown")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_NERF_COOLDOWN, WandConfig.MAX_NERF_COOLDOWN)
+												).executes(ctx -> {
+													int ticks = WandConfig.setNerfCooldown(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Nerf Gun rapid-fire cooldown set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("nerf_speed")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_NERF_SPEED, WandConfig.MAX_NERF_SPEED)
+												).executes(ctx -> {
+													double speed = WandConfig.setNerfSpeed(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Nerf Gun dart speed set to " + speed + "!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("nerf_damage")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_NERF_DAMAGE, WandConfig.MAX_NERF_DAMAGE)
+												).executes(ctx -> {
+													double damage = WandConfig.setNerfDamage(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Nerf Gun dart damage set to " + damage + "!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("nerf_knockback")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_NERF_KNOCKBACK, WandConfig.MAX_NERF_KNOCKBACK)
+												).executes(ctx -> {
+													double kb = WandConfig.setNerfKnockback(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Nerf Gun foam knockback set to " + kb + "x!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -402,7 +466,15 @@ public final class WeirdModCommands {
 																	+ WandConfig.getGolemLaserCooldown()
 																	+ " ticks, golem_laser_range: "
 																	+ WandConfig.getGolemLaserRange()
-																	+ " blocks, skin: "
+																	+ " blocks, nerf_cooldown: "
+																	+ WandConfig.getNerfCooldown()
+																	+ " ticks, nerf_speed: "
+																	+ WandConfig.getNerfSpeed()
+																	+ ", nerf_damage: "
+																	+ WandConfig.getNerfDamage()
+																	+ ", nerf_knockback: "
+																	+ WandConfig.getNerfKnockback()
+																	+ "x, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()

@@ -68,6 +68,22 @@ public final class WandConfig {
 	public static final double MIN_GOLEM_LASER_RANGE = 16.0;
 	public static final double MAX_GOLEM_LASER_RANGE = 256.0;
 
+	public static final int DEFAULT_NERF_COOLDOWN = 3;
+	public static final int MIN_NERF_COOLDOWN = 1;
+	public static final int MAX_NERF_COOLDOWN = 40;
+
+	public static final double DEFAULT_NERF_SPEED = 2.6;
+	public static final double MIN_NERF_SPEED = 0.5;
+	public static final double MAX_NERF_SPEED = 6.0;
+
+	public static final double DEFAULT_NERF_DAMAGE = 4.0;
+	public static final double MIN_NERF_DAMAGE = 0.0;
+	public static final double MAX_NERF_DAMAGE = 100.0;
+
+	public static final double DEFAULT_NERF_KNOCKBACK = 0.7;
+	public static final double MIN_NERF_KNOCKBACK = 0.0;
+	public static final double MAX_NERF_KNOCKBACK = 5.0;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -88,6 +104,11 @@ public final class WandConfig {
 	private static volatile double golemHealth = DEFAULT_GOLEM_HEALTH;
 	private static volatile int golemLaserCooldown = DEFAULT_GOLEM_LASER_COOLDOWN;
 	private static volatile double golemLaserRange = DEFAULT_GOLEM_LASER_RANGE;
+
+	private static volatile int nerfCooldown = DEFAULT_NERF_COOLDOWN;
+	private static volatile double nerfSpeed = DEFAULT_NERF_SPEED;
+	private static volatile double nerfDamage = DEFAULT_NERF_DAMAGE;
+	private static volatile double nerfKnockback = DEFAULT_NERF_KNOCKBACK;
 
 	private WandConfig() {
 	}
@@ -236,6 +257,42 @@ public final class WandConfig {
 		return golemLaserRange;
 	}
 
+	public static int getNerfCooldown() {
+		return nerfCooldown;
+	}
+
+	public static int setNerfCooldown(int value) {
+		nerfCooldown = Math.clamp(value, MIN_NERF_COOLDOWN, MAX_NERF_COOLDOWN);
+		return nerfCooldown;
+	}
+
+	public static double getNerfSpeed() {
+		return nerfSpeed;
+	}
+
+	public static double setNerfSpeed(double value) {
+		nerfSpeed = Math.clamp(value, MIN_NERF_SPEED, MAX_NERF_SPEED);
+		return nerfSpeed;
+	}
+
+	public static double getNerfDamage() {
+		return nerfDamage;
+	}
+
+	public static double setNerfDamage(double value) {
+		nerfDamage = Math.clamp(value, MIN_NERF_DAMAGE, MAX_NERF_DAMAGE);
+		return nerfDamage;
+	}
+
+	public static double getNerfKnockback() {
+		return nerfKnockback;
+	}
+
+	public static double setNerfKnockback(double value) {
+		nerfKnockback = Math.clamp(value, MIN_NERF_KNOCKBACK, MAX_NERF_KNOCKBACK);
+		return nerfKnockback;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -253,5 +310,9 @@ public final class WandConfig {
 		golemHealth = DEFAULT_GOLEM_HEALTH;
 		golemLaserCooldown = DEFAULT_GOLEM_LASER_COOLDOWN;
 		golemLaserRange = DEFAULT_GOLEM_LASER_RANGE;
+		nerfCooldown = DEFAULT_NERF_COOLDOWN;
+		nerfSpeed = DEFAULT_NERF_SPEED;
+		nerfDamage = DEFAULT_NERF_DAMAGE;
+		nerfKnockback = DEFAULT_NERF_KNOCKBACK;
 	}
 }

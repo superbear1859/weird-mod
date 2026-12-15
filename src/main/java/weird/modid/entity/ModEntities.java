@@ -16,6 +16,7 @@ import weird.modid.WeirdMod;
  */
 public final class ModEntities {
 	private static final ResourceKey<EntityType<?>> WEIRD_GOLEM_KEY = createKey("weird_golem");
+	private static final ResourceKey<EntityType<?>> NERF_DART_KEY = createKey("nerf_dart");
 
 	public static final EntityType<WeirdGolemEntity> WEIRD_GOLEM = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE,
@@ -26,6 +27,18 @@ public final class ModEntities {
 					.passengerAttachments(0.76F)
 					.clientTrackingRange(10)
 					.build(WEIRD_GOLEM_KEY)
+	);
+
+	public static final EntityType<NerfDartEntity> NERF_DART = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			NERF_DART_KEY,
+			EntityType.Builder.<NerfDartEntity>of(NerfDartEntity::new, MobCategory.MISC)
+					.noLootTable()
+					.sized(0.5F, 0.5F)
+					.eyeHeight(0.13F)
+					.clientTrackingRange(4)
+					.updateInterval(20)
+					.build(NERF_DART_KEY)
 	);
 
 	private ModEntities() {

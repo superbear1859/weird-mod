@@ -78,6 +78,14 @@ public final class ModItems {
 			"weird_golem_spawn_egg",
 			properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.WEIRD_GOLEM).rarity(Rarity.EPIC))
 	);
+	public static final Item NERF_GUN = registerItem(
+			"nerf_gun",
+			properties -> new NerfGunItem(properties.stacksTo(1).rarity(Rarity.RARE))
+	);
+	public static final Item NERF_DART = registerItem(
+			"nerf_dart",
+			properties -> new NerfDartItem(properties.stacksTo(64))
+	);
 
 	private ModItems() {
 	}
@@ -98,6 +106,8 @@ public final class ModItems {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
 				.register(output -> {
 					output.accept(INFINITY_QUAKE_SWORD);
+					output.accept(NERF_GUN);
+					output.accept(NERF_DART);
 					output.accept(WEIRD_HELMET);
 					output.accept(WEIRD_CHESTPLATE);
 					output.accept(WEIRD_LEGGINGS);
