@@ -19,6 +19,7 @@ public class WeirdGolemRenderer
 
 	public WeirdGolemRenderer(EntityRendererProvider.Context context) {
 		super(context, new WeirdGolemModel(WeirdGolemModel.createBodyLayer().bakeRoot()), 0.75F);
+		this.addLayer(new WeirdGolemCrackinessLayer(this));
 	}
 
 	@Override
@@ -34,6 +35,7 @@ public class WeirdGolemRenderer
 		state.excitedTime = ticks > 0 ? Math.max(0.0F, ticks - partialTick) : 0.0F;
 		state.chaosAnimType = entity.getChaosAnimType();
 		state.hasPilot = entity.isVehicle();
+		state.crackiness = entity.getCrackiness();
 	}
 
 	@Override

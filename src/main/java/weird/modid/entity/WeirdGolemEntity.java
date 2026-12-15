@@ -22,6 +22,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Crackiness;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -42,12 +43,10 @@ import net.minecraft.world.entity.animal.golem.AbstractGolem;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.CopperBulbBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -162,6 +161,20 @@ public class WeirdGolemEntity extends AbstractGolem {
 
 	public int getChaosAnimType() {
 		return this.entityData.get(DATA_CHAOS_ANIM_TYPE);
+	}
+
+	public Crackiness.Level getCrackiness() {
+		return Crackiness.GOLEM.byFraction(this.getHealth() / this.getMaxHealth());
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		Crackiness.Level previous = this.getCrackiness();
+		boolean hurt = super.hurtServer(level, source, amount);
+		if (hurt && this.getCrackiness() != previous) {
+			this.playSound(SoundEvents.IRON_GOLEM_DAMAGE, 1.0F, 1.0F);
+		}
+		return hurt;
 	}
 
 	private void setExcited(int ticks, int animType) {
@@ -627,13 +640,15 @@ public class WeirdGolemEntity extends AbstractGolem {
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		boolean isCopperRepair = stack.is(Items.COPPER_INGOT)
-				|| (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof CopperBulbBlock);
-
-		if (isCopperRepair && this.getHealth() < this.getMaxHealth()) {
+		if (stack.is(Items.COPPER_INGOT)) {
+			if (this.getHealth() >= this.getMaxHealth()) {
+				return InteractionResult.PASS;
+			}
 			if (!this.level().isClientSide()) {
-				this.heal(35.0F);
-				this.playSound(SoundEvents.COPPER_BULB_TURN_ON, 1.0F, 1.35F);
+				float healAmount = Math.max(25.0F, this.getMaxHealth() * 0.25F);
+				this.heal(healAmount);
+				float pitch = 1.0F + (this.random.nextFloat() - this.random.nextFloat()) * 0.2F;
+				this.playSound(SoundEvents.IRON_GOLEM_REPAIR, 1.0F, pitch);
 				if (this.level() instanceof ServerLevel serverLevel) {
 					serverLevel.sendParticles(
 							ParticleTypes.HEART,
@@ -658,7 +673,7 @@ public class WeirdGolemEntity extends AbstractGolem {
 							0.05
 					);
 				}
-				setExcited(25, CHAOS_BUBBLES);
+				setExcited(20, CHAOS_BUBBLES);
 				stack.consume(1, player);
 			}
 			return InteractionResult.SUCCESS;
