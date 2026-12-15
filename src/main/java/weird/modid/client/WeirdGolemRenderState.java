@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
  */
 public class WeirdGolemRenderState extends LivingEntityRenderState {
 	public int excitedTicks;
+	public float excitedTime;
 	public int chaosAnimType;
 	public boolean hasPilot;
 }

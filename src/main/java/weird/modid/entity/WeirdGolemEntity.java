@@ -172,30 +172,36 @@ public class WeirdGolemEntity extends AbstractGolem {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel level) {
-		super.customServerAiStep(level);
-		syncLiveAttributes();
+	public void tick() {
+		super.tick();
+		if (this.level() instanceof ServerLevel) {
+			syncLiveAttributes();
 
-		if (this.excitedTicks > 0) {
-			this.excitedTicks--;
-			if (this.excitedTicks == 0) {
-				this.chaosAnimType = CHAOS_NONE;
+			if (this.excitedTicks > 0) {
+				this.excitedTicks--;
+				if (this.excitedTicks == 0) {
+					this.chaosAnimType = CHAOS_NONE;
+				}
+				this.entityData.set(DATA_EXCITED_TICKS, this.excitedTicks);
+				this.entityData.set(DATA_CHAOS_ANIM_TYPE, this.chaosAnimType);
 			}
-			this.entityData.set(DATA_EXCITED_TICKS, this.excitedTicks);
-			this.entityData.set(DATA_CHAOS_ANIM_TYPE, this.chaosAnimType);
-		}
 
-		if (this.chaosCooldownTicks > 0) {
-			this.chaosCooldownTicks--;
-		}
-		if (this.pilotLaserCooldownTicks > 0) {
-			this.pilotLaserCooldownTicks--;
-		}
-
-		if (this.isVehicle()) {
-			if (this.getTarget() != null) {
+			if (this.chaosCooldownTicks > 0) {
+				this.chaosCooldownTicks--;
+			}
+			if (this.pilotLaserCooldownTicks > 0) {
+				this.pilotLaserCooldownTicks--;
+			}
+			if (this.isVehicle() && this.getTarget() != null) {
 				this.setTarget(null);
 			}
+		}
+	}
+
+	@Override
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
+		if (this.isVehicle()) {
 			return;
 		}
 

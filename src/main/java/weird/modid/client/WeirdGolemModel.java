@@ -242,29 +242,29 @@ public class WeirdGolemModel extends EntityModel<WeirdGolemRenderState> {
 		this.rightFist.xRot = 0.0F;
 
 		if (excited) {
-			float progress = 1.0F - Math.min(1.0F, state.excitedTicks / 28.0F);
+			float progress = 1.0F - Math.min(1.0F, state.excitedTime / 28.0F);
 			if (state.chaosAnimType == WeirdGolemEntity.CHAOS_PUNCH) {
-				// Crisp giant copper-fist haymaker thrust right out across cockpit view
-				float p = 1.0F - Math.min(1.0F, state.excitedTicks / 12.0F);
-				if (p < 0.22F) {
-					float t = p / 0.22F;
-					this.rightArm.xRot = Mth.lerp(t, 0.0F, 0.55F);
+				// Crisp giant copper-fist haymaker thrust across cockpit eye level
+				float p = 1.0F - Math.min(1.0F, state.excitedTime / 12.0F);
+				if (p < 0.20F) {
+					float t = p / 0.20F;
+					this.rightArm.xRot = Mth.lerp(t, 0.0F, 0.65F);
 					this.rightArm.zRot = Mth.lerp(t, 0.14F, 0.35F);
-					this.body.yRot = Mth.lerp(t, 0.0F, 0.18F);
+					this.body.yRot = Mth.lerp(t, 0.0F, 0.20F);
 				} else if (p < 0.55F) {
-					float t = (p - 0.22F) / 0.33F;
-					this.rightArm.xRot = Mth.lerp(t, 0.55F, -1.75F);
-					this.rightArm.yRot = Mth.lerp(t, 0.0F, 0.38F);
-					this.rightArm.zRot = Mth.lerp(t, 0.35F, -0.22F);
-					this.rightArm.z = Mth.lerp(t, 0.0F, -3.8F);
-					this.body.yRot = Mth.lerp(t, 0.18F, -0.25F);
+					float t = (p - 0.20F) / 0.35F;
+					this.rightArm.xRot = Mth.lerp(t, 0.65F, -1.35F);
+					this.rightArm.yRot = Mth.lerp(t, 0.0F, -0.32F);
+					this.rightArm.zRot = Mth.lerp(t, 0.35F, -0.18F);
+					this.rightArm.z = Mth.lerp(t, 0.0F, -4.2F);
+					this.body.yRot = Mth.lerp(t, 0.20F, -0.28F);
 				} else {
 					float t = (p - 0.55F) / 0.45F;
-					this.rightArm.xRot = Mth.lerp(t, -1.75F, 0.0F);
-					this.rightArm.yRot = Mth.lerp(t, 0.38F, 0.0F);
-					this.rightArm.zRot = Mth.lerp(t, -0.22F, 0.14F);
-					this.rightArm.z = Mth.lerp(t, -3.8F, 0.0F);
-					this.body.yRot = Mth.lerp(t, -0.25F, 0.0F);
+					this.rightArm.xRot = Mth.lerp(t, -1.35F, 0.0F);
+					this.rightArm.yRot = Mth.lerp(t, -0.32F, 0.0F);
+					this.rightArm.zRot = Mth.lerp(t, -0.18F, 0.14F);
+					this.rightArm.z = Mth.lerp(t, -4.2F, 0.0F);
+					this.body.yRot = Mth.lerp(t, -0.28F, 0.0F);
 				}
 			} else if (state.chaosAnimType == WeirdGolemEntity.CHAOS_SNEEZE) {
 				// Overhead sneeze wind-up slam
