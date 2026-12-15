@@ -90,6 +90,7 @@ public class WeirdGolemEntity extends AbstractGolem {
 	private int chaosCooldownTicks;
 	private int pilotLaserCooldownTicks;
 	private long lastLaserSoundTick = Long.MIN_VALUE / 4;
+	private long lastPilotPunchTick = Long.MIN_VALUE / 4;
 	private int lastChaosType;
 
 	public WeirdGolemEntity(EntityType<? extends WeirdGolemEntity> entityType, Level level) {
@@ -555,6 +556,65 @@ public class WeirdGolemEntity extends AbstractGolem {
 			target.syncVelocity = true;
 			target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));
 		}
+	}
+
+	public void performPilotHandPunch(ServerPlayer pilot, Entity directTarget) {
+		if (!(this.level() instanceof ServerLevel level) || !this.isAlive()) {
+			return;
+		}
+		long now = level.getGameTime();
+		if (now - this.lastPilotPunchTick < 8) {
+			return;
+		}
+		this.lastPilotPunchTick = now;
+
+		setExcited(16, CHAOS_SNEEZE);
+		this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.0F, 1.05F);
+
+		Entity target = isValidPunchTarget(directTarget, pilot) ? directTarget : null;
+		if (target == null) {
+			Vec3 eyePos = pilot.getEyePosition();
+			Vec3 endPos = eyePos.add(pilot.getLookAngle().scale(5.0));
+			EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
+					pilot,
+					eyePos,
+					endPos,
+					new AABB(eyePos, endPos).inflate(1.2),
+					entity -> isValidPunchTarget(entity, pilot),
+					25.0
+			);
+			if (entityHit != null) {
+				target = entityHit.getEntity();
+			}
+		}
+		if (target == null) {
+			return;
+		}
+
+		double power = WandConfig.getGolemPower();
+		float damage = (float) (14.0 * power);
+		target.hurtServer(level, level.damageSources().mobAttack(this), damage);
+		if (target instanceof LivingEntity living) {
+			living.setLastHurtByPlayer(pilot, 100);
+		}
+		Vec3 dir = horizontalDir(this.getX(), this.getZ(), target.getX(), target.getZ());
+		target.push(dir.x * 1.1 * power, Math.min(0.85 * power, 1.8), dir.z * 1.1 * power);
+		target.syncVelocity = true;
+
+		this.playSound(SoundEvents.COPPER_BULB_HIT, 1.0F, 0.9F);
+		double ty = target.getY() + target.getBbHeight() * 0.5;
+		level.sendParticles(ParticleTypes.GUST, target.getX(), ty, target.getZ(), 2, 0.3, 0.3, 0.3, 0.04);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), ty, target.getZ(), 14, 0.4, 0.4, 0.4, 0.12);
+		level.sendParticles(COPPER_LASER_DUST, target.getX(), ty, target.getZ(), 8, 0.35, 0.35, 0.35, 0.03);
+	}
+
+	private boolean isValidPunchTarget(Entity entity, ServerPlayer pilot) {
+		return entity instanceof LivingEntity living
+				&& living.isAlive()
+				&& entity != this
+				&& entity != pilot
+				&& !(entity instanceof WeirdGolemEntity)
+				&& !entity.isSpectator();
 	}
 
 	@Override
