@@ -110,6 +110,7 @@ const WEIRD_ARMOR_IDS = new Set([
   "weird_mod:invisible_weird_chestplate",
   "weird_mod:invisible_weird_leggings",
   "weird_mod:invisible_weird_boots",
+  "weird_mod:weird_guy_head",
 ]);
 
 const COPPER_BULB_IDS = new Set([

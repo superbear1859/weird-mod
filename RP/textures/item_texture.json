@@ -34,6 +34,9 @@
     },
     "weird_mod_mech_laser_remote": {
       "textures": "textures/items/mech_laser_remote"
+    },
+    "weird_mod_weird_guy_head": {
+      "textures": "textures/items/weird_guy_head"
     }
   }
 }
