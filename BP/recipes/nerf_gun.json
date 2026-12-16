@@ -1,0 +1,41 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "weird_mod:nerf_gun"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "BBO",
+      "BIR",
+      "O  "
+    ],
+    "key": {
+      "B": {
+        "item": "minecraft:blue_wool"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "O": {
+        "item": "minecraft:orange_wool"
+      },
+      "R": {
+        "item": "minecraft:redstone"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:blue_wool"
+      },
+      {
+        "item": "minecraft:orange_wool"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:nerf_gun"
+    }
+  }
+}

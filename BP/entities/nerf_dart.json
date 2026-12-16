@@ -1,0 +1,41 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "weird_mod:nerf_dart",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "is_experimental": false
+    },
+    "components": {
+      "minecraft:collision_box": {
+        "width": 0.25,
+        "height": 0.25
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:projectile": {
+        "on_hit": {
+          "impact_damage": {
+            "damage": 0,
+            "knockback": false,
+            "destroy_on_hit": false
+          },
+          "stick_in_ground": {
+            "shake_time": 0.2
+          }
+        },
+        "power": 2.6,
+        "gravity": 0.025,
+        "anchor": 1,
+        "offset": [0, -0.1, 0],
+        "should_bounce": false,
+        "hit_sound": "bubble.pop",
+        "hit_ground_sound": "bubble.pop"
+      }
+    }
+  }
+}

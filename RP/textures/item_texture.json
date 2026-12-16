@@ -1,0 +1,39 @@
+{
+  "resource_pack_name": "weird_mod",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "weird_mod_pig_zombifier_wand": {
+      "textures": "textures/items/pig_zombifier_wand"
+    },
+    "weird_mod_unzombifing_wand": {
+      "textures": "textures/items/unzombifing_wand"
+    },
+    "weird_mod_infinity_quake_sword": {
+      "textures": "textures/items/infinity_quake_sword"
+    },
+    "weird_mod_weird_helmet": {
+      "textures": "textures/items/weird_helmet"
+    },
+    "weird_mod_weird_chestplate": {
+      "textures": "textures/items/weird_chestplate"
+    },
+    "weird_mod_weird_leggings": {
+      "textures": "textures/items/weird_leggings"
+    },
+    "weird_mod_weird_boots": {
+      "textures": "textures/items/weird_boots"
+    },
+    "weird_mod_weird_golem_spawn_egg": {
+      "textures": "textures/items/weird_golem_spawn_egg"
+    },
+    "weird_mod_nerf_gun": {
+      "textures": "textures/items/nerf_gun"
+    },
+    "weird_mod_nerf_dart": {
+      "textures": "textures/items/nerf_dart"
+    },
+    "weird_mod_mech_laser_remote": {
+      "textures": "textures/items/mech_laser_remote"
+    }
+  }
+}

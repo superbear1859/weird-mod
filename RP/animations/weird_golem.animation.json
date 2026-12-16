@@ -1,0 +1,165 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.weird_golem.idle_walk": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [
+            "query.target_x_rotation",
+            "query.target_y_rotation",
+            "4.0 * math.sin(query.life_time * 137.5) + (query.property('weird_mod:excited') * 8.0 * math.sin(query.life_time * 745.0))"
+          ]
+        },
+        "eyebrow_left": {
+          "rotation": [
+            0,
+            0,
+            "-((query.property('weird_mod:excited') ? 28.6 : 35.5) + (query.property('weird_mod:excited') ? 5.2 : 1.7) * math.sin(query.life_time * (query.property('weird_mod:excited') ? 630.0 : 183.0)))"
+          ]
+        },
+        "eyebrow_right": {
+          "rotation": [
+            0,
+            0,
+            "(query.property('weird_mod:excited') ? 28.6 : 35.5) + (query.property('weird_mod:excited') ? 5.2 : 1.7) * math.sin(query.life_time * (query.property('weird_mod:excited') ? 630.0 : 183.0))"
+          ]
+        },
+        "antenna_rod": {
+          "rotation": [
+            -8.6,
+            0,
+            "-20.1 + (query.property('weird_mod:excited') ? 14.3 * math.sin(query.life_time * 802.0) : 3.4 * math.sin(query.life_time * 172.0))"
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            0,
+            "2.3 + 3.4 * math.sin(query.modified_distance_moved * 34.4) * query.modified_move_speed"
+          ]
+        },
+        "right_leg": {
+          "rotation": [
+            "math.cos(query.modified_distance_moved * 34.4) * 65.9 * query.modified_move_speed",
+            0,
+            0
+          ]
+        },
+        "left_leg": {
+          "rotation": [
+            "math.cos(query.modified_distance_moved * 34.4 + 180.0) * 83.1 * query.modified_move_speed",
+            0,
+            -12.6
+          ]
+        },
+        "left_shin": {
+          "rotation": [
+            "math.max(0.0, math.sin(query.modified_distance_moved * 34.4) * 25.8 * query.modified_move_speed)",
+            0,
+            14.3
+          ]
+        },
+        "left_arm": {
+          "rotation": [
+            "math.cos(query.modified_distance_moved * 34.4) * 91.7 * query.modified_move_speed - 8.6",
+            0,
+            "-20.1 - 6.9 * math.sin(query.life_time * (query.property('weird_mod:excited') ? 745.0 : 160.0))"
+          ]
+        },
+        "right_arm": {
+          "rotation": [
+            "math.cos(query.modified_distance_moved * 34.4 + 180.0) * 63.0 * query.modified_move_speed",
+            0,
+            "8.0 + 2.3 * math.cos(query.life_time * 114.6)"
+          ]
+        }
+      }
+    },
+    "animation.weird_golem.chaos_sneeze": {
+      "loop": true,
+      "animation_length": 1.4,
+      "override_previous_animation": true,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": [0, 0, 8],
+            "0.45": [-143, 0, 12],
+            "0.75": [37, 0, 8],
+            "1.4": [0, 0, 8]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [0, 0, 2.3],
+            "0.45": [-9, 0, 2.3],
+            "0.75": [14, 0, 2.3],
+            "1.4": [0, 0, 2.3]
+          }
+        }
+      }
+    },
+    "animation.weird_golem.chaos_laser": {
+      "loop": true,
+      "override_previous_animation": true,
+      "bones": {
+        "right_arm": {
+          "rotation": [
+            "-88.8 + 8.6 * math.sin(query.life_time * 916.0)",
+            0,
+            -8.6
+          ]
+        }
+      }
+    },
+    "animation.weird_golem.chaos_bubbles": {
+      "loop": true,
+      "override_previous_animation": true,
+      "bones": {
+        "right_arm": {
+          "rotation": [
+            "-126.0 + 25.8 * math.sin(query.life_time * 802.0)",
+            0,
+            25.8
+          ]
+        },
+        "left_arm": {
+          "rotation": [
+            "-137.5 + 31.5 * math.cos(query.life_time * 802.0)",
+            0,
+            -31.5
+          ]
+        }
+      }
+    },
+    "animation.weird_golem.chaos_punch": {
+      "loop": true,
+      "animation_length": 0.6,
+      "override_previous_animation": true,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": [0, 0, 8],
+            "0.12": [37, 0, 20],
+            "0.33": [-77, -18, -10],
+            "0.6": [0, 0, 8]
+          },
+          "position": {
+            "0.0": [0, 0, 0],
+            "0.12": [0, 0, 0],
+            "0.33": [0, 0, -4.2],
+            "0.6": [0, 0, 0]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [0, 0, 2.3],
+            "0.12": [0, 11.5, 2.3],
+            "0.33": [0, -16, 2.3],
+            "0.6": [0, 0, 2.3]
+          }
+        }
+      }
+    }
+  }
+}

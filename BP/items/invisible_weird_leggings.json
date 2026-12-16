@@ -1,0 +1,47 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "weird_mod:invisible_weird_leggings",
+      "menu_category": {
+        "category": "equipment",
+        "group": "minecraft:itemGroup.name.leggings"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "Invisible Weird Leggings"
+      },
+      "minecraft:icon": {
+        "textures": {
+          "default": "weird_mod_weird_leggings"
+        }
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:rarity": "epic",
+      "minecraft:glint": true,
+      "minecraft:durability": {
+        "max_durability": 525
+      },
+      "minecraft:enchantable": {
+        "value": 22,
+        "slot": "armor_legs"
+      },
+      "minecraft:wearable": {
+        "slot": "slot.armor.legs",
+        "protection": 6
+      },
+      "minecraft:repairable": {
+        "repair_items": [
+          {
+            "items": [
+              "minecraft:leather",
+              "minecraft:paper"
+            ],
+            "repair_amount": 130
+          }
+        ]
+      }
+    }
+  }
+}

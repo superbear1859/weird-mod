@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "weird_mod:nerf_dart",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/nerf_dart"
+      },
+      "geometry": {
+        "default": "geometry.arrow"
+      },
+      "animations": {
+        "move": "animation.arrow.move"
+      },
+      "scripts": {
+        "animate": [
+          "move"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.weird_mod.nerf_dart"
+      ]
+    }
+  }
+}
