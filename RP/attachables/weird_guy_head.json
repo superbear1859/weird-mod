@@ -1,32 +1,21 @@
 {
-  "format_version": "1.10.0",
+  "format_version": "1.8.0",
   "minecraft:attachable": {
     "description": {
       "identifier": "weird_mod:weird_guy_head",
       "materials": {
-        "default": "entity_alphatest"
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest"
       },
       "textures": {
-        "resting": "textures/entity/weird_guy/weird_guy_resting",
-        "excited": "textures/entity/weird_guy/weird_guy_excited"
+        "default": "textures/models/armor/weird_invisible",
+        "enchanted": "textures/models/armor/weird_invisible"
       },
       "geometry": {
-        "default": "geometry.weird_mod.weird_guy_head"
-      },
-      "animations": {
-        "eyebrows": "animation.weird_guy_head.eyebrows"
-      },
-      "scripts": {
-        "parent_setup": "variable.helmet_layer_visible = 0.0;",
-        "pre_animation": [
-          "variable.wg_excited = !query.is_in_ui && (!query.is_on_ground || query.hurt_time > 0 || query.is_on_fire || query.is_using_item);"
-        ],
-        "animate": [
-          "eyebrows"
-        ]
+        "default": "geometry.humanoid.armor.helmet"
       },
       "render_controllers": [
-        "controller.render.weird_mod.weird_guy_head"
+        "controller.render.armor"
       ]
     }
   }

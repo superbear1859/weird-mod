@@ -1,0 +1,104 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.weird_guy_player.first_person": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "position": [-2.4, 1.5, 0.0],
+          "scale": [
+            "query.get_equipped_item_name(0, 1) == '' ? 1.25 : 1.0",
+            "query.get_equipped_item_name(0, 1) == '' ? 1.15 : 1.0",
+            "query.get_equipped_item_name(0, 1) == '' ? 1.25 : 1.0"
+          ]
+        },
+        "leftArm": {
+          "position": [2.4, 1.5, 0.0]
+        }
+      }
+    },
+    "animation.weird_guy_player.expressive": {
+      "loop": true,
+      "bones": {
+        "eyebrow_left": {
+          "rotation": [
+            0,
+            0,
+            "-(((variable.wg_excited ?? 0) ? 45.0 : 52.0) + ((variable.wg_excited ?? 0) ? 5.5 : 2.0) * math.sin(query.life_time * ((variable.wg_excited ?? 0) ? 660.0 : 183.0)))"
+          ],
+          "position": [
+            0,
+            "(variable.wg_excited ?? 0) ? 0.45 : 0.0",
+            0
+          ]
+        },
+        "eyebrow_right": {
+          "rotation": [
+            0,
+            0,
+            "((variable.wg_excited ?? 0) ? 45.0 : 52.0) + ((variable.wg_excited ?? 0) ? 5.5 : 2.0) * math.sin(query.life_time * ((variable.wg_excited ?? 0) ? 660.0 : 183.0))"
+          ],
+          "position": [
+            0,
+            "(variable.wg_excited ?? 0) ? 0.45 : 0.0",
+            0
+          ]
+        },
+        "waist": {
+          "position": [
+            0,
+            "(variable.wg_sprint ?? 0) * math.abs(math.sin(query.modified_distance_moved * 38.17)) * 1.1",
+            0
+          ],
+          "scale": [
+            "(variable.wg_air ?? 0) ? 0.92 : 1.0",
+            "(variable.wg_air ?? 0) ? 1.09 : 1.0",
+            "(variable.wg_air ?? 0) ? 0.92 : 1.0"
+          ]
+        },
+        "body": {
+          "rotation": [
+            "(variable.wg_sprint ?? 0) * 12.0 + (variable.wg_quake ?? 0) * math.sin((variable.attack_time ?? 0) * 180.0) * 18.0",
+            0,
+            "(variable.wg_sprint ?? 0) * math.sin(query.modified_distance_moved * 38.17) * 5.0"
+          ]
+        },
+        "head": {
+          "rotation": [
+            "(variable.wg_air ?? 0) * -6.0",
+            0,
+            "(variable.wg_air ?? 0) * math.sin(query.life_time * 720.0) * 6.0 - (variable.wg_sprint ?? 0) * math.sin(query.modified_distance_moved * 38.17) * 4.0"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "(variable.wg_air ?? 0) * (query.get_equipped_item_name(0, 1) == '' ? (-115.0 + math.sin(query.life_time * 900.0) * 18.0) : (-45.0 + math.sin(query.life_time * 800.0) * 10.0)) - (variable.wg_quake ?? 0) * math.sin((1.0 - (variable.attack_time ?? 0)) * 180.0) * 110.0",
+            0,
+            "(variable.wg_normal ?? 0) * (12.5 + math.cos(query.life_time * 103.0) * 1.8) + (variable.wg_air ?? 0) * 22.0"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "(variable.wg_air ?? 0) * (-115.0 - math.sin(query.life_time * 900.0) * 18.0)",
+            0,
+            "(variable.wg_normal ?? 0) * (-12.5 - math.cos(query.life_time * 103.0) * 1.8) - (variable.wg_air ?? 0) * 22.0"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "(variable.wg_air ?? 0) * math.sin(query.life_time * 820.0) * 22.0",
+            0,
+            "((variable.wg_normal ?? 0) && !query.is_riding) ? 5.5 : 0.0"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "(variable.wg_air ?? 0) * -math.sin(query.life_time * 820.0) * 22.0",
+            0,
+            "((variable.wg_normal ?? 0) && !query.is_riding) ? -5.5 : 0.0"
+          ]
+        }
+      }
+    }
+  }
+}

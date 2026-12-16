@@ -1,0 +1,123 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.weird_mod.weird_guy_first_person": {
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.wg_resting"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "rightArm": "query.get_equipped_item_name(0, 1) == '' || query.get_equipped_item_name(0, 1) == 'filled_map'"
+        },
+        {
+          "leftArm": "(query.get_equipped_item_name(0, 1) == 'filled_map' && query.get_equipped_item_name('off_hand') != 'shield') || (query.get_equipped_item_name('off_hand') == 'filled_map' && !query.item_is_charged) || (!query.item_is_charged && (variable.item_use_normalized > 0 && variable.item_use_normalized < 1.0))"
+        }
+      ]
+    },
+    "controller.render.weird_mod.weird_guy_third_person": {
+      "arrays": {
+        "textures": {
+          "array.wg_faces": [
+            "Texture.wg_resting",
+            "Texture.wg_excited"
+          ]
+        }
+      },
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "array.wg_faces[(variable.wg_excited ?? 0) ? 1 : 0]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        }
+      ]
+    },
+    "controller.render.weird_mod.weird_guy_first_person_spectator": {
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.wg_resting"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        }
+      ]
+    },
+    "controller.render.weird_mod.weird_guy_third_person_spectator": {
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.spectator"
+        }
+      ],
+      "textures": [
+        "Texture.wg_resting"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "head": true
+        },
+        {
+          "eyebrow_left": true
+        },
+        {
+          "eyebrow_right": true
+        }
+      ],
+      "color": {
+        "r": "1.0f",
+        "g": "1.0f",
+        "b": "1.0f",
+        "a": "0.3f"
+      }
+    },
+    "controller.render.weird_mod.weird_guy_map": {
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.wg_resting"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "head": true
+        },
+        {
+          "eyebrow_left": true
+        },
+        {
+          "eyebrow_right": true
+        }
+      ]
+    }
+  }
+}
