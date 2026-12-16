@@ -30,7 +30,7 @@
           "temp.dz = query.position_delta(2);",
           "temp.hspeed = math.sqrt(temp.dx * temp.dx + temp.dz * temp.dz);",
           "temp.speed = math.sqrt(temp.hspeed * temp.hspeed + temp.dy * temp.dy);",
-          "variable.dart_yaw = temp.speed > 0.02 ? math.atan2(-temp.dx, temp.dz) : variable.dart_yaw;",
+          "variable.dart_yaw = temp.speed > 0.02 ? math.atan2(temp.dx, -temp.dz) : variable.dart_yaw;",
           "variable.dart_pitch = temp.speed > 0.02 ? -math.atan2(temp.dy, temp.hspeed) : variable.dart_pitch;"
         ],
         "animate": [

@@ -1226,14 +1226,28 @@ function fireSingleDart(player, rapidFire) {
   const dim = player.dimension;
   const eye = player.getHeadLocation();
   const look = normalizeVec(player.getViewDirection());
-  const spawnPos = addVec(addVec(eye, scaleVec(look, 0.95)), { x: 0, y: -0.1, z: 0 });
+  const horizLen = Math.hypot(look.x, look.z);
+  const rightVec = horizLen > 1e-4
+    ? { x: -look.z / horizLen, y: 0, z: look.x / horizLen }
+    : { x: 1, y: 0, z: 0 };
+  const spawnPos = {
+    x: eye.x + look.x * 1.05 + rightVec.x * 0.30,
+    y: eye.y + look.y * 1.05 - 0.38,
+    z: eye.z + look.z * 1.05 + rightVec.z * 0.30,
+  };
+  const aimPoint = addVec(eye, scaleVec(look, 20.0));
+  const aimDir = normalizeVec({
+    x: aimPoint.x - spawnPos.x,
+    y: aimPoint.y - spawnPos.y,
+    z: aimPoint.z - spawnPos.z,
+  });
   const speed = getConfig("nerf_speed");
   const spread = rapidFire ? 0.025 : 0.008;
   const vel = scaleVec(
     normalizeVec({
-      x: look.x + randJitter(spread),
-      y: look.y + randJitter(spread),
-      z: look.z + randJitter(spread),
+      x: aimDir.x + randJitter(spread),
+      y: aimDir.y + randJitter(spread),
+      z: aimDir.z + randJitter(spread),
     }),
     speed
   );
@@ -1250,7 +1264,7 @@ function fireSingleDart(player, rapidFire) {
       }
     }
     const dart = dim.spawnEntity("weird_mod:nerf_dart", spawnPos);
-    const dartYaw = Math.atan2(-vel.x, vel.z) * (180 / Math.PI);
+    const dartYaw = Math.atan2(vel.x, -vel.z) * (180 / Math.PI);
     const dartPitch = -Math.atan2(vel.y, Math.hypot(vel.x, vel.z)) * (180 / Math.PI);
     try {
       dart.setRotation({ x: dartPitch, y: dartYaw });
@@ -1277,8 +1291,7 @@ function fireSingleDart(player, rapidFire) {
   safePlaySound(dim, "bubble.pop", player.location, { volume: 0.55, pitch: 1.6 });
 
   if (!rapidFire || system.currentTick % 2 === 0) {
-    const muzzle = addVec(addVec(eye, scaleVec(look, 1.15)), { x: 0, y: -0.28, z: 0 });
-    spawnColorBurst(dim, muzzle, 1.0, 0.42, 0.0, 0.05, 1, 0.06);
+    spawnColorBurst(dim, spawnPos, 1.0, 0.42, 0.0, 0.05, 1, 0.06);
   }
   return true;
 }
