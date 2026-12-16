@@ -195,6 +195,7 @@ const activeLaserPilots = new Map();
 const lastLaserShotTick = new Map();
 const golemStates = new Map();
 const knownGolems = new Map();
+const weirdSuitWearers = new Set();
 let lastGolemReconcileTick = -9999;
 let nextGolemStagger = 0;
 let lastDartHitSoundTick = -9999;
@@ -2320,6 +2321,25 @@ world.afterEvents.playerPlaceBlock.subscribe((event) => {
   }
 });
 
+function syncWeirdGuySuitInvisibility(player) {
+  let wearingSuit = false;
+  try {
+    const eq = player.getComponent(EntityComponentTypes.Equippable);
+    wearingSuit = eq?.getEquipment(EquipmentSlot.Head)?.typeId === "weird_mod:weird_guy_head";
+  } catch {}
+  if (wearingSuit) {
+    weirdSuitWearers.add(player.id);
+    try {
+      player.addEffect("invisibility", 35, { amplifier: 0, showParticles: false });
+    } catch {}
+  } else if (weirdSuitWearers.has(player.id)) {
+    weirdSuitWearers.delete(player.id);
+    try {
+      player.removeEffect("invisibility");
+    } catch {}
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Main Tick Loop
 // ---------------------------------------------------------------------------
@@ -2367,11 +2387,15 @@ system.runInterval(() => {
     if (activeDimensions && !activeDimensions.has(dimId)) {
       activeDimensions.set(dimId, dim);
     }
+    if (tick % 10 === 0) syncWeirdGuySuitInvisibility(player);
     tickWeirdArmorPlayer(player, dimId);
   }
 
   // Clean up disconnected players & untracked golem states
   if (onlineIds) {
+    for (const id of weirdSuitWearers) {
+      if (!onlineIds.has(id)) weirdSuitWearers.delete(id);
+    }
     for (const id of playerArmorStates.keys()) {
       if (!onlineIds.has(id)) playerArmorStates.delete(id);
     }

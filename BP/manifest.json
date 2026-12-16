@@ -1,10 +1,10 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Weird Mod v1.0.7",
+    "name": "Weird Mod v1.0.8",
     "description": "Pig Zombifier & Unzombifing Wands, Infinity Quake Sword, Comic Weird Armor, Nerf Gun, and rideable Copper-Bulb Weird Golem Mech!",
     "uuid": "a60c2f55-a1b2-43d4-9c84-c69bc4267775",
-    "version": [1, 0, 7],
+    "version": [1, 0, 8],
     "min_engine_version": [1, 21, 100]
   },
   "modules": [
@@ -12,14 +12,14 @@
       "description": "Weird Mod Behavior Data",
       "type": "data",
       "uuid": "488b4ee8-631f-41d1-8e7b-81a22e5f756d",
-      "version": [1, 0, 7]
+      "version": [1, 0, 8]
     },
     {
       "description": "Weird Mod Scripts",
       "type": "script",
       "language": "javascript",
       "uuid": "babe96d6-2868-4ad2-8753-d40c58842e54",
-      "version": [1, 0, 7],
+      "version": [1, 0, 8],
       "entry": "scripts/main.js"
     }
   ],
@@ -30,7 +30,7 @@
     },
     {
       "uuid": "7bfa6d9e-b803-47aa-b61b-c0c56bc0be99",
-      "version": [1, 0, 7]
+      "version": [1, 0, 8]
     }
   ]
 }
