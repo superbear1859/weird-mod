@@ -1,0 +1,18 @@
+{
+  "serialize_name": "WeirdGuySkins",
+  "localization_name": "WeirdGuySkins",
+  "skins": [
+    {
+      "localization_name": "weird_guy",
+      "geometry": "geometry.humanoid.customSlim",
+      "texture": "weird_guy.png",
+      "type": "free"
+    },
+    {
+      "localization_name": "weird_guy_excited",
+      "geometry": "geometry.humanoid.customSlim",
+      "texture": "weird_guy_excited.png",
+      "type": "free"
+    }
+  ]
+}
