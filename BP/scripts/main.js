@@ -1250,6 +1250,11 @@ function fireSingleDart(player, rapidFire) {
       }
     }
     const dart = dim.spawnEntity("weird_mod:nerf_dart", spawnPos);
+    const dartYaw = Math.atan2(-vel.x, vel.z) * (180 / Math.PI);
+    const dartPitch = -Math.atan2(vel.y, Math.hypot(vel.x, vel.z)) * (180 / Math.PI);
+    try {
+      dart.setRotation({ x: dartPitch, y: dartYaw });
+    } catch {}
     const proj = dart.getComponent(EntityComponentTypes.Projectile);
     if (proj) {
       proj.owner = player;

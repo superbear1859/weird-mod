@@ -222,7 +222,10 @@
           "controller.render.weird_mod.weird_guy_first_person": "variable.is_first_person && !query.is_spectator && !v.wg_in_golem"
         },
         {
-          "controller.render.weird_mod.weird_guy_third_person": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && !v.wg_in_golem"
+          "controller.render.weird_mod.weird_guy_third_person": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator"
+        },
+        {
+          "controller.render.weird_mod.weird_guy_items": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && !v.wg_in_golem"
         },
         {
           "controller.render.weird_mod.weird_guy_map": "variable.map_face_icon"

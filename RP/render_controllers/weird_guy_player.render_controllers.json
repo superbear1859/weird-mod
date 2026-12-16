@@ -43,7 +43,38 @@
       ],
       "part_visibility": [
         {
-          "*": true
+          "*": "!v.wg_in_golem"
+        },
+        {
+          "head": true
+        },
+        {
+          "eyebrow_left": true
+        },
+        {
+          "eyebrow_right": true
+        }
+      ]
+    },
+    "controller.render.weird_mod.weird_guy_items": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "rightItem": true
+        },
+        {
+          "leftItem": true
         }
       ]
     },

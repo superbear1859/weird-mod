@@ -1,0 +1,18 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.weird_mod.nerf_dart.fly": {
+      "loop": true,
+      "bones": {
+        "body": {
+          "rotation": [
+            "variable.shake_power + variable.dart_pitch",
+            "variable.dart_yaw",
+            0.0
+          ],
+          "scale": [0.7, 0.7, 0.9]
+        }
+      }
+    }
+  }
+}
