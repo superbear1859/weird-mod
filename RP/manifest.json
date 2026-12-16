@@ -1,10 +1,10 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Weird Mod Resources v1.0.12",
+    "name": "Weird Mod Resources v1.0.13",
     "description": "Textures, 3D Weird Golem & Foam Dart models, comic armor, and particles for Weird Mod.",
     "uuid": "7bfa6d9e-b803-47aa-b61b-c0c56bc0be99",
-    "version": [1, 0, 12],
+    "version": [1, 0, 13],
     "min_engine_version": [1, 21, 100]
   },
   "modules": [
@@ -12,7 +12,7 @@
       "description": "Weird Mod Resource Pack",
       "type": "resources",
       "uuid": "d67ac8ff-0933-47ea-b9dc-4006f9fb6ec3",
-      "version": [1, 0, 12]
+      "version": [1, 0, 13]
     }
   ]
 }

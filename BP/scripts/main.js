@@ -1271,9 +1271,10 @@ function fireSingleDart(player, rapidFire) {
   safePlaySound(dim, "wind_charge.throw", player.location, { volume: 0.65, pitch: 1.55 + pitchJitter });
   safePlaySound(dim, "bubble.pop", player.location, { volume: 0.55, pitch: 1.6 });
 
-  const muzzle = addVec(addVec(eye, scaleVec(look, 0.85)), { x: 0, y: -0.15, z: 0 });
-  spawnColorBurst(dim, muzzle, 0.12, 0.53, 1.0, 0.16, 3, 0.12);
-  spawnColorBurst(dim, muzzle, 1.0, 0.42, 0.0, 0.16, 3, 0.12);
+  if (!rapidFire || system.currentTick % 2 === 0) {
+    const muzzle = addVec(addVec(eye, scaleVec(look, 1.15)), { x: 0, y: -0.28, z: 0 });
+    spawnColorBurst(dim, muzzle, 1.0, 0.42, 0.0, 0.05, 1, 0.06);
+  }
   return true;
 }
 
@@ -1331,9 +1332,9 @@ function tickRapidShooters() {
 
 function tickActiveDarts(onlinePlayerInfos) {
   if (activeDarts.size === 0) return;
-  const doTrail = system.currentTick % 3 === 0;
+  const doTrail = system.currentTick % 6 === 0;
   const doPickupScan = system.currentTick % 4 === 0 && onlinePlayerInfos.length > 0;
-  const useBlueTrail = system.currentTick % 6 === 0;
+  const useBlueTrail = system.currentTick % 12 === 0;
 
   for (const [dartId, info] of activeDarts.entries()) {
     const dart = info.entity;
@@ -1342,11 +1343,11 @@ function tickActiveDarts(onlinePlayerInfos) {
       continue;
     }
     if (info.inGroundTick < 0) {
-      if (doTrail) {
+      if (doTrail && system.currentTick - info.spawnTick >= 4) {
         if (useBlueTrail) {
-          spawnColorDust(dart.dimension, dart.location, 0.12, 0.53, 1.0, 0.16, 1);
+          spawnColorDust(dart.dimension, dart.location, 0.12, 0.53, 1.0, 0.045, 1);
         } else {
-          spawnColorDust(dart.dimension, dart.location, 1.0, 0.42, 0.0, 0.16, 1);
+          spawnColorDust(dart.dimension, dart.location, 1.0, 0.42, 0.0, 0.045, 1);
         }
       }
       if (system.currentTick - info.spawnTick > 600) {
@@ -2292,8 +2293,8 @@ world.afterEvents.projectileHitEntity.subscribe((event) => {
       safePlaySound(target.dimension, "bubble.pop", target.location, { volume: 0.9, pitch: 1.25 });
       safePlaySound(target.dimension, "mob.slime.small", target.location, { volume: 0.7, pitch: 1.45 });
     }
-    spawnColorBurst(target.dimension, { x: target.location.x, y: ty, z: target.location.z }, 0.12, 0.53, 1.0, 0.18, 8, 0.35);
-    spawnColorBurst(target.dimension, { x: target.location.x, y: ty, z: target.location.z }, 1.0, 0.42, 0.0, 0.18, 8, 0.35);
+    spawnColorBurst(target.dimension, { x: target.location.x, y: ty, z: target.location.z }, 0.12, 0.53, 1.0, 0.09, 3, 0.25);
+    spawnColorBurst(target.dimension, { x: target.location.x, y: ty, z: target.location.z }, 1.0, 0.42, 0.0, 0.09, 3, 0.25);
   }
 
   try {
@@ -2309,8 +2310,8 @@ world.afterEvents.projectileHitBlock.subscribe((event) => {
   if (info && info.inGroundTick < 0) {
     info.inGroundTick = system.currentTick;
   }
-  spawnColorBurst(projectile.dimension, location, 1.0, 0.42, 0.0, 0.15, 4, 0.15);
-  spawnColorBurst(projectile.dimension, location, 0.12, 0.53, 1.0, 0.15, 4, 0.15);
+  spawnColorBurst(projectile.dimension, location, 1.0, 0.42, 0.0, 0.06, 2, 0.1);
+  spawnColorBurst(projectile.dimension, location, 0.12, 0.53, 1.0, 0.06, 1, 0.1);
 });
 
 world.afterEvents.playerPlaceBlock.subscribe((event) => {
