@@ -16,6 +16,9 @@
         "move": "animation.arrow.move"
       },
       "scripts": {
+        "pre_animation": [
+          "variable.shake = query.shake_time - query.frame_alpha;"
+        ],
         "animate": [
           "move"
         ]

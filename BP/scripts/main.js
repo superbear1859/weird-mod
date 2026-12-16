@@ -370,7 +370,7 @@ function spawnZapBeam(dimension, start, end) {
     const pt = lerpVec(start, end, t);
     spawnColorDust(dimension, pt, 0.4, 1.0, 0.2, 0.16, 1, 0.03, 0.03, 0.03);
     if (i % 2 === 0) {
-      safeSpawnParticle(dimension, "minecraft:electric_spark_particle", pt);
+      safeSpawnParticle(dimension, "weird_mod:electric_spark", pt);
     }
   }
 }
@@ -386,7 +386,7 @@ function spawnVisualLightningBolt(dimension, targetPos) {
     const jz = i === 20 ? targetPos.z : pz + (Math.random() - 0.5) * 0.6;
     spawnColorDust(dimension, { x: jx, y: py, z: jz }, 0.85, 1.0, 0.45, 0.28, 1);
     if (i % 2 === 0) {
-      safeSpawnParticle(dimension, "minecraft:electric_spark_particle", { x: jx, y: py, z: jz });
+      safeSpawnParticle(dimension, "weird_mod:electric_spark", { x: jx, y: py, z: jz });
     }
   }
 }
@@ -437,7 +437,7 @@ function zombifyPigs(dimension, player, pigs) {
       }
       spawnColorDust(dimension, midPos, 0.22, 1.0, 0.08, 0.22, Math.min(45, sparkles), 0.55, 0.65, 0.55);
       spawnParticleBurst(dimension, "minecraft:villager_happy", midPos, Math.max(8, Math.floor(sparkles / 3)), 0.6, 0.7, 0.6);
-      spawnParticleBurst(dimension, "minecraft:electric_spark_particle", midPos, Math.max(8, Math.floor(sparkles / 3)), 0.5, 0.65, 0.5);
+      spawnParticleBurst(dimension, "weird_mod:electric_spark", midPos, Math.max(8, Math.floor(sparkles / 3)), 0.5, 0.65, 0.5);
     } catch {}
   }
 }
@@ -475,7 +475,7 @@ function castPigZombifier(player, impactPos, directPig) {
     zombifyPigs(dim, player, targets);
   } else {
     spawnColorDust(dim, impactPos, 0.22, 1.0, 0.08, 0.2, 8, 0.25, 0.25, 0.25);
-    spawnParticleBurst(dim, "minecraft:electric_spark_particle", impactPos, 8, 0.25, 0.25, 0.25);
+    spawnParticleBurst(dim, "weird_mod:electric_spark", impactPos, 8, 0.25, 0.25, 0.25);
   }
 
   setPlayerCooldown(player.id, "pig_zombifier", getConfig("cooldown"));
@@ -911,7 +911,7 @@ function fireWeirdArmorEvent(player, pieces, eventIndex) {
     case 3: {
       safePlaySound(dim, "mob.goat.screaming.ambient", pos, { volume: 0.7, pitch: 1.55 });
       safePlaySound(dim, "mob.frog.ambient", pos, { volume: 0.9, pitch: 1.4 });
-      spawnParticleBurst(dim, "minecraft:electric_spark_particle", { x: pos.x, y: pos.y + 0.8, z: pos.z }, 20, 1.0, 0.7, 1.0);
+      spawnParticleBurst(dim, "weird_mod:electric_spark", { x: pos.x, y: pos.y + 0.8, z: pos.z }, 20, 1.0, 0.7, 1.0);
       spawnColorDust(dim, { x: pos.x, y: pos.y + 0.8, z: pos.z }, 1.0, 0.88, 0.21, 0.22, 12, 1.0, 0.5, 1.0);
       spawnColorDust(dim, { x: pos.x, y: pos.y + 0.8, z: pos.z }, 0.16, 0.78, 1.0, 0.22, 12, 1.0, 0.5, 1.0);
       const speedAmp = Math.min(5, 2 + Math.floor(power));
@@ -1344,10 +1344,10 @@ function performGolemCopperLaser(golem, primaryTarget, power) {
       spawnColorDust(dim, pt, 1.0, 0.8, 0.2, 0.2, 1, 0.08, 0.08, 0.08);
     }
     if (i % 3 === 0) {
-      safeSpawnParticle(dim, "minecraft:electric_spark_particle", pt);
+      safeSpawnParticle(dim, "weird_mod:electric_spark", pt);
     }
   }
-  spawnParticleBurst(dim, "minecraft:electric_spark_particle", targetPos, 14, 0.5, 0.5, 0.5);
+  spawnParticleBurst(dim, "weird_mod:electric_spark", targetPos, 14, 0.5, 0.5, 0.5);
 
   try {
     primaryTarget.applyDamage(12.0 * power, { cause: EntityDamageCause.entityAttack, damagingEntity: golem });
@@ -1452,11 +1452,11 @@ function fireMechLaser(pilot, golem) {
       spawnColorDust(dim, pt, 1.0, 0.8, 0.2, 0.2, 1, 0.06, 0.06, 0.06);
     }
     if (i % 4 === 0) {
-      safeSpawnParticle(dim, "minecraft:electric_spark_particle", pt);
+      safeSpawnParticle(dim, "weird_mod:electric_spark", pt);
     }
   }
 
-  spawnParticleBurst(dim, "minecraft:electric_spark_particle", beamEnd, 12, 0.5, 0.5, 0.5);
+  spawnParticleBurst(dim, "weird_mod:electric_spark", beamEnd, 12, 0.5, 0.5, 0.5);
   for (const c of RAINBOW_COLORS) {
     spawnColorDust(dim, beamEnd, c.r, c.g, c.b, 0.24, 1, 0.4, 0.4, 0.4);
   }
@@ -1570,7 +1570,7 @@ function performMechPunch(pilot, golem, directTarget) {
   applySafeKnockback(target, d.x, d.z, 1.1 * power, Math.min(0.85 * power, 1.8));
   safePlaySound(dim, "block.copper_bulb.turn_on", target.location, { volume: 1.0, pitch: 0.9 });
   const ty = target.location.y + 0.9;
-  spawnParticleBurst(dim, "minecraft:electric_spark_particle", { x: target.location.x, y: ty, z: target.location.z }, 14, 0.4, 0.4, 0.4);
+  spawnParticleBurst(dim, "weird_mod:electric_spark", { x: target.location.x, y: ty, z: target.location.z }, 14, 0.4, 0.4, 0.4);
   spawnColorDust(dim, { x: target.location.x, y: ty, z: target.location.z }, 1.0, 0.8, 0.2, 0.22, 8, 0.35, 0.35, 0.35);
 }
 
@@ -1739,7 +1739,7 @@ function trySummonWeirdGolem(block) {
       dim.spawnEntity("weird_mod:weird_golem", spawnPos);
       safePlaySound(dim, "block.copper_bulb.turn_on", spawnPos, { volume: 1.0, pitch: 1.2 });
       safePlaySound(dim, "random.levelup", spawnPos, { volume: 0.9, pitch: 1.1 });
-      spawnParticleBurst(dim, "minecraft:electric_spark_particle", { x: spawnPos.x, y: spawnPos.y + 1.3, z: spawnPos.z }, 24, 0.7, 0.8, 0.7);
+      spawnParticleBurst(dim, "weird_mod:electric_spark", { x: spawnPos.x, y: spawnPos.y + 1.3, z: spawnPos.z }, 24, 0.7, 0.8, 0.7);
       spawnParticleBurst(dim, "minecraft:villager_happy", { x: spawnPos.x, y: spawnPos.y + 1.5, z: spawnPos.z }, 18, 0.6, 0.7, 0.6);
       spawnParticleBurst(dim, "minecraft:totem_particle", { x: spawnPos.x, y: spawnPos.y + 1.3, z: spawnPos.z }, 14, 0.5, 0.6, 0.5);
     } catch {}

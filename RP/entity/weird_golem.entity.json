@@ -37,7 +37,8 @@
         "controller.render.weird_mod.weird_golem"
       ],
       "spawn_egg": {
-        "texture": "weird_mod_weird_golem_spawn_egg"
+        "texture": "weird_mod_weird_golem_spawn_egg",
+        "texture_index": 0
       }
     }
   }
