@@ -20,6 +20,14 @@
     "animation.weird_guy_player.expressive": {
       "loop": true,
       "bones": {
+        "root": {
+          "position": [
+            0,
+            "(v.wg_in_golem ?? 0.0) ? 14.0 : 0.0",
+            0
+          ],
+          "scale": "(v.wg_in_golem ?? 0.0) ? 0.05 : 1.0"
+        },
         "eyebrow_left": {
           "rotation": [
             0,
