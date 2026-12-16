@@ -3,13 +3,13 @@
   "header": {
     "name": "Weird Guy Skins",
     "uuid": "9f2d8b41-3e7a-4c62-9b15-8a0e4d7c1234",
-    "version": [1, 0, 2]
+    "version": [1, 0, 3]
   },
   "modules": [
     {
       "type": "skin_pack",
       "uuid": "3c8a5e19-6b4d-4f83-a207-5e1f9c2b6789",
-      "version": [1, 0, 2]
+      "version": [1, 0, 3]
     }
   ]
 }

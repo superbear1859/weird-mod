@@ -173,6 +173,15 @@ const RAINBOW_COLORS = [
   { r: 0.72, g: 0.3, b: 1.0 },
 ];
 
+const NON_COMBAT_TYPES = [
+  "minecraft:item",
+  "minecraft:xp_orb",
+  "weird_mod:nerf_dart",
+  "minecraft:arrow",
+  "minecraft:falling_block",
+];
+const MECH_RAY_EXCLUDE = [...NON_COMBAT_TYPES, "weird_mod:weird_golem"];
+
 const playerCooldowns = new Map();
 const playerArmorStates = new Map();
 const activeSprays = [];
@@ -186,6 +195,8 @@ const lastLaserShotTick = new Map();
 const golemStates = new Map();
 const knownGolems = new Map();
 let lastGolemReconcileTick = -9999;
+let nextGolemStagger = 0;
+let lastDartHitSoundTick = -9999;
 
 const dustVarsCache = new Map();
 const colorBurstVarsCache = new Map();
@@ -703,13 +714,14 @@ function executeGroundImpact(slam) {
 
   const half = slam.size * 0.5;
   const searchRadius = Math.hypot(half, half) + 2.5;
-  let attacker;
-  try {
-    attacker = world.getEntity(slam.attackerId);
-  } catch {}
+  const attacker = isValidEntity(slam.attacker) ? slam.attacker : undefined;
 
   let hitCount = 0;
-  for (const target of dim.getEntities({ location: impact, maxDistance: searchRadius })) {
+  for (const target of dim.getEntities({
+    location: impact,
+    maxDistance: searchRadius,
+    excludeTypes: NON_COMBAT_TYPES,
+  })) {
     if (!isValidEntity(target) || target.id === slam.attackerId) continue;
     if (target instanceof Player) {
       const gm = target.getGameMode();
@@ -832,6 +844,7 @@ function triggerQuakeSlam(player) {
 
   const slam = {
     dimension: dim,
+    attacker: player,
     attackerId: player.id,
     originPos: player.getHeadLocation(),
     impactPos: { x: targetX, y: impactY, z: targetZ },
@@ -867,7 +880,11 @@ function countEquippedWeirdArmor(player) {
 
 function getNearbyArmorTargets(player, radius) {
   const list = [];
-  for (const e of player.dimension.getEntities({ location: player.location, maxDistance: radius + 1.5 })) {
+  for (const e of player.dimension.getEntities({
+    location: player.location,
+    maxDistance: radius + 1.5,
+    excludeTypes: NON_COMBAT_TYPES,
+  })) {
     if (!isValidEntity(e) || e.id === player.id) continue;
     if (e instanceof Player && e.getGameMode() === GameMode.Spectator) continue;
     if (e.getComponent(EntityComponentTypes.Health) === undefined) continue;
@@ -1042,36 +1059,65 @@ function fireWeirdArmorEvent(player, pieces, eventIndex) {
   player.onScreenDisplay.setActionBar(caption);
 }
 
-function tickWeirdArmorPlayer(player, pInfo) {
+function syncArmorBaselines(player, state, dimId) {
+  const curY = player.location.y;
+  state.dimId = dimId;
+  state.wasSneaking = player.isSneaking;
+  state.wasOnGround = player.isOnGround;
+  state.wasSprinting = player.isSprinting;
+  state.wasInWater = player.isInWater;
+  state.wasSwimming = player.isSwimming;
+  state.wasRiding = player.getComponent(EntityComponentTypes.Riding) !== undefined;
+  state.wasGliding = player.isGliding;
+  state.lastY = curY;
+  state.peakYInAir = curY;
+  state.airTicks = 0;
+  state.hurtPending = false;
+}
+
+function tickWeirdArmorPlayer(player, dimId) {
   let state = playerArmorStates.get(player.id);
-  const dimId = pInfo.dimId;
-  const curY = pInfo.location.y;
+  const tick = system.currentTick;
   if (!state || state.dimId !== dimId) {
     state = {
       dimId,
-      wasSneaking: player.isSneaking,
-      wasOnGround: player.isOnGround,
-      wasSprinting: player.isSprinting,
-      wasInWater: player.isInWater,
-      wasSwimming: player.isSwimming,
-      wasRiding: player.getComponent(EntityComponentTypes.Riding) !== undefined,
-      wasGliding: player.isGliding,
-      lastY: curY,
-      peakYInAir: curY,
-      airTicks: 0,
-      hurtPending: false,
+      weirdArmorCount: countEquippedWeirdArmor(player),
+      nextArmorCheckTick: tick + 10,
       lastTriggerTick: -99999,
       lastEventIndex: -1,
     };
+    syncArmorBaselines(player, state, dimId);
     playerArmorStates.set(player.id, state);
     return;
   }
 
-  if (pInfo.gameMode === GameMode.Spectator) {
+  if (state.weirdArmorCount === 0) {
+    state.hurtPending = false;
+    if (tick < state.nextArmorCheckTick) return;
+    const count = countEquippedWeirdArmor(player);
+    state.weirdArmorCount = count;
+    state.nextArmorCheckTick = tick + 10;
+    if (count > 0) {
+      syncArmorBaselines(player, state, dimId);
+    }
+    return;
+  }
+
+  if (tick >= state.nextArmorCheckTick) {
+    state.weirdArmorCount = countEquippedWeirdArmor(player);
+    state.nextArmorCheckTick = tick + 10;
+    if (state.weirdArmorCount === 0) {
+      state.hurtPending = false;
+      return;
+    }
+  }
+
+  if (player.getGameMode() === GameMode.Spectator) {
     state.hurtPending = false;
     return;
   }
 
+  const curY = player.location.y;
   const dy = curY - state.lastY;
   const onGround = player.isOnGround;
   const isSneaking = player.isSneaking;
@@ -1079,7 +1125,7 @@ function tickWeirdArmorPlayer(player, pInfo) {
   const isInWater = player.isInWater;
   const isSwimming = player.isSwimming;
   const isRiding =
-    system.currentTick % 3 === 0 ? player.getComponent(EntityComponentTypes.Riding) !== undefined : state.wasRiding;
+    tick % 3 === 0 ? player.getComponent(EntityComponentTypes.Riding) !== undefined : state.wasRiding;
   const isGliding = player.isGliding;
 
   if (!onGround) {
@@ -1099,10 +1145,12 @@ function tickWeirdArmorPlayer(player, pInfo) {
     (isGliding && !state.wasGliding);
 
   state.hurtPending = false;
-  if (triggered && system.currentTick - state.lastTriggerTick >= getConfig("weird_cooldown")) {
+  if (triggered && tick - state.lastTriggerTick >= getConfig("weird_cooldown")) {
     const pieces = countEquippedWeirdArmor(player);
+    state.weirdArmorCount = pieces;
+    state.nextArmorCheckTick = tick + 10;
     if (pieces > 0) {
-      state.lastTriggerTick = system.currentTick;
+      state.lastTriggerTick = tick;
       let idx = Math.floor(Math.random() * 6);
       if (idx === state.lastEventIndex) {
         idx = (idx + 1 + Math.floor(Math.random() * 5)) % 6;
@@ -1216,7 +1264,9 @@ function fireSingleDart(player, rapidFire) {
   } catch {}
 
   const pitchJitter = Math.random() * 0.15;
-  safePlaySound(dim, "tile.piston.out", player.location, { volume: 0.42, pitch: 1.85 + pitchJitter });
+  if (!rapidFire || system.currentTick % 2 === 0) {
+    safePlaySound(dim, "tile.piston.out", player.location, { volume: 0.42, pitch: 1.85 + pitchJitter });
+  }
   safePlaySound(dim, "wind_charge.throw", player.location, { volume: 0.65, pitch: 1.55 + pitchJitter });
   safePlaySound(dim, "bubble.pop", player.location, { volume: 0.55, pitch: 1.6 });
 
@@ -1236,7 +1286,7 @@ function triggerNerfUse(player, startHold = false) {
     shotOk = activeRapidShooters.has(player.id) || findHasFoamDartHint(player);
   }
   if (startHold && shotOk && !activeRapidShooters.has(player.id)) {
-    activeRapidShooters.set(player.id, { startTick: system.currentTick, lastFireTick: system.currentTick });
+    activeRapidShooters.set(player.id, { player, startTick: system.currentTick, lastFireTick: system.currentTick });
   }
 }
 
@@ -1256,10 +1306,7 @@ function findHasFoamDartHint(player) {
 
 function tickRapidShooters() {
   for (const [playerId, state] of activeRapidShooters.entries()) {
-    let player;
-    try {
-      player = world.getEntity(playerId);
-    } catch {}
+    const player = state.player;
     if (!isValidEntity(player) || !(player instanceof Player)) {
       activeRapidShooters.delete(playerId);
       continue;
@@ -1359,6 +1406,7 @@ function tickActiveDarts(onlinePlayerInfos) {
 function getGolemState(golem) {
   let state = golemStates.get(golem.id);
   if (!state) {
+    const stagger = nextGolemStagger++;
     state = {
       excitedTicks: 0,
       animType: 0,
@@ -1372,8 +1420,8 @@ function getGolemState(golem) {
       lastHasPilot: null,
       lastCrackiness: null,
       lastSpeedApplied: null,
-      nextEnemyScanTick: 0,
-      nextSlowCheckTick: 0,
+      nextEnemyScanTick: system.currentTick + (stagger % 10),
+      nextSlowCheckTick: system.currentTick + (stagger % 4),
     };
     golemStates.set(golem.id, state);
   }
@@ -1417,7 +1465,7 @@ function performGolemSneezeYeet(golem, primaryTarget, power) {
   const radius = clamp(4.5 * Math.sqrt(power), 3.0, 14.0);
   const damage = 14.0 * power;
   const hit = new Set();
-  const candidates = dim.getEntities({ location: pos, maxDistance: radius + 1.0 });
+  const candidates = dim.getEntities({ location: pos, maxDistance: radius + 1.0, families: ["monster"] });
   if (isValidEntity(primaryTarget)) candidates.push(primaryTarget);
 
   for (const e of candidates) {
@@ -1476,7 +1524,7 @@ function performGolemBubbleFloat(golem, primaryTarget, power) {
   const radius = clamp(6.0 * Math.sqrt(power), 4.0, 16.0);
   const damage = 10.0 * power;
   const hit = new Set();
-  const candidates = dim.getEntities({ location: pos, maxDistance: radius + 1.0 });
+  const candidates = dim.getEntities({ location: pos, maxDistance: radius + 1.0, families: ["monster"] });
   if (isValidEntity(primaryTarget)) candidates.push(primaryTarget);
 
   for (const e of candidates) {
@@ -1522,11 +1570,15 @@ function fireMechLaser(pilot, golem, drawTrail = true) {
   });
   const blockEnd = blockHit ? addVec(blockHit.block.location, blockHit.faceLocation) : addVec(eye, scaleVec(look, maxRange));
   const blockDistSq = vecLenSq(subVec(blockEnd, eye));
+  const blockDist = Math.sqrt(blockDistSq);
 
   let directTarget = null;
   let beamEnd = blockEnd;
   let bestEntityDistSq = blockDistSq;
-  for (const hit of dim.getEntitiesFromRay(eye, look, { maxDistance: maxRange })) {
+  for (const hit of dim.getEntitiesFromRay(eye, look, {
+    maxDistance: Math.min(maxRange, blockDist + 0.5),
+    excludeTypes: MECH_RAY_EXCLUDE,
+  })) {
     const e = hit.entity;
     if (!isValidEntity(e) || e.id === pilot.id || e.id === golem.id || e.typeId === "weird_mod:weird_golem") continue;
     if (e instanceof Player && e.getGameMode() === GameMode.Spectator) continue;
@@ -1573,7 +1625,7 @@ function fireMechLaser(pilot, golem, drawTrail = true) {
   const splash = clamp(2.4 * Math.sqrt(power), 1.8, 8.0);
   const targets = [];
   const seen = new Set();
-  for (const e of dim.getEntities({ location: beamEnd, maxDistance: splash })) {
+  for (const e of dim.getEntities({ location: beamEnd, maxDistance: splash, excludeTypes: MECH_RAY_EXCLUDE })) {
     if (!isValidEntity(e) || e.id === pilot.id || e.id === golem.id || e.typeId === "weird_mod:weird_golem") continue;
     if (e instanceof Player && e.getGameMode() === GameMode.Spectator) continue;
     if (e.getComponent(EntityComponentTypes.Health) === undefined) continue;
@@ -1607,16 +1659,13 @@ function triggerMechLaserUse(player, startHold = false) {
     fireMechLaser(player, golem, true);
   }
   if (startHold && !activeLaserPilots.has(player.id)) {
-    activeLaserPilots.set(player.id, { lastFireTick: system.currentTick, pulseCount: 0 });
+    activeLaserPilots.set(player.id, { player, lastFireTick: system.currentTick, pulseCount: 0 });
   }
 }
 
 function tickMechLasers() {
   for (const [playerId, state] of activeLaserPilots.entries()) {
-    let player;
-    try {
-      player = world.getEntity(playerId);
-    } catch {}
+    const player = state.player;
     if (!isValidEntity(player) || !(player instanceof Player)) {
       activeLaserPilots.delete(playerId);
       continue;
@@ -1659,7 +1708,7 @@ function performMechPunch(pilot, golem, directTarget) {
   if (!target) {
     const eye = pilot.getHeadLocation();
     const look = normalizeVec(pilot.getViewDirection());
-    for (const hit of dim.getEntitiesFromRay(eye, look, { maxDistance: 5.5 })) {
+    for (const hit of dim.getEntitiesFromRay(eye, look, { maxDistance: 5.5, excludeTypes: MECH_RAY_EXCLUDE })) {
       const e = hit.entity;
       if (!isValidEntity(e) || e.id === golem.id || e.id === pilot.id || e.typeId === "weird_mod:weird_golem") continue;
       if (e instanceof Player && e.getGameMode() === GameMode.Spectator) continue;
@@ -1684,7 +1733,7 @@ function performMechPunch(pilot, golem, directTarget) {
 }
 
 function tickWeirdGolems(onlinePlayerInfos, activeDimensions) {
-  if (system.currentTick - lastGolemReconcileTick >= 40) {
+  if (activeDimensions && system.currentTick - lastGolemReconcileTick >= 120) {
     lastGolemReconcileTick = system.currentTick;
     for (const dim of activeDimensions.values()) {
       try {
@@ -1754,8 +1803,8 @@ function tickWeirdGolems(onlinePlayerInfos, activeDimensions) {
       state.nextEnemyScanTick = system.currentTick + 10;
       let nearestEnemy = null;
       let nearestDistSq = 18 * 18;
-      for (const e of dim.getEntities({ location: golem.location, maxDistance: 18 })) {
-        if (!isHostileMob(e)) continue;
+      for (const e of dim.getEntities({ location: golem.location, maxDistance: 18, families: ["monster"] })) {
+        if (!isValidEntity(e) || e.typeId === "weird_mod:weird_golem") continue;
         const dSq = vecLenSq(subVec(e.location, golem.location));
         if (dSq < nearestDistSq) {
           nearestDistSq = dSq;
@@ -2237,8 +2286,11 @@ world.afterEvents.projectileHitEntity.subscribe((event) => {
     }
 
     const ty = target.location.y + 0.9;
-    safePlaySound(target.dimension, "bubble.pop", target.location, { volume: 0.9, pitch: 1.25 });
-    safePlaySound(target.dimension, "mob.slime.small", target.location, { volume: 0.7, pitch: 1.45 });
+    if (system.currentTick - lastDartHitSoundTick >= 2) {
+      lastDartHitSoundTick = system.currentTick;
+      safePlaySound(target.dimension, "bubble.pop", target.location, { volume: 0.9, pitch: 1.25 });
+      safePlaySound(target.dimension, "mob.slime.small", target.location, { volume: 0.7, pitch: 1.45 });
+    }
     spawnColorBurst(target.dimension, { x: target.location.x, y: ty, z: target.location.z }, 0.12, 0.53, 1.0, 0.18, 8, 0.35);
     spawnColorBurst(target.dimension, { x: target.location.x, y: ty, z: target.location.z }, 1.0, 0.42, 0.0, 0.18, 8, 0.35);
   }
@@ -2271,6 +2323,8 @@ world.afterEvents.playerPlaceBlock.subscribe((event) => {
 // Main Tick Loop
 // ---------------------------------------------------------------------------
 system.runInterval(() => {
+  const tick = system.currentTick;
+
   // Tick active Blue Dust Sprays
   for (let i = activeSprays.length - 1; i >= 0; i--) {
     stepSpray(activeSprays[i]);
@@ -2287,31 +2341,36 @@ system.runInterval(() => {
     }
   }
 
-  // Collect online players & active dimensions once per tick
-  const onlineIds = new Set();
+  const needPlayerLocs = (activeDarts.size > 0 && tick % 4 === 0) || (knownGolems.size > 0 && tick % 8 === 0);
+  const needActiveDims = tick - lastGolemReconcileTick >= 120;
+  const doCleanup = tick % 100 === 0;
+
+  const onlineIds = doCleanup ? new Set() : null;
   const onlinePlayerInfos = [];
-  const activeDimensions = new Map();
+  const activeDimensions = needActiveDims ? new Map() : null;
+
   for (const player of world.getAllPlayers()) {
     if (!isValidEntity(player)) continue;
     const dim = player.dimension;
     const dimId = dim.id;
-    const pInfo = {
-      player,
-      id: player.id,
-      dimId,
-      location: player.location,
-      gameMode: player.getGameMode(),
-    };
-    onlineIds.add(player.id);
-    onlinePlayerInfos.push(pInfo);
-    if (!activeDimensions.has(dimId)) {
+    if (onlineIds) onlineIds.add(player.id);
+    if (needPlayerLocs) {
+      onlinePlayerInfos.push({
+        player,
+        id: player.id,
+        dimId,
+        location: player.location,
+        gameMode: player.getGameMode(),
+      });
+    }
+    if (activeDimensions && !activeDimensions.has(dimId)) {
       activeDimensions.set(dimId, dim);
     }
-    tickWeirdArmorPlayer(player, pInfo);
+    tickWeirdArmorPlayer(player, dimId);
   }
 
   // Clean up disconnected players & untracked golem states
-  if (system.currentTick % 100 === 0) {
+  if (onlineIds) {
     for (const id of playerArmorStates.keys()) {
       if (!onlineIds.has(id)) playerArmorStates.delete(id);
     }
@@ -2320,6 +2379,12 @@ system.runInterval(() => {
     }
     for (const id of lastQuakeTick.keys()) {
       if (!onlineIds.has(id)) lastQuakeTick.delete(id);
+    }
+    for (const id of lastNerfShotTick.keys()) {
+      if (!onlineIds.has(id)) lastNerfShotTick.delete(id);
+    }
+    for (const id of lastLaserShotTick.keys()) {
+      if (!onlineIds.has(id)) lastLaserShotTick.delete(id);
     }
     for (const id of golemStates.keys()) {
       if (!knownGolems.has(id)) golemStates.delete(id);

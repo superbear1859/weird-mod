@@ -141,7 +141,8 @@
       },
       "minecraft:behavior.nearest_attackable_target": {
         "priority": 2,
-        "within_radius": 28.0,
+        "within_radius": 20.0,
+        "scan_interval": 20,
         "must_see": true,
         "reselect_targets": true,
         "entity_types": [
@@ -161,7 +162,7 @@
                 }
               ]
             },
-            "max_dist": 28
+            "max_dist": 20
           }
         ]
       },

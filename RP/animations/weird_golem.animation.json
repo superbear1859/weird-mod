@@ -8,28 +8,28 @@
           "rotation": [
             "query.target_x_rotation",
             "query.target_y_rotation",
-            "4.0 * math.sin(query.life_time * 137.5) + (query.property('weird_mod:excited') * 8.0 * math.sin(query.life_time * 745.0))"
+            "4.0 * math.sin(query.life_time * 137.5) + (variable.excited * 8.0 * math.sin(query.life_time * 745.0))"
           ]
         },
         "eyebrow_left": {
           "rotation": [
             0,
             0,
-            "-((query.property('weird_mod:excited') ? 28.6 : 35.5) + (query.property('weird_mod:excited') ? 5.2 : 1.7) * math.sin(query.life_time * (query.property('weird_mod:excited') ? 630.0 : 183.0)))"
+            "-((variable.excited ? 28.6 : 35.5) + (variable.excited ? 5.2 : 1.7) * math.sin(query.life_time * (variable.excited ? 630.0 : 183.0)))"
           ]
         },
         "eyebrow_right": {
           "rotation": [
             0,
             0,
-            "(query.property('weird_mod:excited') ? 28.6 : 35.5) + (query.property('weird_mod:excited') ? 5.2 : 1.7) * math.sin(query.life_time * (query.property('weird_mod:excited') ? 630.0 : 183.0))"
+            "(variable.excited ? 28.6 : 35.5) + (variable.excited ? 5.2 : 1.7) * math.sin(query.life_time * (variable.excited ? 630.0 : 183.0))"
           ]
         },
         "antenna_rod": {
           "rotation": [
             -8.6,
             0,
-            "-20.1 + (query.property('weird_mod:excited') ? 14.3 * math.sin(query.life_time * 802.0) : 3.4 * math.sin(query.life_time * 172.0))"
+            "-20.1 + (variable.excited ? 14.3 * math.sin(query.life_time * 802.0) : 3.4 * math.sin(query.life_time * 172.0))"
           ]
         },
         "body": {
@@ -64,7 +64,7 @@
           "rotation": [
             "math.cos(query.modified_distance_moved * 34.4) * 91.7 * query.modified_move_speed - 8.6",
             0,
-            "-20.1 - 6.9 * math.sin(query.life_time * (query.property('weird_mod:excited') ? 745.0 : 160.0))"
+            "-20.1 - 6.9 * math.sin(query.life_time * (variable.excited ? 745.0 : 160.0))"
           ]
         },
         "right_arm": {

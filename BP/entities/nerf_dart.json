@@ -17,6 +17,12 @@
         "is_pushable": false,
         "is_pushable_by_piston": true
       },
+      "minecraft:despawn": {
+        "despawn_from_distance": {
+          "min_distance": 44,
+          "max_distance": 64
+        }
+      },
       "minecraft:projectile": {
         "on_hit": {
           "impact_damage": {

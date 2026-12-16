@@ -28,6 +28,9 @@
         "controller_chaos": "controller.animation.weird_golem.chaos"
       },
       "scripts": {
+        "pre_animation": [
+          "variable.excited = query.property('weird_mod:excited');"
+        ],
         "animate": [
           "idle_walk",
           "controller_chaos"
