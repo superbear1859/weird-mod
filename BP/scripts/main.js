@@ -1231,9 +1231,9 @@ function fireSingleDart(player, rapidFire) {
     ? { x: -look.z / horizLen, y: 0, z: look.x / horizLen }
     : { x: 1, y: 0, z: 0 };
   const spawnPos = {
-    x: eye.x + look.x * 1.05 + rightVec.x * 0.30,
-    y: eye.y + look.y * 1.05 - 0.38,
-    z: eye.z + look.z * 1.05 + rightVec.z * 0.30,
+    x: eye.x + look.x * 1.05 + rightVec.x * 0.28,
+    y: eye.y + look.y * 1.05 - 0.32,
+    z: eye.z + look.z * 1.05 + rightVec.z * 0.28,
   };
   const aimPoint = addVec(eye, scaleVec(look, 20.0));
   const aimDir = normalizeVec({
@@ -1264,7 +1264,7 @@ function fireSingleDart(player, rapidFire) {
       }
     }
     const dart = dim.spawnEntity("weird_mod:nerf_dart", spawnPos);
-    const dartYaw = Math.atan2(vel.x, -vel.z) * (180 / Math.PI);
+    const dartYaw = Math.atan2(-vel.x, vel.z) * (180 / Math.PI);
     const dartPitch = -Math.atan2(vel.y, Math.hypot(vel.x, vel.z)) * (180 / Math.PI);
     try {
       dart.setRotation({ x: dartPitch, y: dartYaw });

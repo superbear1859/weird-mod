@@ -77,30 +77,38 @@
           "scale": "(v.wg_in_golem ?? 0.0) ? 0.50 : 1.0"
         },
         "rightItem": {
-          "position": [3.2, -2.5, 0.0],
-          "rotation": [
-            "(v.wg_nerf ?? 0.0) * 140.0",
-            0.0,
-            0.0
+          "position": [
+            "(v.wg_in_golem ?? 0.0) ? 6.0 : 3.2",
+            "(v.wg_in_golem ?? 0.0) ? 2.0 : -2.5",
+            "(v.wg_in_golem ?? 0.0) ? 3.0 : 0.0"
           ],
-          "scale": "(v.wg_in_golem ?? 0.0) ? 0.0 : 1.0"
+          "rotation": [
+            "(v.wg_nerf ?? 0.0) ? (137.0 - this) : 0.0",
+            "(v.wg_nerf ?? 0.0) ? (180.0 - this) : 0.0",
+            "(v.wg_nerf ?? 0.0) ? (0.0 - this) : 0.0"
+          ],
+          "scale": "(v.wg_in_golem ?? 0.0) ? 0.001 : 1.0"
         },
         "leftItem": {
-          "position": [-3.2, -2.5, 0.0],
-          "scale": "(v.wg_in_golem ?? 0.0) ? 0.0 : 1.0"
+          "position": [
+            "(v.wg_in_golem ?? 0.0) ? -6.0 : -3.2",
+            "(v.wg_in_golem ?? 0.0) ? 2.0 : -2.5",
+            "(v.wg_in_golem ?? 0.0) ? 3.0 : 0.0"
+          ],
+          "scale": "(v.wg_in_golem ?? 0.0) ? 0.001 : 1.0"
         },
         "rightArm": {
           "rotation": [
-            "(v.wg_nerf ?? 0.0) ? (-62.0 + query.target_x_rotation) : ((variable.wg_air ?? 0) * (query.get_equipped_item_name(0, 1) == '' ? (-115.0 + math.sin(query.life_time * 900.0) * 18.0) : (-45.0 + math.sin(query.life_time * 800.0) * 10.0)) - (variable.wg_quake ?? 0) * math.sin((1.0 - (variable.attack_time ?? 0)) * 180.0) * 110.0)",
-            0,
-            "(variable.wg_normal ?? 0) * (12.5 + math.cos(query.life_time * 103.0) * 1.8) + (variable.wg_air ?? 0) * 22.0"
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_nerf ?? 0.0) ? (-85.0 + query.target_x_rotation - this) : ((variable.wg_air ?? 0) * (query.get_equipped_item_name(0, 1) == '' ? (-115.0 + math.sin(query.life_time * 900.0) * 18.0) : (-45.0 + math.sin(query.life_time * 800.0) * 10.0)) - (variable.wg_quake ?? 0) * math.sin((1.0 - (variable.attack_time ?? 0)) * 180.0) * 110.0))",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_nerf ?? 0.0) ? (math.clamp(query.target_y_rotation, -60.0, 45.0) - this) : 0.0)",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_nerf ?? 0.0) ? (0.0 - this) : ((variable.wg_normal ?? 0) * (12.5 + math.cos(query.life_time * 103.0) * 1.8) + (variable.wg_air ?? 0) * 22.0))"
           ]
         },
         "leftArm": {
           "rotation": [
-            "(variable.wg_air ?? 0) * (-115.0 - math.sin(query.life_time * 900.0) * 18.0)",
-            0,
-            "(variable.wg_normal ?? 0) * (-12.5 - math.cos(query.life_time * 103.0) * 1.8) - (variable.wg_air ?? 0) * 22.0"
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((variable.wg_air ?? 0) * (-115.0 - math.sin(query.life_time * 900.0) * 18.0))",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : 0.0",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((variable.wg_normal ?? 0) * (-12.5 - math.cos(query.life_time * 103.0) * 1.8) - (variable.wg_air ?? 0) * 22.0)"
           ]
         },
         "rightLeg": {

@@ -71,10 +71,10 @@
           "*": false
         },
         {
-          "rightItem": true
+          "rightItem": "!v.wg_in_golem"
         },
         {
-          "leftItem": true
+          "leftItem": "!v.wg_in_golem"
         }
       ]
     },
