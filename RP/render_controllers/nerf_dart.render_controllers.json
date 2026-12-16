@@ -10,7 +10,8 @@
       ],
       "textures": [
         "Texture.default"
-      ]
+      ],
+      "filter_lighting": true
     }
   }
 }

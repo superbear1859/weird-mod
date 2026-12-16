@@ -1228,7 +1228,7 @@ function fireSingleDart(player, rapidFire) {
   const look = normalizeVec(player.getViewDirection());
   const spawnPos = addVec(addVec(eye, scaleVec(look, 0.95)), { x: 0, y: -0.1, z: 0 });
   const speed = getConfig("nerf_speed");
-  const spread = rapidFire ? 0.055 : 0.024;
+  const spread = rapidFire ? 0.025 : 0.008;
   const vel = scaleVec(
     normalizeVec({
       x: look.x + randJitter(spread),
