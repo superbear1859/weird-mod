@@ -1,0 +1,6 @@
+{
+  "parent": "weird-mod:item/nerf_gun_screen",
+  "textures": {
+    "layer0": "weird-mod:item/nerf_gun_61"
+  }
+}
