@@ -39,6 +39,7 @@ const CONFIG_DEFS = {
   nerf_damage: { default: 4.0, min: 0.0, max: 100.0, isInt: false, color: "§6", label: "Nerf Gun dart damage", unit: "" },
   nerf_knockback: { default: 0.7, min: 0.0, max: 5.0, isInt: false, color: "§6", label: "Nerf Gun foam knockback", unit: "x" },
   nerf_ammo_max: { default: 0, min: 0, max: 9999, isInt: true, color: "§b", label: "Nerf Gun max darts (0 = infinite)", unit: "" },
+  stamp_scale: { default: 1, min: 1, max: 4, isInt: true, color: "§6", label: "Nerf Gun stamp size", unit: "x" },
 };
 
 const SETTING_KEYS = Object.keys(CONFIG_DEFS);
@@ -193,6 +194,8 @@ const activeRapidShooters = new Map();
 const lastNerfShotTick = new Map();
 const pendingGunSync = new Map();
 const lastDartReloadTick = new Map();
+const lastStampTick = new Map();
+const lastStampUndo = new Map();
 const activeDarts = new Map();
 const activeLaserPilots = new Map();
 const lastLaserShotTick = new Map();
@@ -1540,6 +1543,165 @@ function tickRapidShooters() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Nerf Gun Block Stamp
+// ---------------------------------------------------------------------------
+const NERF_STAMP_GRID = [
+  "......KKKKKK....",
+  ".....KHOOOOHK...",
+  ".KKKKKKKKKKKKKK.",
+  "KHOHBBBBBBBLLLLK",
+  "KOOOBBBWWWWBBBBK",
+  "KOOOBBBYYYYBBBBK",
+  "KRRRDDDDDDDDDDDK",
+  ".KKKOOHKKBBDDKK.",
+  "...KOOHKBGKDDK..",
+  "...KROK.K.GKDK..",
+  "...KKKK.K..KDBK.",
+  "...........KDOK.",
+  "...........KKKK.",
+];
+
+const NERF_STAMP_PALETTE = {
+  K: "minecraft:black_concrete",
+  D: "minecraft:blue_concrete",
+  B: "minecraft:light_blue_concrete",
+  L: "minecraft:light_blue_wool",
+  G: "minecraft:light_gray_concrete",
+  R: "minecraft:orange_terracotta",
+  O: "minecraft:orange_concrete",
+  H: "minecraft:honeycomb_block",
+  Y: "minecraft:yellow_concrete",
+  W: "minecraft:white_concrete",
+};
+
+function getCardinalAxes(player) {
+  const look = player.getViewDirection();
+  let fx = 0;
+  let fz = 0;
+  if (Math.abs(look.x) >= Math.abs(look.z)) {
+    fx = look.x >= 0 ? 1 : -1;
+  } else {
+    fz = look.z >= 0 ? 1 : -1;
+  }
+  return { fx, fz, rx: -fz, rz: fx };
+}
+
+function stampNerfGun(player, anchorBlockPos, standing) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  if (lastStampTick.get(player.id) === system.currentTick) return;
+  lastStampTick.set(player.id, system.currentTick);
+
+  const scale = clamp(Math.round(getConfig("stamp_scale")), 1, 4);
+  const { fx, fz, rx, rz } = getCardinalAxes(player);
+
+  let anchor;
+  if (anchorBlockPos) {
+    anchor = {
+      x: Math.floor(anchorBlockPos.x),
+      y: Math.floor(anchorBlockPos.y),
+      z: Math.floor(anchorBlockPos.z),
+    };
+  } else {
+    const loc = player.location;
+    const dist = standing ? 3 : 2;
+    anchor = {
+      x: Math.floor(loc.x) + fx * dist,
+      y: Math.floor(loc.y) - 1,
+      z: Math.floor(loc.z) + fz * dist,
+    };
+  }
+
+  const dim = player.dimension;
+  const minY = dim.heightRange?.min ?? -64;
+  const maxY = (dim.heightRange?.max ?? 320) - 1;
+  const height = NERF_STAMP_GRID.length;
+  const undoEntries = [];
+
+  for (let r = 0; r < height; r++) {
+    const row = NERF_STAMP_GRID[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === ".") continue;
+      const blockId = NERF_STAMP_PALETTE[ch];
+      if (!blockId) continue;
+
+      for (let sy = 0; sy < scale; sy++) {
+        for (let sx = 0; sx < scale; sx++) {
+          const u = (c - 7) * scale + sx;
+          const v = (height - 1 - r) * scale + (scale - 1 - sy);
+          const bx = standing ? anchor.x + rx * u : anchor.x + rx * u + fx * v;
+          const by = standing ? anchor.y + 1 + v : anchor.y;
+          const bz = standing ? anchor.z + rz * u : anchor.z + rz * u + fz * v;
+          if (by < minY || by > maxY) continue;
+          try {
+            const blk = dim.getBlock({ x: bx, y: by, z: bz });
+            if (blk) {
+              undoEntries.push({ x: bx, y: by, z: bz, perm: blk.permutation });
+              blk.setType(blockId);
+            }
+          } catch {}
+        }
+      }
+    }
+  }
+
+  if (undoEntries.length > 0) {
+    lastStampUndo.set(player.id, { dimId: dim.id, entries: undoEntries });
+  }
+
+  safePlaySound(dim, "block.copper_bulb.turn_on", player.location, { volume: 1.0, pitch: 1.2 });
+  safePlaySound(dim, "random.anvil_land", player.location, { volume: 0.3, pitch: 1.65 });
+  safePlaySound(dim, "random.levelup", player.location, { volume: 0.45, pitch: 1.35 });
+
+  const vCenter = Math.floor((height * scale) / 2);
+  const sparkCenter = standing
+    ? { x: anchor.x + 0.5, y: Math.min(maxY, anchor.y + 1 + vCenter), z: anchor.z + 0.5 }
+    : { x: anchor.x + fx * vCenter + 0.5, y: anchor.y + 1.2, z: anchor.z + fz * vCenter + 0.5 };
+  spawnColorBurst(dim, sparkCenter, 1.0, 0.45, 0.06, 0.18, 12, Math.max(1.2, scale * 1.4));
+  spawnColorBurst(dim, sparkCenter, 0.12, 0.53, 1.0, 0.18, 12, Math.max(1.2, scale * 1.4));
+
+  player.onScreenDisplay.setActionBar(
+    standing
+      ? `§6Stamped a STANDING Nerf Gun (${scale}x)! §7Type /weirdmod undo to remove`
+      : `§bStamped a Nerf Gun on the ground (${scale}x)! §7Sneak to stamp standing up, or /weirdmod undo`
+  );
+}
+
+function handleNerfStampUse(player, clickedBlockPos = null) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  let anchor = clickedBlockPos;
+  if (!anchor) {
+    try {
+      const hit = player.getBlockFromViewDirection({ maxDistance: 32 });
+      if (hit?.block) anchor = hit.block.location;
+    } catch {}
+  }
+  stampNerfGun(player, anchor, Boolean(player.isSneaking));
+}
+
+function undoLastNerfStamp(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  const saved = lastStampUndo.get(player.id);
+  if (!saved || saved.entries.length === 0) {
+    safePlaySound(player.dimension, "random.click", player.location, { volume: 0.7, pitch: 1.1 });
+    player.onScreenDisplay.setActionBar("§7Nothing to undo yet!");
+    return;
+  }
+  lastStampUndo.delete(player.id);
+  try {
+    const dim = world.getDimension(saved.dimId);
+    for (let i = saved.entries.length - 1; i >= 0; i--) {
+      const e = saved.entries[i];
+      try {
+        dim.getBlock({ x: e.x, y: e.y, z: e.z })?.setPermutation(e.perm);
+      } catch {}
+    }
+  } catch {}
+  safePlaySound(player.dimension, "item.book.page_turn", player.location, { volume: 0.9, pitch: 1.2 });
+  player.onScreenDisplay.setActionBar("§eUndid your last Nerf Gun stamp!");
+}
+
 function tickActiveDarts(onlinePlayerInfos) {
   if (activeDarts.size === 0) return;
   const doTrail = system.currentTick % 6 === 0;
@@ -2146,7 +2308,7 @@ function ensurePilotHasLaserRemote(player) {
 // ---------------------------------------------------------------------------
 system.beforeEvents.startup.subscribe((init) => {
   const cmdReg = init.customCommandRegistry;
-  cmdReg.registerEnum("weird_mod:action", ["set", "status", "reset"]);
+  cmdReg.registerEnum("weird_mod:action", ["set", "status", "reset", "stamp", "undo"]);
   cmdReg.registerEnum("weird_mod:setting", SETTING_KEYS);
 
   cmdReg.registerCommand(
@@ -2208,7 +2370,23 @@ system.beforeEvents.startup.subscribe((init) => {
         return { status: CustomCommandStatus.Success, message: msg };
       }
 
-      return { status: CustomCommandStatus.Failure, message: "Usage: /weirdmod <set|status|reset>" };
+      if (action === "stamp") {
+        if (!player) {
+          return { status: CustomCommandStatus.Failure, message: "Only players can stamp a Nerf Gun!" };
+        }
+        system.run(() => stampNerfGun(player, null, Boolean(player.isSneaking)));
+        return { status: CustomCommandStatus.Success };
+      }
+
+      if (action === "undo") {
+        if (!player) {
+          return { status: CustomCommandStatus.Failure, message: "Only players can undo a stamp!" };
+        }
+        system.run(() => undoLastNerfStamp(player));
+        return { status: CustomCommandStatus.Success };
+      }
+
+      return { status: CustomCommandStatus.Failure, message: "Usage: /weirdmod <set|status|reset|stamp|undo>" };
     }
   );
 
@@ -2262,6 +2440,19 @@ system.beforeEvents.startup.subscribe((init) => {
     onUse(event) {
       if (event.source instanceof Player) {
         triggerMechLaserUse(event.source, false);
+      }
+    },
+  });
+
+  items.registerCustomComponent("weird_mod:nerf_stamp_use", {
+    onUseOn(event) {
+      if (event.source instanceof Player) {
+        handleNerfStampUse(event.source, event.block?.location ?? null);
+      }
+    },
+    onUse(event) {
+      if (event.source instanceof Player) {
+        handleNerfStampUse(event.source, null);
       }
     },
   });
@@ -2606,6 +2797,12 @@ system.runInterval(() => {
     }
     for (const id of lastDartReloadTick.keys()) {
       if (!onlineIds.has(id)) lastDartReloadTick.delete(id);
+    }
+    for (const id of lastStampTick.keys()) {
+      if (!onlineIds.has(id)) lastStampTick.delete(id);
+    }
+    for (const id of lastStampUndo.keys()) {
+      if (!onlineIds.has(id)) lastStampUndo.delete(id);
     }
     for (const id of pendingGunSync.keys()) {
       if (!onlineIds.has(id)) pendingGunSync.delete(id);

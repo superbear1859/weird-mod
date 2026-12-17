@@ -32,6 +32,9 @@
     "weird_mod_nerf_dart": {
       "textures": "textures/items/nerf_dart"
     },
+    "weird_mod_nerf_stamp": {
+      "textures": "textures/items/nerf_stamp"
+    },
     "weird_mod_mech_laser_remote": {
       "textures": "textures/items/mech_laser_remote"
     },

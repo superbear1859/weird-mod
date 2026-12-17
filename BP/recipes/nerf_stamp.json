@@ -1,0 +1,44 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "weird_mod:nerf_stamp"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      " S ",
+      "BDO",
+      "III"
+    ],
+    "key": {
+      "S": {
+        "item": "minecraft:stick"
+      },
+      "B": {
+        "item": "minecraft:blue_wool"
+      },
+      "D": {
+        "item": "weird_mod:nerf_dart"
+      },
+      "O": {
+        "item": "minecraft:orange_wool"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "weird_mod:nerf_gun"
+      },
+      {
+        "item": "weird_mod:nerf_dart"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:nerf_stamp"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "weird_mod:nerf_stamp",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "Nerf Gun Stamp"
+      },
+      "minecraft:icon": {
+        "textures": {
+          "default": "weird_mod_nerf_stamp"
+        }
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:rarity": "epic",
+      "minecraft:glint": true,
+      "minecraft:hand_equipped": true,
+      "weird_mod:nerf_stamp_use": {}
+    }
+  }
+}
