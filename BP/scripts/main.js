@@ -38,6 +38,7 @@ const CONFIG_DEFS = {
   nerf_speed: { default: 2.6, min: 0.5, max: 6.0, isInt: false, color: "§b", label: "Nerf Gun dart speed", unit: "" },
   nerf_damage: { default: 4.0, min: 0.0, max: 100.0, isInt: false, color: "§6", label: "Nerf Gun dart damage", unit: "" },
   nerf_knockback: { default: 0.7, min: 0.0, max: 5.0, isInt: false, color: "§6", label: "Nerf Gun foam knockback", unit: "x" },
+  nerf_ammo_max: { default: 0, min: 0, max: 9999, isInt: true, color: "§b", label: "Nerf Gun max darts (0 = infinite)", unit: "" },
 };
 
 const SETTING_KEYS = Object.keys(CONFIG_DEFS);
@@ -190,6 +191,8 @@ const activeSlams = [];
 const lastQuakeTick = new Map();
 const activeRapidShooters = new Map();
 const lastNerfShotTick = new Map();
+const pendingGunSync = new Map();
+const lastDartReloadTick = new Map();
 const activeDarts = new Map();
 const activeLaserPilots = new Map();
 const lastLaserShotTick = new Map();
@@ -1178,47 +1181,127 @@ function tickWeirdArmorPlayer(player, dimId) {
 // ---------------------------------------------------------------------------
 // Nerf Gun & Foam Darts
 // ---------------------------------------------------------------------------
-function findAndConsumeFoamDart(player) {
-  if (player.getGameMode() === GameMode.Creative) return true;
+const NERF_AMMO_PROP = "weird_mod:nerf_ammo";
+const MAX_ICON_AMMO = 99;
+
+function isNerfGunTypeId(typeId) {
+  return typeof typeId === "string" && (typeId === "weird_mod:nerf_gun" || typeId.startsWith("weird_mod:nerf_gun_"));
+}
+
+function isNerfGunItem(itemStack) {
+  return Boolean(itemStack && isNerfGunTypeId(itemStack.typeId));
+}
+
+function getNerfGunTypeIdForAmmo(ammo) {
+  if (ammo <= 0) return "weird_mod:nerf_gun";
+  if (ammo <= MAX_ICON_AMMO) return `weird_mod:nerf_gun_${ammo}`;
+  return "weird_mod:nerf_gun_plus";
+}
+
+function getNerfGunAmmo(itemStack) {
+  if (!isNerfGunItem(itemStack)) return 0;
   try {
-    const eq = player.getComponent(EntityComponentTypes.Equippable);
-    const offhandSlot = eq?.getEquipmentSlot(EquipmentSlot.Offhand);
-    const offItem = offhandSlot?.getItem();
-    if (offItem && offItem.typeId === "weird_mod:nerf_dart") {
-      if (offItem.amount > 1) {
-        offItem.amount -= 1;
-        offhandSlot.setItem(offItem);
-      } else {
-        offhandSlot.setItem(undefined);
-      }
-      return true;
-    }
-    const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
-    if (!inv) return false;
-    for (let i = 0; i < inv.size; i++) {
-      const slotItem = inv.getItem(i);
-      if (slotItem && slotItem.typeId === "weird_mod:nerf_dart") {
-        if (slotItem.amount > 1) {
-          slotItem.amount -= 1;
-          inv.setItem(i, slotItem);
-        } else {
-          inv.setItem(i, undefined);
-        }
-        return true;
-      }
+    const prop = itemStack.getDynamicProperty(NERF_AMMO_PROP);
+    if (typeof prop === "number" && Number.isFinite(prop)) {
+      return Math.max(0, Math.floor(prop));
     }
   } catch {}
-  return false;
+  const id = itemStack.typeId;
+  if (id === "weird_mod:nerf_gun") return 0;
+  if (id === "weird_mod:nerf_gun_plus") return 100;
+  const parsed = Number.parseInt(id.slice("weird_mod:nerf_gun_".length), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+function createNerfGunStack(ammo) {
+  const n = Math.max(0, Math.floor(ammo));
+  const stack = new ItemStack(getNerfGunTypeIdForAmmo(n), 1);
+  try {
+    stack.setDynamicProperty(NERF_AMMO_PROP, n);
+  } catch {}
+  stack.nameTag = n > 0 ? `§r§bNerf Gun §e[${n}]` : "§r§bNerf Gun §7[0]";
+  try {
+    stack.setLore(
+      n > 0
+        ? [`§7Loaded Foam Darts: §e${n}`, "§8Right-click a Foam Dart to load (+1, sneak +10)"]
+        : ["§7Loaded Foam Darts: §c0", "§8Right-click a Foam Dart to load (+1, sneak +10)"]
+    );
+  } catch {}
+  return stack;
+}
+
+function flushPendingGunAmmo(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return false;
+  const pending = pendingGunSync.get(player.id);
+  if (!pending) return false;
+  pendingGunSync.delete(player.id);
+  try {
+    const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
+    if (!inv) return false;
+    const slotItem = inv.getItem(pending.slotIndex);
+    if (!isNerfGunItem(slotItem)) return false;
+    inv.setItem(pending.slotIndex, createNerfGunStack(pending.ammo));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getEffectiveHeldGunAmmo(player) {
+  const pending = pendingGunSync.get(player.id);
+  if (pending) {
+    if (pending.slotIndex === player.selectedSlotIndex) {
+      return pending.ammo;
+    }
+    flushPendingGunAmmo(player);
+  }
+  return getNerfGunAmmo(getMainHandItem(player));
+}
+
+function tickPendingGunSync() {
+  if (pendingGunSync.size === 0) return;
+  for (const [playerId, pending] of pendingGunSync.entries()) {
+    const player = pending.player;
+    if (!isValidEntity(player) || !(player instanceof Player)) {
+      pendingGunSync.delete(playerId);
+      continue;
+    }
+    if (
+      player.selectedSlotIndex !== pending.slotIndex ||
+      (!activeRapidShooters.has(playerId) && system.currentTick - pending.lastShotTick >= 2)
+    ) {
+      flushPendingGunAmmo(player);
+    }
+  }
+}
+
+function consumeLoadedDart(player) {
+  const held = getMainHandItem(player);
+  if (!isNerfGunItem(held)) return { ok: false, ammo: 0 };
+  const cur = getEffectiveHeldGunAmmo(player);
+  if (cur <= 0) return { ok: false, ammo: 0 };
+  const next = cur - 1;
+  pendingGunSync.set(player.id, {
+    player,
+    slotIndex: player.selectedSlotIndex,
+    ammo: next,
+    lastShotTick: system.currentTick,
+  });
+  if (next === 0) {
+    flushPendingGunAmmo(player);
+  }
+  return { ok: true, ammo: next };
 }
 
 function notifyOutOfDarts(player) {
   safePlaySound(player.dimension, "random.click", player.location, { volume: 0.8, pitch: 1.35 });
-  player.onScreenDisplay.setActionBar("§6Out of Foam Darts! Craft more Foam Darts to reload!");
+  player.onScreenDisplay.setActionBar("§6Nerf Gun empty (0)! Right-click a Foam Dart to load!");
 }
 
 function fireSingleDart(player, rapidFire) {
   if (!isValidEntity(player)) return false;
-  if (!findAndConsumeFoamDart(player)) {
+  const shot = consumeLoadedDart(player);
+  if (!shot.ok) {
     notifyOutOfDarts(player);
     return false;
   }
@@ -1293,6 +1376,11 @@ function fireSingleDart(player, rapidFire) {
   if (!rapidFire || system.currentTick % 2 === 0) {
     spawnColorBurst(dim, spawnPos, 1.0, 0.42, 0.0, 0.05, 1, 0.06);
   }
+  player.onScreenDisplay.setActionBar(
+    shot.ammo > 0
+      ? `§bNerf Gun: §e${shot.ammo} §7dart${shot.ammo === 1 ? "" : "s"}`
+      : "§cNerf Gun: §40 §7(Empty! Right-click a Foam Dart!)"
+  );
   return true;
 }
 
@@ -1303,25 +1391,126 @@ function triggerNerfUse(player, startHold = false) {
     lastNerfShotTick.set(player.id, system.currentTick);
     shotOk = fireSingleDart(player, false);
   } else {
-    shotOk = activeRapidShooters.has(player.id) || findHasFoamDartHint(player);
+    shotOk = activeRapidShooters.has(player.id) || getEffectiveHeldGunAmmo(player) > 0;
   }
-  if (startHold && shotOk && !activeRapidShooters.has(player.id)) {
+  if (startHold && shotOk && getEffectiveHeldGunAmmo(player) > 0 && !activeRapidShooters.has(player.id)) {
     activeRapidShooters.set(player.id, { player, startTick: system.currentTick, lastFireTick: system.currentTick });
   }
 }
 
-function findHasFoamDartHint(player) {
-  if (player.getGameMode() === GameMode.Creative) return true;
+function handleNerfDartReload(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  if (lastDartReloadTick.get(player.id) === system.currentTick) return;
+  lastDartReloadTick.set(player.id, system.currentTick);
+
+  flushPendingGunAmmo(player);
+
+  const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
+  const eq = player.getComponent(EntityComponentTypes.Equippable);
+  const maxCap = getConfig("nerf_ammo_max");
+
+  let targetSlotKind = null;
+  let targetSlotIndex = -1;
+  let targetItem = null;
+  let fallbackKind = null;
+  let fallbackIndex = -1;
+  let fallbackItem = null;
+
+  const tryCandidate = (kind, idx, item) => {
+    if (!isNerfGunItem(item)) return false;
+    const cur = getNerfGunAmmo(item);
+    if (!fallbackItem) {
+      fallbackKind = kind;
+      fallbackIndex = idx;
+      fallbackItem = item;
+    }
+    if (maxCap <= 0 || cur < maxCap) {
+      targetSlotKind = kind;
+      targetSlotIndex = idx;
+      targetItem = item;
+      return true;
+    }
+    return false;
+  };
+
   try {
-    const eq = player.getComponent(EntityComponentTypes.Equippable);
-    if (eq?.getEquipment(EquipmentSlot.Offhand)?.typeId === "weird_mod:nerf_dart") return true;
-    const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
-    if (!inv) return false;
-    for (let i = 0; i < inv.size; i++) {
-      if (inv.getItem(i)?.typeId === "weird_mod:nerf_dart") return true;
+    const offItem = eq?.getEquipment(EquipmentSlot.Offhand);
+    if (!tryCandidate("offhand", -1, offItem) && inv) {
+      for (let i = 0; i < inv.size; i++) {
+        if (tryCandidate("inv", i, inv.getItem(i))) break;
+      }
     }
   } catch {}
-  return false;
+
+  if (!targetItem && fallbackItem) {
+    targetSlotKind = fallbackKind;
+    targetSlotIndex = fallbackIndex;
+    targetItem = fallbackItem;
+  }
+
+  if (!targetItem) {
+    safePlaySound(player.dimension, "random.click", player.location, { volume: 0.7, pitch: 1.1 });
+    player.onScreenDisplay.setActionBar("§6Carry a Nerf Gun to load Foam Darts into it!");
+    return;
+  }
+
+  const curAmmo = getNerfGunAmmo(targetItem);
+  if (maxCap > 0 && curAmmo >= maxCap) {
+    safePlaySound(player.dimension, "random.click", player.location, { volume: 0.7, pitch: 1.3 });
+    player.onScreenDisplay.setActionBar(`§eNerf Gun is full! (§6${curAmmo}/${maxCap}§e)`);
+    return;
+  }
+
+  const wantLoad = player.isSneaking ? 10 : 1;
+  let loadCount = maxCap > 0 ? Math.min(wantLoad, maxCap - curAmmo) : wantLoad;
+  if (player.getGameMode() !== GameMode.Creative) {
+    if (!inv) return;
+    const dartSlot = player.selectedSlotIndex;
+    const heldDart = inv.getItem(dartSlot);
+    if (heldDart && heldDart.typeId === "weird_mod:nerf_dart") {
+      loadCount = Math.min(loadCount, heldDart.amount);
+      if (loadCount <= 0) return;
+      if (heldDart.amount > loadCount) {
+        heldDart.amount -= loadCount;
+        inv.setItem(dartSlot, heldDart);
+      } else {
+        inv.setItem(dartSlot, undefined);
+      }
+    } else {
+      const offDartSlot = eq?.getEquipmentSlot(EquipmentSlot.Offhand);
+      const offDart = offDartSlot?.getItem();
+      if (!offDart || offDart.typeId !== "weird_mod:nerf_dart") return;
+      loadCount = Math.min(loadCount, offDart.amount);
+      if (loadCount <= 0) return;
+      if (offDart.amount > loadCount) {
+        offDart.amount -= loadCount;
+        offDartSlot.setItem(offDart);
+      } else {
+        offDartSlot.setItem(undefined);
+      }
+    }
+  }
+
+  const newAmmo = curAmmo + loadCount;
+  const updatedGun = createNerfGunStack(newAmmo);
+  try {
+    if (targetSlotKind === "offhand") {
+      eq?.getEquipmentSlot(EquipmentSlot.Offhand)?.setItem(updatedGun);
+    } else if (inv && targetSlotIndex >= 0) {
+      inv.setItem(targetSlotIndex, updatedGun);
+    }
+  } catch {}
+
+  const dim = player.dimension;
+  safePlaySound(dim, "random.click", player.location, { volume: 0.75, pitch: 1.55 });
+  safePlaySound(dim, "armor.equip_iron", player.location, { volume: 0.35, pitch: 1.85 });
+  const eye = player.getHeadLocation();
+  const look = normalizeVec(player.getViewDirection());
+  spawnColorBurst(dim, addVec(eye, scaleVec(look, 0.9)), 1.0, 0.55, 0.05, 0.05, 1, 0.06);
+  const capSuffix = maxCap > 0 ? ` §7/ §e${maxCap}` : "";
+  player.onScreenDisplay.setActionBar(
+    `§a+${loadCount} Dart${loadCount === 1 ? "" : "s"} loaded! §bNerf Gun: §e${newAmmo}${capSuffix}`
+  );
 }
 
 function tickRapidShooters() {
@@ -1329,11 +1518,13 @@ function tickRapidShooters() {
     const player = state.player;
     if (!isValidEntity(player) || !(player instanceof Player)) {
       activeRapidShooters.delete(playerId);
+      pendingGunSync.delete(playerId);
       continue;
     }
     const held = getMainHandItem(player);
-    if (!held || held.typeId !== "weird_mod:nerf_gun") {
+    if (!isNerfGunItem(held)) {
       activeRapidShooters.delete(playerId);
+      flushPendingGunAmmo(player);
       continue;
     }
     const interval = Math.max(1, getConfig("nerf_cooldown"));
@@ -1343,6 +1534,7 @@ function tickRapidShooters() {
       state.lastFireTick = system.currentTick;
       if (!fireSingleDart(player, true)) {
         activeRapidShooters.delete(playerId);
+        flushPendingGunAmmo(player);
       }
     }
   }
@@ -2058,6 +2250,14 @@ system.beforeEvents.startup.subscribe((init) => {
     },
   });
 
+  items.registerCustomComponent("weird_mod:nerf_dart_reload", {
+    onUse(event) {
+      if (event.source instanceof Player) {
+        handleNerfDartReload(event.source);
+      }
+    },
+  });
+
   items.registerCustomComponent("weird_mod:mech_laser_use", {
     onUse(event) {
       if (event.source instanceof Player) {
@@ -2155,7 +2355,7 @@ world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
 world.afterEvents.itemStartUse.subscribe((event) => {
   const { source, itemStack } = event;
   if (!(source instanceof Player) || !isValidEntity(source)) return;
-  if (itemStack.typeId === "weird_mod:nerf_gun") {
+  if (isNerfGunItem(itemStack)) {
     triggerNerfUse(source, true);
   } else if (itemStack.typeId === "weird_mod:mech_laser_remote") {
     triggerMechLaserUse(source, true);
@@ -2166,6 +2366,7 @@ function stopHeldItemLoops(player) {
   if (player instanceof Player) {
     activeRapidShooters.delete(player.id);
     activeLaserPilots.delete(player.id);
+    flushPendingGunAmmo(player);
   }
 }
 
@@ -2403,6 +2604,12 @@ system.runInterval(() => {
     for (const id of lastNerfShotTick.keys()) {
       if (!onlineIds.has(id)) lastNerfShotTick.delete(id);
     }
+    for (const id of lastDartReloadTick.keys()) {
+      if (!onlineIds.has(id)) lastDartReloadTick.delete(id);
+    }
+    for (const id of pendingGunSync.keys()) {
+      if (!onlineIds.has(id)) pendingGunSync.delete(id);
+    }
     for (const id of lastLaserShotTick.keys()) {
       if (!onlineIds.has(id)) lastLaserShotTick.delete(id);
     }
@@ -2412,6 +2619,7 @@ system.runInterval(() => {
   }
 
   tickRapidShooters();
+  tickPendingGunSync();
   tickMechLasers();
   tickActiveDarts(onlinePlayerInfos);
   tickWeirdGolems(onlinePlayerInfos, activeDimensions);

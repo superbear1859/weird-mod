@@ -116,7 +116,7 @@
           "variable.wg_normal = (!(variable.is_paperdoll ?? 0.0) && !query.is_swimming && !query.is_crawling && !query.is_gliding && !query.is_sleeping) ? 1.0 : 0.0;",
           "variable.wg_quake = (!(variable.is_paperdoll ?? 0.0) && query.is_item_name_any('slot.weapon.mainhand', 'weird_mod:infinity_quake_sword') && (variable.attack_time ?? 0.0) > 0.0) ? 1.0 : 0.0;",
           "v.wg_in_golem = (!(variable.is_paperdoll ?? 0.0) && query.is_riding_any_entity_of_type('weird_mod:weird_golem')) ? 1.0 : 0.0;",
-          "v.wg_nerf = (!(variable.is_paperdoll ?? 0.0) && !(v.wg_in_golem ?? 0.0) && !query.is_swimming && !query.is_crawling && !query.is_gliding && !query.is_sleeping && query.is_item_name_any('slot.weapon.mainhand', 'weird_mod:nerf_gun')) ? 1.0 : 0.0;"
+          "v.wg_nerf = (!(variable.is_paperdoll ?? 0.0) && !(v.wg_in_golem ?? 0.0) && !query.is_swimming && !query.is_crawling && !query.is_gliding && !query.is_sleeping && query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:nerf_gun')) ? 1.0 : 0.0;"
         ],
         "animate": [
           "root",

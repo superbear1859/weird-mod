@@ -19,6 +19,11 @@
       "minecraft:max_stack_size": 1,
       "minecraft:rarity": "rare",
       "minecraft:hand_equipped": true,
+      "minecraft:tags": {
+        "tags": [
+          "weird_mod:nerf_gun"
+        ]
+      },
       "minecraft:use_animation": "bow",
       "minecraft:use_modifiers": {
         "use_duration": 3600,
