@@ -84,6 +84,10 @@ public final class WandConfig {
 	public static final double MIN_NERF_KNOCKBACK = 0.0;
 	public static final double MAX_NERF_KNOCKBACK = 5.0;
 
+	public static final int DEFAULT_NERF_AMMO_MAX = 0;
+	public static final int MIN_NERF_AMMO_MAX = 0;
+	public static final int MAX_NERF_AMMO_MAX = 9999;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -109,6 +113,7 @@ public final class WandConfig {
 	private static volatile double nerfSpeed = DEFAULT_NERF_SPEED;
 	private static volatile double nerfDamage = DEFAULT_NERF_DAMAGE;
 	private static volatile double nerfKnockback = DEFAULT_NERF_KNOCKBACK;
+	private static volatile int nerfAmmoMax = DEFAULT_NERF_AMMO_MAX;
 
 	private WandConfig() {
 	}
@@ -293,6 +298,15 @@ public final class WandConfig {
 		return nerfKnockback;
 	}
 
+	public static int getNerfAmmoMax() {
+		return nerfAmmoMax;
+	}
+
+	public static int setNerfAmmoMax(int value) {
+		nerfAmmoMax = Math.clamp(value, MIN_NERF_AMMO_MAX, MAX_NERF_AMMO_MAX);
+		return nerfAmmoMax;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -314,5 +328,6 @@ public final class WandConfig {
 		nerfSpeed = DEFAULT_NERF_SPEED;
 		nerfDamage = DEFAULT_NERF_DAMAGE;
 		nerfKnockback = DEFAULT_NERF_KNOCKBACK;
+		nerfAmmoMax = DEFAULT_NERF_AMMO_MAX;
 	}
 }

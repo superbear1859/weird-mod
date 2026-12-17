@@ -6,17 +6,42 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
 import weird.modid.client.WeirdGuyRenderHelper;
+import weird.modid.item.ModItems;
 
 /**
- * Redirects held-item hand transforms to The Weird Guy's skinny stick arms.
+ * Redirects held-item hand transforms to The Weird Guy's skinny stick arms
+ * and aims normal player arms straight forward when holding the Nerf Gun.
  */
 @Mixin(PlayerModel.class)
 public abstract class PlayerModelMixin {
+	@Inject(
+			method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",
+			at = @At("TAIL")
+	)
+	private void weirdMod$aimNerfGunArm(AvatarRenderState state, CallbackInfo ci) {
+		if (state.isPassenger) {
+			return;
+		}
+		HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
+		if (state.rightHandItemStack.is(ModItems.NERF_GUN)) {
+			model.rightArm.xRot = -1.52F + model.head.xRot;
+			model.rightArm.yRot = Mth.clamp(model.head.yRot, -0.9F, 0.75F);
+			model.rightArm.zRot = 0.0F;
+		}
+		if (state.leftHandItemStack.is(ModItems.NERF_GUN)) {
+			model.leftArm.xRot = -1.52F + model.head.xRot;
+			model.leftArm.yRot = Mth.clamp(model.head.yRot, -0.75F, 0.9F);
+			model.leftArm.zRot = 0.0F;
+		}
+	}
+
 	@Inject(
 			method = "translateToHand(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
 			at = @At("HEAD"),

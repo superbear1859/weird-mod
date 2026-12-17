@@ -346,6 +346,25 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("nerf_ammo_max")
+												.then(Commands.argument(
+														"value",
+														IntegerArgumentType.integer(WandConfig.MIN_NERF_AMMO_MAX, WandConfig.MAX_NERF_AMMO_MAX)
+												).executes(ctx -> {
+													int max = WandConfig.setNerfAmmoMax(
+															IntegerArgumentType.getInteger(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal(
+																	max <= 0
+																			? "Nerf Gun max darts set to UNLIMITED!"
+																			: "Nerf Gun max darts set to " + max + "!"
+															).withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -474,7 +493,9 @@ public final class WeirdModCommands {
 																	+ WandConfig.getNerfDamage()
 																	+ ", nerf_knockback: "
 																	+ WandConfig.getNerfKnockback()
-																	+ "x, skin: "
+																	+ "x, nerf_ammo_max: "
+																	+ (WandConfig.getNerfAmmoMax() <= 0 ? "unlimited" : WandConfig.getNerfAmmoMax())
+																	+ ", skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()

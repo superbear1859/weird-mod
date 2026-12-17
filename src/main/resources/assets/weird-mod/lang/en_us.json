@@ -19,9 +19,9 @@
   "entity.weird-mod.weird_golem": "Weird Golem",
   "item.weird-mod.weird_golem_spawn_egg": "Weird Golem Spawn Egg",
   "item.weird-mod.nerf_gun": "Nerf Gun",
-  "item.weird-mod.nerf_gun.tooltip": "Right-click to shoot 1 Foam Dart, or HOLD right-click for Rapid-Fire Foam Storm!",
-  "item.weird-mod.nerf_gun.tooltip2": "Uses Foam Darts (unlimited in Creative)!",
+  "item.weird-mod.nerf_gun.tooltip": "Right-click to shoot 1 dart, or HOLD for Rapid-Fire Foam Storm!",
+  "item.weird-mod.nerf_gun.tooltip2": "Right-click a Foam Dart to load (+1, sneak +10)!",
   "item.weird-mod.nerf_dart": "Foam Dart",
-  "item.weird-mod.nerf_dart.tooltip": "Ammo for the Nerf Gun! Walk over stuck darts to pick them back up!",
+  "item.weird-mod.nerf_dart.tooltip": "Right-click to load +1 into your Nerf Gun (sneak +10)! Walk over stuck darts to pick them up!",
   "entity.weird-mod.nerf_dart": "Foam Dart"
 }
