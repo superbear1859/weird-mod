@@ -80,6 +80,7 @@ public class HyperCreeperEntity extends Monster {
 
 	private int spawnAgeTicks;
 	private boolean hasInitialTransformed;
+	private int stanceSwitchCooldown = 140;
 	private int swingCounter;
 	private int lastSeenSwingCounter;
 	private int prevClientSwingTicks;
@@ -339,9 +340,31 @@ public class HyperCreeperEntity extends Monster {
 			}
 			if (prevT > 0.65F && curT <= 0.65F) {
 				this.playSound(SoundEvents.PISTON_CONTRACT, 0.75F, 1.2F);
+				serverLevel.sendParticles(
+						ParticleTypes.SMALL_FLAME,
+						this.getX(),
+						this.getY() + 1.05,
+						this.getZ(),
+						6,
+						0.45,
+						0.12,
+						0.45,
+						0.03
+				);
 			}
 			if (prevT > 0.25F && curT <= 0.25F) {
 				this.playSound(SoundEvents.PISTON_EXTEND, 0.8F, 0.95F);
+				serverLevel.sendParticles(
+						ParticleTypes.SMALL_FLAME,
+						this.getX(),
+						this.getY() + 0.25,
+						this.getZ(),
+						6,
+						0.3,
+						0.12,
+						0.3,
+						0.03
+				);
 			}
 
 			if (curT > 0.01F && curT < 0.99F) {
@@ -353,13 +376,39 @@ public class HyperCreeperEntity extends Monster {
 			}
 
 			LivingEntity target = this.getTarget();
-			if (!this.isArmsOut()) {
-				this.spawnAgeTicks++;
-				boolean shouldAutoTransform = (target != null && target.isAlive())
-						|| (!this.hasInitialTransformed && this.spawnAgeTicks >= TRANSFORM_DELAY_TICKS);
-				if (shouldAutoTransform) {
-					this.setArmsOut(true);
-					this.hasInitialTransformed = true;
+			if (!this.hasInitialTransformed) {
+				if (!this.isArmsOut()) {
+					this.spawnAgeTicks++;
+					boolean shouldAutoTransform = (target != null && target.isAlive())
+							|| this.spawnAgeTicks >= TRANSFORM_DELAY_TICKS;
+					if (shouldAutoTransform) {
+						this.setArmsOut(true);
+						this.hasInitialTransformed = true;
+						this.stanceSwitchCooldown = 140 + this.random.nextInt(120);
+					}
+				}
+			} else if ((curT <= 0.01F || curT >= 0.99F) && !this.isIgnited()) {
+				if (this.stanceSwitchCooldown > 0) {
+					this.stanceSwitchCooldown--;
+				}
+				if (target != null && target.isAlive()) {
+					double distSqr = this.distanceToSqr(target);
+					if (!this.isArmsOut() && (this.isCharged() || distSqr <= 5.5 * 5.5)) {
+						this.setArmsOut(true);
+						this.stanceSwitchCooldown = 140 + this.random.nextInt(100);
+					} else if (this.isArmsOut()
+							&& !this.isCharged()
+							&& distSqr >= 8.5 * 8.5
+							&& this.stanceSwitchCooldown <= 0) {
+						this.setArmsOut(false);
+						this.stanceSwitchCooldown = 120 + this.random.nextInt(80);
+					}
+				} else if (!this.isCharged() && this.stanceSwitchCooldown <= 0) {
+					boolean nextArms = !this.isArmsOut();
+					this.setArmsOut(nextArms);
+					this.stanceSwitchCooldown = nextArms
+							? (140 + this.random.nextInt(140))
+							: (100 + this.random.nextInt(100));
 				}
 			}
 
@@ -710,6 +759,7 @@ public class HyperCreeperEntity extends Monster {
 			if (!this.level().isClientSide()) {
 				this.setArmsOut(!this.isArmsOut());
 				this.hasInitialTransformed = true;
+				this.stanceSwitchCooldown = 180 + this.random.nextInt(120);
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -744,7 +794,8 @@ public class HyperCreeperEntity extends Monster {
 	private void syncLiveAttributes() {
 		AttributeInstance speedAttr = this.getAttribute(Attributes.MOVEMENT_SPEED);
 		if (speedAttr != null) {
-			double targetSpeed = BASE_SPEED * WandConfig.getHyperSpeed() * (this.isCharged() ? 1.18 : 1.0);
+			double stanceMult = this.isCharged() ? 1.18 : (!this.isArmsOut() ? 1.16 : 1.0);
+			double targetSpeed = BASE_SPEED * WandConfig.getHyperSpeed() * stanceMult;
 			if (Math.abs(speedAttr.getBaseValue() - targetSpeed) > 1.0E-4) {
 				speedAttr.setBaseValue(targetSpeed);
 			}
