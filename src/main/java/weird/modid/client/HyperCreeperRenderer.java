@@ -1,0 +1,63 @@
+package weird.modid.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+
+import weird.modid.WeirdMod;
+import weird.modid.entity.HyperCreeperEntity;
+
+/**
+ * Renders the transforming orange-red Hyper Creeper with its fiery glow overlay and classic Creeper swell-flash.
+ */
+public class HyperCreeperRenderer
+		extends MobRenderer<HyperCreeperEntity, HyperCreeperRenderState, HyperCreeperModel> {
+	private static final Identifier TEXTURE =
+			WeirdMod.id("textures/entity/hyper_creeper/hyper_creeper.png");
+
+	public HyperCreeperRenderer(EntityRendererProvider.Context context) {
+		super(context, new HyperCreeperModel(HyperCreeperModel.createBodyLayer().bakeRoot()), 0.5F);
+		this.addLayer(new HyperCreeperGlowLayer(this));
+	}
+
+	@Override
+	public HyperCreeperRenderState createRenderState() {
+		return new HyperCreeperRenderState();
+	}
+
+	@Override
+	public void extractRenderState(HyperCreeperEntity entity, HyperCreeperRenderState state, float partialTick) {
+		super.extractRenderState(entity, state, partialTick);
+		state.transformProgress = entity.getTransformProgress(partialTick);
+		state.blockProgress = entity.getBlockProgress(partialTick);
+		state.swingProgress = entity.getSwingProgress(partialTick);
+		state.swelling = entity.getSwelling(partialTick);
+		state.readyToExplode = entity.isReadyToExplode();
+	}
+
+	@Override
+	protected void scale(HyperCreeperRenderState state, PoseStack poseStack) {
+		float g = state.swelling;
+		float h = 1.0F + Mth.sin(g * 100.0F) * g * 0.01F;
+		g = Mth.clamp(g, 0.0F, 1.0F);
+		g *= g;
+		g *= g;
+		float i = (1.0F + g * 0.4F) * h;
+		float j = (1.0F + g * 0.1F) / h;
+		poseStack.scale(i, j, i);
+	}
+
+	@Override
+	protected float getWhiteOverlayProgress(HyperCreeperRenderState state) {
+		float g = state.swelling;
+		return (int) (g * 10.0F) % 2 == 0 ? 0.0F : Mth.clamp(g, 0.5F, 1.0F);
+	}
+
+	@Override
+	public Identifier getTextureLocation(HyperCreeperRenderState state) {
+		return TEXTURE;
+	}
+}

@@ -88,6 +88,26 @@ public final class WandConfig {
 	public static final int MIN_NERF_AMMO_MAX = 0;
 	public static final int MAX_NERF_AMMO_MAX = 9999;
 
+	public static final int DEFAULT_HYPER_EXPLODE_DELAY = 20;
+	public static final int MIN_HYPER_EXPLODE_DELAY = 1;
+	public static final int MAX_HYPER_EXPLODE_DELAY = 120;
+
+	public static final double DEFAULT_HYPER_POWER = 4.0;
+	public static final double MIN_HYPER_POWER = 1.0;
+	public static final double MAX_HYPER_POWER = 12.0;
+
+	public static final double DEFAULT_HYPER_SPEED = 1.0;
+	public static final double MIN_HYPER_SPEED = 0.5;
+	public static final double MAX_HYPER_SPEED = 3.0;
+
+	public static final double DEFAULT_HYPER_DAMAGE = 7.0;
+	public static final double MIN_HYPER_DAMAGE = 1.0;
+	public static final double MAX_HYPER_DAMAGE = 50.0;
+
+	public static final double DEFAULT_HYPER_HEALTH = 40.0;
+	public static final double MIN_HYPER_HEALTH = 10.0;
+	public static final double MAX_HYPER_HEALTH = 500.0;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -114,6 +134,12 @@ public final class WandConfig {
 	private static volatile double nerfDamage = DEFAULT_NERF_DAMAGE;
 	private static volatile double nerfKnockback = DEFAULT_NERF_KNOCKBACK;
 	private static volatile int nerfAmmoMax = DEFAULT_NERF_AMMO_MAX;
+
+	private static volatile int hyperExplodeDelay = DEFAULT_HYPER_EXPLODE_DELAY;
+	private static volatile double hyperPower = DEFAULT_HYPER_POWER;
+	private static volatile double hyperSpeed = DEFAULT_HYPER_SPEED;
+	private static volatile double hyperDamage = DEFAULT_HYPER_DAMAGE;
+	private static volatile double hyperHealth = DEFAULT_HYPER_HEALTH;
 
 	private WandConfig() {
 	}
@@ -307,6 +333,51 @@ public final class WandConfig {
 		return nerfAmmoMax;
 	}
 
+	public static int getHyperExplodeDelay() {
+		return hyperExplodeDelay;
+	}
+
+	public static int setHyperExplodeDelay(int value) {
+		hyperExplodeDelay = Math.clamp(value, MIN_HYPER_EXPLODE_DELAY, MAX_HYPER_EXPLODE_DELAY);
+		return hyperExplodeDelay;
+	}
+
+	public static double getHyperPower() {
+		return hyperPower;
+	}
+
+	public static double setHyperPower(double value) {
+		hyperPower = Math.clamp(value, MIN_HYPER_POWER, MAX_HYPER_POWER);
+		return hyperPower;
+	}
+
+	public static double getHyperSpeed() {
+		return hyperSpeed;
+	}
+
+	public static double setHyperSpeed(double value) {
+		hyperSpeed = Math.clamp(value, MIN_HYPER_SPEED, MAX_HYPER_SPEED);
+		return hyperSpeed;
+	}
+
+	public static double getHyperDamage() {
+		return hyperDamage;
+	}
+
+	public static double setHyperDamage(double value) {
+		hyperDamage = Math.clamp(value, MIN_HYPER_DAMAGE, MAX_HYPER_DAMAGE);
+		return hyperDamage;
+	}
+
+	public static double getHyperHealth() {
+		return hyperHealth;
+	}
+
+	public static double setHyperHealth(double value) {
+		hyperHealth = Math.clamp(value, MIN_HYPER_HEALTH, MAX_HYPER_HEALTH);
+		return hyperHealth;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -329,5 +400,10 @@ public final class WandConfig {
 		nerfDamage = DEFAULT_NERF_DAMAGE;
 		nerfKnockback = DEFAULT_NERF_KNOCKBACK;
 		nerfAmmoMax = DEFAULT_NERF_AMMO_MAX;
+		hyperExplodeDelay = DEFAULT_HYPER_EXPLODE_DELAY;
+		hyperPower = DEFAULT_HYPER_POWER;
+		hyperSpeed = DEFAULT_HYPER_SPEED;
+		hyperDamage = DEFAULT_HYPER_DAMAGE;
+		hyperHealth = DEFAULT_HYPER_HEALTH;
 	}
 }

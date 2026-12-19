@@ -13,5 +13,6 @@ public class WeirdModClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		EntityRenderers.register(ModEntities.WEIRD_GOLEM, WeirdGolemRenderer::new);
 		EntityRenderers.register(ModEntities.NERF_DART, NerfDartRenderer::new);
+		EntityRenderers.register(ModEntities.HYPER_CREEPER, HyperCreeperRenderer::new);
 	}
 }

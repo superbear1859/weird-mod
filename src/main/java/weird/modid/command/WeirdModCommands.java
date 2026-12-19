@@ -365,6 +365,86 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("hyper_explode_delay")
+												.then(Commands.argument(
+														"seconds",
+														IntegerArgumentType.integer(WandConfig.MIN_HYPER_EXPLODE_DELAY, WandConfig.MAX_HYPER_EXPLODE_DELAY)
+												).executes(ctx -> {
+													int seconds = WandConfig.setHyperExplodeDelay(
+															IntegerArgumentType.getInteger(ctx, "seconds")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Hyper Creeper boom timer set to " + seconds + " seconds!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("hyper_power")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_HYPER_POWER, WandConfig.MAX_HYPER_POWER)
+												).executes(ctx -> {
+													double power = WandConfig.setHyperPower(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Hyper Creeper boom power set to " + power + "!")
+																	.withStyle(ChatFormatting.RED),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("hyper_speed")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_HYPER_SPEED, WandConfig.MAX_HYPER_SPEED)
+												).executes(ctx -> {
+													double speed = WandConfig.setHyperSpeed(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Hyper Creeper speed set to " + speed + "x!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("hyper_damage")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_HYPER_DAMAGE, WandConfig.MAX_HYPER_DAMAGE)
+												).executes(ctx -> {
+													double damage = WandConfig.setHyperDamage(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Hyper Creeper sword damage set to " + damage + "!")
+																	.withStyle(ChatFormatting.RED),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("hyper_health")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_HYPER_HEALTH, WandConfig.MAX_HYPER_HEALTH)
+												).executes(ctx -> {
+													double health = WandConfig.setHyperHealth(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Hyper Creeper max health set to " + health + "!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -495,6 +575,16 @@ public final class WeirdModCommands {
 																	+ WandConfig.getNerfKnockback()
 																	+ "x, nerf_ammo_max: "
 																	+ (WandConfig.getNerfAmmoMax() <= 0 ? "unlimited" : WandConfig.getNerfAmmoMax())
+																	+ ", hyper_explode_delay: "
+																	+ WandConfig.getHyperExplodeDelay()
+																	+ "s, hyper_power: "
+																	+ WandConfig.getHyperPower()
+																	+ ", hyper_speed: "
+																	+ WandConfig.getHyperSpeed()
+																	+ "x, hyper_damage: "
+																	+ WandConfig.getHyperDamage()
+																	+ ", hyper_health: "
+																	+ WandConfig.getHyperHealth()
 																	+ ", skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "

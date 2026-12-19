@@ -23,5 +23,7 @@
   "item.weird-mod.nerf_gun.tooltip2": "Right-click a Foam Dart to load (+1, sneak +10)!",
   "item.weird-mod.nerf_dart": "Foam Dart",
   "item.weird-mod.nerf_dart.tooltip": "Right-click to load +1 into your Nerf Gun (sneak +10)! Walk over stuck darts to pick them up!",
-  "entity.weird-mod.nerf_dart": "Foam Dart"
+  "entity.weird-mod.nerf_dart": "Foam Dart",
+  "entity.weird-mod.hyper_creeper": "Hyper Creeper",
+  "item.weird-mod.hyper_creeper_spawn_egg": "Hyper Creeper Spawn Egg"
 }

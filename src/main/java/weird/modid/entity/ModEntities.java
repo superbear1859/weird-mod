@@ -1,5 +1,7 @@
 package weird.modid.entity;
 
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -8,6 +10,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import weird.modid.WeirdMod;
 
@@ -17,6 +23,7 @@ import weird.modid.WeirdMod;
 public final class ModEntities {
 	private static final ResourceKey<EntityType<?>> WEIRD_GOLEM_KEY = createKey("weird_golem");
 	private static final ResourceKey<EntityType<?>> NERF_DART_KEY = createKey("nerf_dart");
+	private static final ResourceKey<EntityType<?>> HYPER_CREEPER_KEY = createKey("hyper_creeper");
 
 	public static final EntityType<WeirdGolemEntity> WEIRD_GOLEM = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE,
@@ -41,6 +48,16 @@ public final class ModEntities {
 					.build(NERF_DART_KEY)
 	);
 
+	public static final EntityType<HyperCreeperEntity> HYPER_CREEPER = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			HYPER_CREEPER_KEY,
+			EntityType.Builder.of(HyperCreeperEntity::new, MobCategory.MONSTER)
+					.sized(0.6F, 1.7F)
+					.fireImmune()
+					.clientTrackingRange(8)
+					.build(HYPER_CREEPER_KEY)
+	);
+
 	private ModEntities() {
 	}
 
@@ -51,5 +68,20 @@ public final class ModEntities {
 
 	public static void register() {
 		FabricDefaultAttributeRegistry.register(WEIRD_GOLEM, WeirdGolemEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(HYPER_CREEPER, HyperCreeperEntity.createAttributes());
+		SpawnPlacements.register(
+				HYPER_CREEPER,
+				SpawnPlacementTypes.ON_GROUND,
+				Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+				Monster::checkMonsterSpawnRules
+		);
+		BiomeModifications.addSpawn(
+				BiomeSelectors.foundInOverworld(),
+				MobCategory.MONSTER,
+				HYPER_CREEPER,
+				25,
+				1,
+				1
+		);
 	}
 }

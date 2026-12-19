@@ -78,6 +78,10 @@ public final class ModItems {
 			"weird_golem_spawn_egg",
 			properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.WEIRD_GOLEM).rarity(Rarity.EPIC))
 	);
+	public static final Item HYPER_CREEPER_SPAWN_EGG = registerItem(
+			"hyper_creeper_spawn_egg",
+			properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.HYPER_CREEPER).rarity(Rarity.EPIC))
+	);
 	public static final Item NERF_GUN = registerItem(
 			"nerf_gun",
 			properties -> new NerfGunItem(properties.stacksTo(1).rarity(Rarity.RARE))
@@ -114,6 +118,9 @@ public final class ModItems {
 					output.accept(WEIRD_BOOTS);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS)
-				.register(output -> output.accept(WEIRD_GOLEM_SPAWN_EGG));
+				.register(output -> {
+					output.accept(WEIRD_GOLEM_SPAWN_EGG);
+					output.accept(HYPER_CREEPER_SPAWN_EGG);
+				});
 	}
 }
