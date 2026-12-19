@@ -88,7 +88,7 @@ public final class WandConfig {
 	public static final int MIN_NERF_AMMO_MAX = 0;
 	public static final int MAX_NERF_AMMO_MAX = 9999;
 
-	public static final int DEFAULT_HYPER_CHARGE_HITS = 3;
+	public static final int DEFAULT_HYPER_CHARGE_HITS = 2;
 	public static final int MIN_HYPER_CHARGE_HITS = 1;
 	public static final int MAX_HYPER_CHARGE_HITS = 20;
 
@@ -104,7 +104,7 @@ public final class WandConfig {
 	public static final double MIN_HYPER_DAMAGE = 1.0;
 	public static final double MAX_HYPER_DAMAGE = 50.0;
 
-	public static final double DEFAULT_HYPER_HEALTH = 40.0;
+	public static final double DEFAULT_HYPER_HEALTH = 80.0;
 	public static final double MIN_HYPER_HEALTH = 10.0;
 	public static final double MAX_HYPER_HEALTH = 500.0;
 

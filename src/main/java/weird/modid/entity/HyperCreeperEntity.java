@@ -54,7 +54,7 @@ import weird.modid.WandConfig;
 
 /**
  * Orange-red Hyper Creeper whose front two legs retract into its body and pop out as arms
- * wielding a fiery sword and shield, charging up across 3 hits and exploding on the 4th hit!
+ * wielding a fiery sword and shield, charging up across 2 hits and exploding on the 3rd hit!
  */
 public class HyperCreeperEntity extends Monster {
 	private static final double BASE_SPEED = 0.34;
