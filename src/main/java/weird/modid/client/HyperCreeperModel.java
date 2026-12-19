@@ -181,10 +181,11 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 		float t = Mth.clamp(state.transformProgress, 0.0F, 1.0F);
 		float tSmooth = smoothstep(t);
 		float swim = smoothstep(state.swimProgress);
-		float kick = Mth.sin(age * 0.45F) * 0.65F;
+		float kick = Mth.sin(age * 0.65F) * 0.85F;
 
 		if (swim > 0.01F) {
-			this.body.xRot = Mth.lerp(swim, 0.0F, 0.30F);
+			this.head.xRot -= 1.15F * swim;
+			this.head.y += 0.3F * Mth.sin(age * 0.34F) * swim;
 		}
 
 		// Subtle torso squash during leg retraction and chest puff during arm emergence
@@ -205,8 +206,8 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 		this.rightHindLeg.xRot = Mth.cos(walkPos * 0.6662F) * 1.4F * walkSpeed;
 		this.leftHindLeg.xRot = Mth.cos(walkPos * 0.6662F + (float) Math.PI) * 1.4F * walkSpeed;
 		if (swim > 0.01F) {
-			this.rightHindLeg.xRot = Mth.lerp(swim, this.rightHindLeg.xRot, 0.55F + kick);
-			this.leftHindLeg.xRot = Mth.lerp(swim, this.leftHindLeg.xRot, 0.55F - kick);
+			this.rightHindLeg.xRot = Mth.lerp(swim, this.rightHindLeg.xRot, 0.15F + kick);
+			this.leftHindLeg.xRot = Mth.lerp(swim, this.leftHindLeg.xRot, 0.15F - kick);
 		}
 
 		// Stage A (t = 0.00 .. 0.38): Front 2 legs tuck & slide smoothly INTO the torso
@@ -221,8 +222,8 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 			float rightWalkRot = Mth.cos(walkPos * 0.6662F + (float) Math.PI) * 1.4F * walkSpeed;
 			float leftWalkRot = Mth.cos(walkPos * 0.6662F) * 1.4F * walkSpeed;
 			if (swim > 0.01F) {
-				rightWalkRot = Mth.lerp(swim, rightWalkRot, 0.55F - kick);
-				leftWalkRot = Mth.lerp(swim, leftWalkRot, 0.55F + kick);
+				rightWalkRot = Mth.lerp(swim, rightWalkRot, 0.15F - kick);
+				leftWalkRot = Mth.lerp(swim, leftWalkRot, 0.15F + kick);
 			}
 
 			this.rightFrontLeg.visible = true;
@@ -335,9 +336,20 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 			this.fieryShield.zRot = 0.0F;
 
 			if (swim > 0.01F && s <= 0.0F && b <= 0.01F) {
-				float paddle = 0.22F * Mth.cos(age * 0.45F) * swim;
-				this.rightArm.xRot += paddle;
-				this.leftArm.xRot -= paddle;
+				float strokePhase = age * 0.34F;
+				float rPull = Mth.sin(strokePhase);
+				float rLift = Mth.cos(strokePhase);
+				float swimRightX = -1.65F - 1.15F * rPull;
+				float swimRightZ = 0.45F + 0.55F * Math.max(0.0F, -rLift);
+				this.rightArm.xRot = Mth.lerp(swim, this.rightArm.xRot, swimRightX);
+				this.rightArm.zRot = Mth.lerp(swim, this.rightArm.zRot, swimRightZ);
+
+				float lPull = -rPull;
+				float lLift = -rLift;
+				float swimLeftX = -1.65F - 1.15F * lPull;
+				float swimLeftZ = -0.45F - 0.55F * Math.max(0.0F, -lLift);
+				this.leftArm.xRot = Mth.lerp(swim, this.leftArm.xRot, swimLeftX);
+				this.leftArm.zRot = Mth.lerp(swim, this.leftArm.zRot, swimLeftZ);
 			}
 		}
 	}

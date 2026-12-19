@@ -1,6 +1,7 @@
 package weird.modid.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
@@ -38,6 +39,23 @@ public class HyperCreeperRenderer
 		state.chargeHits = entity.getChargeHits();
 		state.charged = entity.isCharged();
 		state.swimProgress = entity.getSwimProgress(partialTick);
+	}
+
+	@Override
+	protected void setupRotations(
+			HyperCreeperRenderState state,
+			PoseStack poseStack,
+			float bodyRot,
+			float scale
+	) {
+		super.setupRotations(state, poseStack, bodyRot, scale);
+		float s = Mth.clamp(state.swimProgress, 0.0F, 1.0F);
+		float swim = s * s * (3.0F - 2.0F * s);
+		if (swim > 0.001F) {
+			poseStack.translate(0.0F, 0.52F * swim, 0.45F * swim);
+			poseStack.rotateDegrees(Axis.XP, -74.0F * swim);
+			poseStack.rotateDegrees(Axis.YP, Mth.sin(state.ageInTicks * 0.34F) * 14.0F * swim);
+		}
 	}
 
 	@Override

@@ -387,26 +387,33 @@ public class HyperCreeperEntity extends Monster {
 				);
 			}
 			if (this.isInLava()) {
-				if (this.tickCount % 3 == 0) {
+				Vec3 look = this.getLookAngle();
+				Vec3 horizLook = new Vec3(look.x, 0.0, look.z);
+				if (horizLook.lengthSqr() > 1.0E-4) {
+					horizLook = horizLook.normalize();
+				}
+				double wakeX = this.getX() - horizLook.x * 0.55;
+				double wakeZ = this.getZ() - horizLook.z * 0.55;
+				if (this.tickCount % 2 == 0) {
 					this.level().addParticle(
 							ParticleTypes.FLAME,
-							this.getX() + (this.random.nextDouble() - 0.5) * 0.9,
-							this.getY() + 0.8 + this.random.nextDouble() * 0.25,
-							this.getZ() + (this.random.nextDouble() - 0.5) * 0.9,
-							(this.random.nextDouble() - 0.5) * 0.04,
-							0.04,
-							(this.random.nextDouble() - 0.5) * 0.04
+							wakeX + (this.random.nextDouble() - 0.5) * 0.75,
+							this.getY() + 0.55 + this.random.nextDouble() * 0.25,
+							wakeZ + (this.random.nextDouble() - 0.5) * 0.75,
+							-horizLook.x * 0.05 + (this.random.nextDouble() - 0.5) * 0.04,
+							0.06,
+							-horizLook.z * 0.05 + (this.random.nextDouble() - 0.5) * 0.04
 					);
 				}
-				if (this.tickCount % 6 == 0) {
+				if (this.tickCount % 4 == 0) {
 					this.level().addParticle(
 							ParticleTypes.LAVA,
-							this.getX() + (this.random.nextDouble() - 0.5) * 0.85,
-							this.getY() + 0.85,
-							this.getZ() + (this.random.nextDouble() - 0.5) * 0.85,
-							0.0,
-							0.05,
-							0.0
+							wakeX + (this.random.nextDouble() - 0.5) * 0.7,
+							this.getY() + 0.55,
+							wakeZ + (this.random.nextDouble() - 0.5) * 0.7,
+							-horizLook.x * 0.04,
+							0.07,
+							-horizLook.z * 0.04
 					);
 				}
 			}
@@ -782,9 +789,9 @@ public class HyperCreeperEntity extends Monster {
 			Vec3 motion = this.getDeltaMovement().scale(0.82);
 			double vy = motion.y;
 			double lavaDepth = this.getFluidHeight(FluidTags.LAVA);
-			if (lavaDepth > 0.72) {
+			if (lavaDepth > 0.55) {
 				vy = Math.min(0.16, Math.max(vy + 0.06, 0.08));
-			} else if (lavaDepth > 0.40) {
+			} else if (lavaDepth > 0.28) {
 				vy = vy * 0.5 + 0.015 * Mth.sin(this.tickCount * 0.25F);
 			} else {
 				vy -= 0.02;
