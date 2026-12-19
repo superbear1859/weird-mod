@@ -44,15 +44,16 @@ import weird.modid.WandConfig;
  */
 public class HyperCreeperEntity extends Monster {
 	private static final double BASE_SPEED = 0.34;
-	private static final int TRANSFORM_DELAY_TICKS = 16;
-	private static final int MAX_SWING_TICKS = 10;
+	private static final int TRANSFORM_DELAY_TICKS = 24;
+	private static final int TRANSFORM_DURATION_TICKS = 36;
+	private static final int MAX_SWING_TICKS = 14;
 	private static final int MAX_SWELL = 30;
 
 	private static final EntityDataAccessor<Boolean> DATA_ARMS_OUT =
 			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> DATA_BLOCKING =
 			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.BOOLEAN);
-	private static final EntityDataAccessor<Integer> DATA_SWING_TICKS =
+	private static final EntityDataAccessor<Integer> DATA_SWING_COUNTER =
 			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_SWELL_DIR =
 			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.INT);
@@ -62,7 +63,11 @@ public class HyperCreeperEntity extends Monster {
 			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.BOOLEAN);
 
 	private int spawnAgeTicks;
-	private int swingTicks;
+	private boolean hasInitialTransformed;
+	private int swingCounter;
+	private int lastSeenSwingCounter;
+	private int prevClientSwingTicks;
+	private int clientSwingTicks;
 	private int blockDurationTicks;
 	private int blockCooldownTicks;
 	private int combatTimerTicks;
@@ -93,7 +98,7 @@ public class HyperCreeperEntity extends Monster {
 		super.defineSynchedData(builder);
 		builder.define(DATA_ARMS_OUT, false);
 		builder.define(DATA_BLOCKING, false);
-		builder.define(DATA_SWING_TICKS, 0);
+		builder.define(DATA_SWING_COUNTER, 0);
 		builder.define(DATA_SWELL_DIR, -1);
 		builder.define(DATA_IGNITED, false);
 		builder.define(DATA_READY_TO_EXPLODE, false);
@@ -127,8 +132,8 @@ public class HyperCreeperEntity extends Monster {
 		this.entityData.set(DATA_BLOCKING, blocking);
 	}
 
-	public int getSwingTicks() {
-		return this.entityData.get(DATA_SWING_TICKS);
+	public int getSwingCounter() {
+		return this.entityData.get(DATA_SWING_COUNTER);
 	}
 
 	public int getSwellDir() {
@@ -168,11 +173,10 @@ public class HyperCreeperEntity extends Monster {
 	}
 
 	public float getSwingProgress(float partialTick) {
-		int current = this.getSwingTicks();
-		if (current <= 0) {
+		if (this.prevClientSwingTicks <= 0 && this.clientSwingTicks <= 0) {
 			return 0.0F;
 		}
-		float remaining = Math.max(0.0F, current - partialTick);
+		float remaining = Mth.lerp(partialTick, (float) this.prevClientSwingTicks, (float) this.clientSwingTicks);
 		return Mth.clamp(1.0F - (remaining / (float) MAX_SWING_TICKS), 0.0F, 1.0F);
 	}
 
@@ -184,7 +188,7 @@ public class HyperCreeperEntity extends Monster {
 		} else {
 			this.prevTransformProgress = this.transformProgress;
 			float targetTransform = this.isArmsOut() ? 1.0F : 0.0F;
-			float step = 1.0F / 12.0F;
+			float step = 1.0F / (float) TRANSFORM_DURATION_TICKS;
 			if (this.transformProgress < targetTransform) {
 				this.transformProgress = Math.min(targetTransform, this.transformProgress + step);
 			} else if (this.transformProgress > targetTransform) {
@@ -195,51 +199,96 @@ public class HyperCreeperEntity extends Monster {
 		this.prevBlockProgress = this.blockProgress;
 		float targetBlock = this.isBlocking() ? 1.0F : 0.0F;
 		if (this.blockProgress < targetBlock) {
-			this.blockProgress = Math.min(targetBlock, this.blockProgress + 0.2F);
+			this.blockProgress = Math.min(targetBlock, this.blockProgress + 0.12F);
 		} else if (this.blockProgress > targetBlock) {
-			this.blockProgress = Math.max(targetBlock, this.blockProgress - 0.2F);
+			this.blockProgress = Math.max(targetBlock, this.blockProgress - 0.12F);
+		}
+
+		int seenCounter = this.entityData.get(DATA_SWING_COUNTER);
+		if (seenCounter != this.lastSeenSwingCounter) {
+			this.lastSeenSwingCounter = seenCounter;
+			this.prevClientSwingTicks = MAX_SWING_TICKS;
+			this.clientSwingTicks = MAX_SWING_TICKS;
+		} else {
+			this.prevClientSwingTicks = this.clientSwingTicks;
+			if (this.clientSwingTicks > 0) {
+				this.clientSwingTicks--;
+			}
 		}
 
 		if (this.level() instanceof ServerLevel serverLevel) {
 			syncLiveAttributes();
 
-			if (!this.isArmsOut()) {
-				this.spawnAgeTicks++;
-				if (this.spawnAgeTicks >= TRANSFORM_DELAY_TICKS) {
-					this.setArmsOut(true);
-					this.playSound(SoundEvents.PISTON_EXTEND, 1.0F, 1.25F);
-					this.playSound(SoundEvents.FIRECHARGE_USE, 0.8F, 1.35F);
-					serverLevel.sendParticles(
-							ParticleTypes.FLAME,
-							this.getX(),
-							this.getY() + 0.9,
-							this.getZ(),
-							16,
-							0.35,
-							0.35,
-							0.35,
-							0.08
-					);
-					serverLevel.sendParticles(
-							ParticleTypes.LAVA,
-							this.getX(),
-							this.getY() + 0.9,
-							this.getZ(),
-							6,
-							0.25,
-							0.25,
-							0.25,
-							0.05
-					);
+			float prevT = this.prevTransformProgress;
+			float curT = this.transformProgress;
+			if (prevT < 0.05F && curT >= 0.05F) {
+				this.playSound(SoundEvents.PISTON_CONTRACT, 0.9F, 1.15F);
+				serverLevel.sendParticles(
+						ParticleTypes.SMALL_FLAME,
+						this.getX(),
+						this.getY() + 0.25,
+						this.getZ(),
+						6,
+						0.3,
+						0.12,
+						0.3,
+						0.03
+				);
+			}
+			if (prevT < 0.36F && curT >= 0.36F) {
+				this.playSound(SoundEvents.PISTON_EXTEND, 1.0F, 1.2F);
+				serverLevel.sendParticles(
+						ParticleTypes.SMALL_FLAME,
+						this.getX(),
+						this.getY() + 1.05,
+						this.getZ(),
+						6,
+						0.45,
+						0.12,
+						0.45,
+						0.03
+				);
+			}
+			if (prevT < 0.68F && curT >= 0.68F) {
+				this.playSound(SoundEvents.FIRECHARGE_USE, 0.7F, 1.4F);
+				serverLevel.sendParticles(
+						ParticleTypes.FLAME,
+						this.getX(),
+						this.getY() + 0.95,
+						this.getZ(),
+						8,
+						0.55,
+						0.18,
+						0.55,
+						0.04
+				);
+			}
+			if (prevT > 0.65F && curT <= 0.65F) {
+				this.playSound(SoundEvents.PISTON_CONTRACT, 0.75F, 1.2F);
+			}
+			if (prevT > 0.25F && curT <= 0.25F) {
+				this.playSound(SoundEvents.PISTON_EXTEND, 0.8F, 0.95F);
+			}
+
+			if (curT > 0.01F && curT < 0.99F) {
+				this.getNavigation().stop();
+				Player nearest = this.level().getNearestPlayer(this, 12.0);
+				if (nearest != null) {
+					this.getLookControl().setLookAt(nearest, 30.0F, 30.0F);
 				}
 			}
 
-			if (this.swingTicks > 0) {
-				this.swingTicks--;
-				this.entityData.set(DATA_SWING_TICKS, this.swingTicks);
+			LivingEntity target = this.getTarget();
+			if (!this.isArmsOut()) {
+				this.spawnAgeTicks++;
+				boolean shouldAutoTransform = (target != null && target.isAlive())
+						|| (!this.hasInitialTransformed && this.spawnAgeTicks >= TRANSFORM_DELAY_TICKS);
+				if (shouldAutoTransform) {
+					this.setArmsOut(true);
+					this.hasInitialTransformed = true;
+				}
 			}
 
-			LivingEntity target = this.getTarget();
 			boolean shouldSwell = this.isIgnited()
 					|| (this.isReadyToExplode()
 					&& target != null
@@ -368,8 +417,8 @@ public class HyperCreeperEntity extends Monster {
 	@Override
 	public boolean doHurtTarget(ServerLevel level, Entity target) {
 		boolean hit = super.doHurtTarget(level, target);
-		this.swingTicks = MAX_SWING_TICKS;
-		this.entityData.set(DATA_SWING_TICKS, this.swingTicks);
+		this.swingCounter++;
+		this.entityData.set(DATA_SWING_COUNTER, this.swingCounter);
 		this.setBlocking(false);
 		if (hit) {
 			target.igniteForSeconds(3.0F);
@@ -480,6 +529,16 @@ public class HyperCreeperEntity extends Monster {
 			}
 			return InteractionResult.SUCCESS;
 		}
+		if (itemStack.isEmpty()
+				&& !this.isReadyToExplode()
+				&& !this.isIgnited()
+				&& (this.transformProgress <= 0.01F || this.transformProgress >= 0.99F)) {
+			if (!this.level().isClientSide()) {
+				this.setArmsOut(!this.isArmsOut());
+				this.hasInitialTransformed = true;
+			}
+			return InteractionResult.SUCCESS;
+		}
 		return super.mobInteract(player, hand);
 	}
 
@@ -551,6 +610,7 @@ public class HyperCreeperEntity extends Monster {
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.putBoolean("ArmsOut", this.isArmsOut());
+		output.putBoolean("HasInitialTransformed", this.hasInitialTransformed);
 		output.putInt("CombatTimer", this.combatTimerTicks);
 		output.putBoolean("Ignited", this.isIgnited());
 		output.putBoolean("ReadyToExplode", this.isReadyToExplode());
@@ -561,6 +621,7 @@ public class HyperCreeperEntity extends Monster {
 		super.readAdditionalSaveData(input);
 		boolean armsOut = input.getBooleanOr("ArmsOut", false);
 		this.setArmsOut(armsOut);
+		this.hasInitialTransformed = input.getBooleanOr("HasInitialTransformed", armsOut);
 		if (armsOut) {
 			this.prevTransformProgress = 1.0F;
 			this.transformProgress = 1.0F;
