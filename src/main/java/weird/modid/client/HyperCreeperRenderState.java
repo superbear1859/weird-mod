@@ -12,4 +12,5 @@ public class HyperCreeperRenderState extends LivingEntityRenderState {
 	public float swelling;
 	public int chargeHits;
 	public boolean charged;
+	public float swimProgress;
 }

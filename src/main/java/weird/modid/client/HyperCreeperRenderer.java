@@ -37,6 +37,7 @@ public class HyperCreeperRenderer
 		state.swelling = entity.getSwelling(partialTick);
 		state.chargeHits = entity.getChargeHits();
 		state.charged = entity.isCharged();
+		state.swimProgress = entity.getSwimProgress(partialTick);
 	}
 
 	@Override

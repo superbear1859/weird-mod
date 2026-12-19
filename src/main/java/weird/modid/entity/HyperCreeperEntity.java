@@ -1,5 +1,9 @@
 package weird.modid.entity;
 
+import java.util.EnumSet;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -8,18 +12,25 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -31,6 +42,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -80,9 +94,39 @@ public class HyperCreeperEntity extends Monster {
 	private float transformProgress;
 	private float prevBlockProgress;
 	private float blockProgress;
+	private float prevSwimProgress;
+	private float swimProgress;
 
 	public HyperCreeperEntity(EntityType<? extends HyperCreeperEntity> entityType, Level level) {
 		super(entityType, level);
+		this.setPathfindingMalus(PathType.LAVA, 0.0F);
+		this.setPathfindingMalus(PathType.FIRE, 0.0F);
+		this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0F);
+	}
+
+	public static boolean checkHyperCreeperSpawnRules(
+			EntityType<HyperCreeperEntity> entityType,
+			ServerLevelAccessor level,
+			EntitySpawnReason spawnReason,
+			BlockPos pos,
+			RandomSource random
+	) {
+		if (level.getDifficulty() == Difficulty.PEACEFUL) {
+			return false;
+		}
+		if (level.getFluidState(pos).is(FluidTags.LAVA)) {
+			BlockPos.MutableBlockPos cursor = pos.mutable();
+			do {
+				cursor.move(Direction.UP);
+			} while (level.getFluidState(cursor).is(FluidTags.LAVA));
+			return level.getBlockState(cursor).isAir() && level.getBlockState(cursor.above()).isAir();
+		}
+		return Mob.checkMobSpawnRules(entityType, level, spawnReason, pos, random);
+	}
+
+	@Override
+	public boolean checkSpawnObstruction(LevelReader level) {
+		return level.isUnobstructed(this);
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
@@ -108,11 +152,19 @@ public class HyperCreeperEntity extends Monster {
 
 	@Override
 	protected void registerGoals() {
-		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(0, new FloatGoal(this) {
+			@Override
+			public boolean canUse() {
+				return HyperCreeperEntity.this.isInWater()
+						&& HyperCreeperEntity.this.getFluidHeight(FluidTags.WATER)
+						> HyperCreeperEntity.this.getFluidJumpThreshold();
+			}
+		});
 		this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, true));
-		this.goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.8));
-		this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 10.0F));
-		this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+		this.goalSelector.addGoal(2, new SwimInLavaGoal(this));
+		this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.8));
+		this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 10.0F));
+		this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
 
 		this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
 		this.targetSelector.addGoal(2, new HurtByTargetGoal(this));
@@ -178,6 +230,10 @@ public class HyperCreeperEntity extends Monster {
 		return Mth.lerp(partialTick, this.prevBlockProgress, this.blockProgress);
 	}
 
+	public float getSwimProgress(float partialTick) {
+		return Mth.lerp(partialTick, this.prevSwimProgress, this.swimProgress);
+	}
+
 	public float getSwelling(float partialTick) {
 		return Mth.lerp(partialTick, (float) this.oldSwell, (float) this.swell) / (MAX_SWELL - 2.0F);
 	}
@@ -212,6 +268,14 @@ public class HyperCreeperEntity extends Monster {
 			this.blockProgress = Math.min(targetBlock, this.blockProgress + 0.12F);
 		} else if (this.blockProgress > targetBlock) {
 			this.blockProgress = Math.max(targetBlock, this.blockProgress - 0.12F);
+		}
+
+		this.prevSwimProgress = this.swimProgress;
+		float targetSwim = this.isInLava() ? 1.0F : 0.0F;
+		if (this.swimProgress < targetSwim) {
+			this.swimProgress = Math.min(targetSwim, this.swimProgress + 0.14F);
+		} else if (this.swimProgress > targetSwim) {
+			this.swimProgress = Math.max(targetSwim, this.swimProgress - 0.14F);
 		}
 
 		int seenCounter = this.entityData.get(DATA_SWING_COUNTER);
@@ -322,6 +386,30 @@ public class HyperCreeperEntity extends Monster {
 						0.0
 				);
 			}
+			if (this.isInLava()) {
+				if (this.tickCount % 3 == 0) {
+					this.level().addParticle(
+							ParticleTypes.FLAME,
+							this.getX() + (this.random.nextDouble() - 0.5) * 0.9,
+							this.getY() + 0.8 + this.random.nextDouble() * 0.25,
+							this.getZ() + (this.random.nextDouble() - 0.5) * 0.9,
+							(this.random.nextDouble() - 0.5) * 0.04,
+							0.04,
+							(this.random.nextDouble() - 0.5) * 0.04
+					);
+				}
+				if (this.tickCount % 6 == 0) {
+					this.level().addParticle(
+							ParticleTypes.LAVA,
+							this.getX() + (this.random.nextDouble() - 0.5) * 0.85,
+							this.getY() + 0.85,
+							this.getZ() + (this.random.nextDouble() - 0.5) * 0.85,
+							0.0,
+							0.05,
+							0.0
+					);
+				}
+			}
 			int charges = this.getChargeHits();
 			if (!this.isCharged() && charges == 1 && this.tickCount % 5 == 0) {
 				this.level().addParticle(
@@ -410,6 +498,9 @@ public class HyperCreeperEntity extends Monster {
 		}
 
 		LivingEntity target = this.getTarget();
+		if (this.isInLava() && target != null && target.isAlive() && this.getNavigation().isDone()) {
+			this.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.15);
+		}
 		if (this.isArmsOut() && !this.isCharged() && !this.isIgnited() && target != null && target.isAlive()) {
 			double distSqr = this.distanceToSqr(target);
 			if (this.isBlocking()) {
@@ -680,6 +771,106 @@ public class HyperCreeperEntity extends Monster {
 	@Override
 	protected SoundEvent getDeathSound() {
 		return SoundEvents.CREEPER_DEATH;
+	}
+
+	@Override
+	public void travel(Vec3 travelVector) {
+		if (this.isInLava()) {
+			float swimSpeed = (float) (this.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.42);
+			this.moveRelative(swimSpeed, travelVector);
+			this.move(MoverType.SELF, this.getDeltaMovement());
+			Vec3 motion = this.getDeltaMovement().scale(0.82);
+			double vy = motion.y;
+			double lavaDepth = this.getFluidHeight(FluidTags.LAVA);
+			if (lavaDepth > 0.72) {
+				vy = Math.min(0.16, Math.max(vy + 0.06, 0.08));
+			} else if (lavaDepth > 0.40) {
+				vy = vy * 0.5 + 0.015 * Mth.sin(this.tickCount * 0.25F);
+			} else {
+				vy -= 0.02;
+			}
+			if (this.horizontalCollision && this.isFree(motion.x, vy + 0.6, motion.z)) {
+				vy = 0.34;
+			}
+			this.setDeltaMovement(motion.x, vy, motion.z);
+			this.calculateEntityAnimation(false);
+			return;
+		}
+		super.travel(travelVector);
+	}
+
+	private static final class SwimInLavaGoal extends Goal {
+		private final HyperCreeperEntity creeper;
+		private double targetX;
+		private double targetZ;
+		private int swimTicks;
+
+		private SwimInLavaGoal(HyperCreeperEntity creeper) {
+			this.creeper = creeper;
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+		}
+
+		@Override
+		public boolean canUse() {
+			return this.creeper.isInLava()
+					&& this.creeper.getTarget() == null
+					&& (this.creeper.transformProgress <= 0.01F || this.creeper.transformProgress >= 0.99F);
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return this.swimTicks > 0 && this.canUse();
+		}
+
+		@Override
+		public void start() {
+			pickSwimTarget();
+			this.swimTicks = 35 + this.creeper.random.nextInt(41);
+		}
+
+		@Override
+		public void tick() {
+			this.swimTicks--;
+			double dx = this.targetX - this.creeper.getX();
+			double dz = this.targetZ - this.creeper.getZ();
+			if (dx * dx + dz * dz < 2.25) {
+				pickSwimTarget();
+				this.swimTicks = 35 + this.creeper.random.nextInt(41);
+			}
+			this.creeper.getMoveControl().setWantedPosition(
+					this.targetX,
+					this.creeper.getY(),
+					this.targetZ,
+					1.0
+			);
+		}
+
+		private void pickSwimTarget() {
+			RandomSource random = this.creeper.random;
+			Level level = this.creeper.level();
+			double fallbackX = this.creeper.getX();
+			double fallbackZ = this.creeper.getZ();
+			int baseY = Mth.floor(this.creeper.getY());
+			for (int i = 0; i < 8; i++) {
+				double angle = random.nextDouble() * Math.PI * 2.0;
+				double dist = 5.0 + random.nextDouble() * 7.0;
+				double cx = this.creeper.getX() + Math.cos(angle) * dist;
+				double cz = this.creeper.getZ() + Math.sin(angle) * dist;
+				if (i == 0) {
+					fallbackX = cx;
+					fallbackZ = cz;
+				}
+				BlockPos probe = BlockPos.containing(cx, baseY, cz);
+				if (level.getFluidState(probe).is(FluidTags.LAVA)
+						|| level.getFluidState(probe.below()).is(FluidTags.LAVA)) {
+					this.targetX = cx;
+					this.targetZ = cz;
+					return;
+				}
+			}
+			this.targetX = fallbackX;
+			this.targetZ = fallbackZ;
+		}
 	}
 
 	@Override

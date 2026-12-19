@@ -3,16 +3,19 @@ package weird.modid.entity;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import weird.modid.WeirdMod;
@@ -66,22 +69,42 @@ public final class ModEntities {
 		return ResourceKey.create(Registries.ENTITY_TYPE, id);
 	}
 
+	private static final SpawnPlacementType NETHER_LAND_OR_LAVA = new SpawnPlacementType() {
+		@Override
+		public boolean isSpawnPositionOk(LevelReader level, BlockPos pos, EntityType<?> entityType) {
+			return SpawnPlacementTypes.IN_LAVA.isSpawnPositionOk(level, pos, entityType)
+					|| SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, pos, entityType);
+		}
+
+		@Override
+		public BlockPos adjustSpawnPosition(LevelReader level, BlockPos pos) {
+			if (level.getFluidState(pos).is(FluidTags.LAVA)) {
+				BlockPos.MutableBlockPos cursor = pos.mutable();
+				while (level.getFluidState(cursor.above()).is(FluidTags.LAVA)) {
+					cursor.move(0, 1, 0);
+				}
+				return cursor.immutable();
+			}
+			return SpawnPlacementTypes.ON_GROUND.adjustSpawnPosition(level, pos);
+		}
+	};
+
 	public static void register() {
 		FabricDefaultAttributeRegistry.register(WEIRD_GOLEM, WeirdGolemEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(HYPER_CREEPER, HyperCreeperEntity.createAttributes());
 		SpawnPlacements.register(
 				HYPER_CREEPER,
-				SpawnPlacementTypes.ON_GROUND,
+				NETHER_LAND_OR_LAVA,
 				Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-				Monster::checkMonsterSpawnRules
+				HyperCreeperEntity::checkHyperCreeperSpawnRules
 		);
 		BiomeModifications.addSpawn(
-				BiomeSelectors.foundInOverworld(),
+				BiomeSelectors.foundInTheNether(),
 				MobCategory.MONSTER,
 				HYPER_CREEPER,
-				25,
+				45,
 				1,
-				1
+				2
 		);
 	}
 }

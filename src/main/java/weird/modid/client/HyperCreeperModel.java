@@ -180,6 +180,12 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 
 		float t = Mth.clamp(state.transformProgress, 0.0F, 1.0F);
 		float tSmooth = smoothstep(t);
+		float swim = smoothstep(state.swimProgress);
+		float kick = Mth.sin(age * 0.45F) * 0.65F;
+
+		if (swim > 0.01F) {
+			this.body.xRot = Mth.lerp(swim, 0.0F, 0.30F);
+		}
 
 		// Subtle torso squash during leg retraction and chest puff during arm emergence
 		if (t > 0.0F && t < 0.38F) {
@@ -198,6 +204,10 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 		this.leftHindLeg.z = hindZ;
 		this.rightHindLeg.xRot = Mth.cos(walkPos * 0.6662F) * 1.4F * walkSpeed;
 		this.leftHindLeg.xRot = Mth.cos(walkPos * 0.6662F + (float) Math.PI) * 1.4F * walkSpeed;
+		if (swim > 0.01F) {
+			this.rightHindLeg.xRot = Mth.lerp(swim, this.rightHindLeg.xRot, 0.55F + kick);
+			this.leftHindLeg.xRot = Mth.lerp(swim, this.leftHindLeg.xRot, 0.55F - kick);
+		}
 
 		// Stage A (t = 0.00 .. 0.38): Front 2 legs tuck & slide smoothly INTO the torso
 		float legU = Mth.clamp(t / 0.38F, 0.0F, 1.0F);
@@ -210,6 +220,10 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 			float legY = Mth.lerp(legS, 1.0F, 0.15F);
 			float rightWalkRot = Mth.cos(walkPos * 0.6662F + (float) Math.PI) * 1.4F * walkSpeed;
 			float leftWalkRot = Mth.cos(walkPos * 0.6662F) * 1.4F * walkSpeed;
+			if (swim > 0.01F) {
+				rightWalkRot = Mth.lerp(swim, rightWalkRot, 0.55F - kick);
+				leftWalkRot = Mth.lerp(swim, leftWalkRot, 0.55F + kick);
+			}
 
 			this.rightFrontLeg.visible = true;
 			this.leftFrontLeg.visible = true;
@@ -319,6 +333,12 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 			this.fieryShield.xRot = Mth.lerp(b, 0.32F, 0.72F);
 			this.fieryShield.yRot = Mth.lerp(b, -0.42F, 0.0F);
 			this.fieryShield.zRot = 0.0F;
+
+			if (swim > 0.01F && s <= 0.0F && b <= 0.01F) {
+				float paddle = 0.22F * Mth.cos(age * 0.45F) * swim;
+				this.rightArm.xRot += paddle;
+				this.leftArm.xRot -= paddle;
+			}
 		}
 	}
 }
