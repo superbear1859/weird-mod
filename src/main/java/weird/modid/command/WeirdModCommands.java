@@ -365,16 +365,16 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
-										.then(Commands.literal("hyper_explode_delay")
+										.then(Commands.literal("hyper_charge_hits")
 												.then(Commands.argument(
-														"seconds",
-														IntegerArgumentType.integer(WandConfig.MIN_HYPER_EXPLODE_DELAY, WandConfig.MAX_HYPER_EXPLODE_DELAY)
+														"hits",
+														IntegerArgumentType.integer(WandConfig.MIN_HYPER_CHARGE_HITS, WandConfig.MAX_HYPER_CHARGE_HITS)
 												).executes(ctx -> {
-													int seconds = WandConfig.setHyperExplodeDelay(
-															IntegerArgumentType.getInteger(ctx, "seconds")
+													int hits = WandConfig.setHyperChargeHits(
+															IntegerArgumentType.getInteger(ctx, "hits")
 													);
 													ctx.getSource().sendSuccess(
-															() -> Component.literal("Hyper Creeper boom timer set to " + seconds + " seconds!")
+															() -> Component.literal("Hyper Creeper charge hits set to " + hits + " (explodes on hit #" + (hits + 1) + ")!")
 																	.withStyle(ChatFormatting.GOLD),
 															true
 													);
@@ -575,9 +575,11 @@ public final class WeirdModCommands {
 																	+ WandConfig.getNerfKnockback()
 																	+ "x, nerf_ammo_max: "
 																	+ (WandConfig.getNerfAmmoMax() <= 0 ? "unlimited" : WandConfig.getNerfAmmoMax())
-																	+ ", hyper_explode_delay: "
-																	+ WandConfig.getHyperExplodeDelay()
-																	+ "s, hyper_power: "
+																	+ ", hyper_charge_hits: "
+																	+ WandConfig.getHyperChargeHits()
+																	+ " (boom on #"
+																	+ (WandConfig.getHyperChargeHits() + 1)
+																	+ "), hyper_power: "
 																	+ WandConfig.getHyperPower()
 																	+ ", hyper_speed: "
 																	+ WandConfig.getHyperSpeed()

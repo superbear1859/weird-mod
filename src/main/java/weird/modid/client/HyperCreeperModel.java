@@ -165,9 +165,8 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 		this.head.y = 6.0F;
 		this.head.yRot = state.yRot * ((float) Math.PI / 180.0F);
 		this.head.xRot = state.xRot * ((float) Math.PI / 180.0F);
-		if (state.readyToExplode || state.swelling > 0.0F) {
-			float jitter = state.swelling > 0.0F ? 0.09F : 0.04F;
-			this.head.zRot = Mth.sin(age * 1.4F) * jitter;
+		if (state.charged || state.swelling > 0.0F) {
+			this.head.zRot = Mth.sin(age * 1.4F) * 0.07F;
 		} else {
 			this.head.zRot = 0.0F;
 		}
@@ -287,6 +286,9 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 			this.fierySword.zRot = 0.0F;
 
 			float s = state.swingProgress;
+			if (state.charged && s <= 0.0F) {
+				this.rightArm.xRot -= 0.25F;
+			}
 			if (s > 0.0F) {
 				if (s < 0.32F) {
 					float p = smoothstep(s / 0.32F);

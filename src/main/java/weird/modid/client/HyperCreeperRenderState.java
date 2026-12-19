@@ -10,5 +10,6 @@ public class HyperCreeperRenderState extends LivingEntityRenderState {
 	public float blockProgress;
 	public float swingProgress;
 	public float swelling;
-	public boolean readyToExplode;
+	public int chargeHits;
+	public boolean charged;
 }

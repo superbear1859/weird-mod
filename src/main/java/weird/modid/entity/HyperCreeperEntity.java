@@ -40,7 +40,7 @@ import weird.modid.WandConfig;
 
 /**
  * Orange-red Hyper Creeper whose front two legs retract into its body and pop out as arms
- * wielding a fiery sword and shield, fighting for 6 seconds before deciding to explode!
+ * wielding a fiery sword and shield, charging up across 3 hits and exploding on the 4th hit!
  */
 public class HyperCreeperEntity extends Monster {
 	private static final double BASE_SPEED = 0.34;
@@ -59,7 +59,9 @@ public class HyperCreeperEntity extends Monster {
 			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_IGNITED =
 			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.BOOLEAN);
-	private static final EntityDataAccessor<Boolean> DATA_READY_TO_EXPLODE =
+	private static final EntityDataAccessor<Integer> DATA_CHARGE_HITS =
+			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Boolean> DATA_CHARGED =
 			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.BOOLEAN);
 
 	private int spawnAgeTicks;
@@ -70,7 +72,6 @@ public class HyperCreeperEntity extends Monster {
 	private int clientSwingTicks;
 	private int blockDurationTicks;
 	private int blockCooldownTicks;
-	private int combatTimerTicks;
 	private int oldSwell;
 	private int swell;
 	private boolean exploded;
@@ -101,7 +102,8 @@ public class HyperCreeperEntity extends Monster {
 		builder.define(DATA_SWING_COUNTER, 0);
 		builder.define(DATA_SWELL_DIR, -1);
 		builder.define(DATA_IGNITED, false);
-		builder.define(DATA_READY_TO_EXPLODE, false);
+		builder.define(DATA_CHARGE_HITS, 0);
+		builder.define(DATA_CHARGED, false);
 	}
 
 	@Override
@@ -152,12 +154,20 @@ public class HyperCreeperEntity extends Monster {
 		this.entityData.set(DATA_IGNITED, ignited);
 	}
 
-	public boolean isReadyToExplode() {
-		return this.entityData.get(DATA_READY_TO_EXPLODE);
+	public int getChargeHits() {
+		return this.entityData.get(DATA_CHARGE_HITS);
 	}
 
-	private void setReadyToExplode(boolean ready) {
-		this.entityData.set(DATA_READY_TO_EXPLODE, ready);
+	private void setChargeHits(int hits) {
+		this.entityData.set(DATA_CHARGE_HITS, hits);
+	}
+
+	public boolean isCharged() {
+		return this.entityData.get(DATA_CHARGED);
+	}
+
+	private void setCharged(boolean charged) {
+		this.entityData.set(DATA_CHARGED, charged);
 	}
 
 	public float getTransformProgress(float partialTick) {
@@ -289,12 +299,11 @@ public class HyperCreeperEntity extends Monster {
 				}
 			}
 
-			boolean shouldSwell = this.isIgnited()
-					|| (this.isReadyToExplode()
-					&& target != null
-					&& target.isAlive()
-					&& (this.distanceToSqr(target) <= 4.0 * 4.0
-					|| (this.swell > 0 && this.distanceToSqr(target) <= 7.5 * 7.5)));
+			if (!this.isCharged() && this.getChargeHits() >= WandConfig.getHyperChargeHits()) {
+				this.setCharged(true);
+			}
+
+			boolean shouldSwell = this.isIgnited();
 			int desiredSwellDir = shouldSwell ? 1 : -1;
 			if (this.getSwellDir() <= 0 && desiredSwellDir == 1) {
 				this.setBlocking(false);
@@ -313,14 +322,25 @@ public class HyperCreeperEntity extends Monster {
 						0.0
 				);
 			}
-			if ((this.isReadyToExplode() || this.swell > 0) && this.tickCount % 2 == 0) {
+			int charges = this.getChargeHits();
+			if (!this.isCharged() && charges == 1 && this.tickCount % 5 == 0) {
+				this.level().addParticle(
+						ParticleTypes.FLAME,
+						this.getX() + (this.random.nextDouble() - 0.5) * 0.65,
+						this.getY() + 1.0 + this.random.nextDouble() * 0.6,
+						this.getZ() + (this.random.nextDouble() - 0.5) * 0.65,
+						0.0,
+						0.04,
+						0.0
+				);
+			} else if (!this.isCharged() && charges >= 2 && this.tickCount % 3 == 0) {
 				this.level().addParticle(
 						ParticleTypes.FLAME,
 						this.getX() + (this.random.nextDouble() - 0.5) * 0.7,
 						this.getY() + 1.0 + this.random.nextDouble() * 0.7,
 						this.getZ() + (this.random.nextDouble() - 0.5) * 0.7,
 						0.0,
-						0.06,
+						0.05,
 						0.0
 				);
 				this.level().addParticle(
@@ -329,9 +349,42 @@ public class HyperCreeperEntity extends Monster {
 						this.getY() + 1.5,
 						this.getZ() + (this.random.nextDouble() - 0.5) * 0.6,
 						0.0,
-						0.05,
+						0.04,
 						0.0
 				);
+			}
+			if (this.isCharged() || this.swell > 0) {
+				if (this.tickCount % 2 == 0) {
+					this.level().addParticle(
+							ParticleTypes.FLAME,
+							this.getX() + (this.random.nextDouble() - 0.5) * 0.75,
+							this.getY() + 1.0 + this.random.nextDouble() * 0.8,
+							this.getZ() + (this.random.nextDouble() - 0.5) * 0.75,
+							0.0,
+							0.07,
+							0.0
+					);
+					this.level().addParticle(
+							ParticleTypes.SMOKE,
+							this.getX() + (this.random.nextDouble() - 0.5) * 0.6,
+							this.getY() + 1.55,
+							this.getZ() + (this.random.nextDouble() - 0.5) * 0.6,
+							0.0,
+							0.05,
+							0.0
+					);
+				}
+				if (this.tickCount % 5 == 0) {
+					this.level().addParticle(
+							ParticleTypes.LAVA,
+							this.getX() + (this.random.nextDouble() - 0.5) * 0.6,
+							this.getY() + 1.1 + this.random.nextDouble() * 0.5,
+							this.getZ() + (this.random.nextDouble() - 0.5) * 0.6,
+							0.0,
+							0.04,
+							0.0
+					);
+				}
 			}
 		}
 
@@ -357,46 +410,7 @@ public class HyperCreeperEntity extends Monster {
 		}
 
 		LivingEntity target = this.getTarget();
-		int delayTicks = WandConfig.getHyperExplodeDelay() * 20;
-
-		if (target != null && target.isAlive()) {
-			this.combatTimerTicks++;
-			int warningTick = Math.max(1, delayTicks - Math.min(100, delayTicks / 2));
-			if (!this.isReadyToExplode() && this.combatTimerTicks == warningTick) {
-				this.playSound(SoundEvents.BLAZE_BURN, 0.9F, 1.25F);
-			}
-			if (!this.isReadyToExplode() && this.combatTimerTicks >= warningTick && this.tickCount % 4 == 0) {
-				level.sendParticles(
-						ParticleTypes.FLAME,
-						this.getX(),
-						this.getY() + 1.85,
-						this.getZ(),
-						3,
-						0.25,
-						0.15,
-						0.25,
-						0.04
-				);
-				level.sendParticles(
-						ParticleTypes.SMOKE,
-						this.getX(),
-						this.getY() + 1.9,
-						this.getZ(),
-						2,
-						0.2,
-						0.15,
-						0.2,
-						0.03
-				);
-			}
-			if (!this.isReadyToExplode() && this.combatTimerTicks >= delayTicks) {
-				this.setReadyToExplode(true);
-			}
-		} else if (this.combatTimerTicks > 0 && !this.isReadyToExplode() && this.tickCount % 4 == 0) {
-			this.combatTimerTicks--;
-		}
-
-		if (this.isArmsOut() && !this.isReadyToExplode() && !this.isIgnited() && target != null && target.isAlive()) {
+		if (this.isArmsOut() && !this.isCharged() && !this.isIgnited() && target != null && target.isAlive()) {
 			double distSqr = this.distanceToSqr(target);
 			if (this.isBlocking()) {
 				if (distSqr <= 2.3 * 2.3 || this.blockDurationTicks <= 0) {
@@ -446,6 +460,68 @@ public class HyperCreeperEntity extends Monster {
 					0.45,
 					0.06
 			);
+
+			int requiredHits = WandConfig.getHyperChargeHits();
+			int currentCharges = this.getChargeHits();
+			if (this.isCharged() || currentCharges >= requiredHits) {
+				if (!this.exploded) {
+					explodeHyper(level);
+				}
+			} else {
+				int nextCharges = currentCharges + 1;
+				this.setChargeHits(nextCharges);
+				if (nextCharges >= requiredHits) {
+					this.setCharged(true);
+					this.playSound(SoundEvents.CREEPER_PRIMED, 1.0F, 0.85F);
+					this.playSound(SoundEvents.BLAZE_BURN, 1.0F, 1.35F);
+					level.sendParticles(
+							ParticleTypes.FLAME,
+							this.getX(),
+							this.getY() + 1.0,
+							this.getZ(),
+							22,
+							0.45,
+							0.45,
+							0.45,
+							0.10
+					);
+					level.sendParticles(
+							ParticleTypes.LAVA,
+							this.getX(),
+							this.getY() + 1.0,
+							this.getZ(),
+							10,
+							0.35,
+							0.35,
+							0.35,
+							0.06
+					);
+				} else {
+					this.playSound(SoundEvents.BLAZE_BURN, 0.85F, 0.85F + 0.25F * nextCharges);
+					level.sendParticles(
+							ParticleTypes.FLAME,
+							this.getX(),
+							this.getY() + 1.0,
+							this.getZ(),
+							6 * nextCharges,
+							0.35,
+							0.35,
+							0.35,
+							0.06
+					);
+					level.sendParticles(
+							ParticleTypes.LAVA,
+							this.getX(),
+							this.getY() + 1.0,
+							this.getZ(),
+							2 * nextCharges,
+							0.25,
+							0.25,
+							0.25,
+							0.04
+					);
+				}
+			}
 		}
 		return hit;
 	}
@@ -492,7 +568,7 @@ public class HyperCreeperEntity extends Monster {
 		boolean hurt = super.hurtServer(level, source, amount);
 		if (hurt
 				&& this.isArmsOut()
-				&& !this.isReadyToExplode()
+				&& !this.isCharged()
 				&& !this.isIgnited()
 				&& !this.isBlocking()
 				&& this.blockCooldownTicks <= 0) {
@@ -530,7 +606,7 @@ public class HyperCreeperEntity extends Monster {
 			return InteractionResult.SUCCESS;
 		}
 		if (itemStack.isEmpty()
-				&& !this.isReadyToExplode()
+				&& !this.isCharged()
 				&& !this.isIgnited()
 				&& (this.transformProgress <= 0.01F || this.transformProgress >= 0.99F)) {
 			if (!this.level().isClientSide()) {
@@ -570,7 +646,7 @@ public class HyperCreeperEntity extends Monster {
 	private void syncLiveAttributes() {
 		AttributeInstance speedAttr = this.getAttribute(Attributes.MOVEMENT_SPEED);
 		if (speedAttr != null) {
-			double targetSpeed = BASE_SPEED * WandConfig.getHyperSpeed();
+			double targetSpeed = BASE_SPEED * WandConfig.getHyperSpeed() * (this.isCharged() ? 1.18 : 1.0);
 			if (Math.abs(speedAttr.getBaseValue() - targetSpeed) > 1.0E-4) {
 				speedAttr.setBaseValue(targetSpeed);
 			}
@@ -611,9 +687,9 @@ public class HyperCreeperEntity extends Monster {
 		super.addAdditionalSaveData(output);
 		output.putBoolean("ArmsOut", this.isArmsOut());
 		output.putBoolean("HasInitialTransformed", this.hasInitialTransformed);
-		output.putInt("CombatTimer", this.combatTimerTicks);
+		output.putInt("ChargeHits", this.getChargeHits());
 		output.putBoolean("Ignited", this.isIgnited());
-		output.putBoolean("ReadyToExplode", this.isReadyToExplode());
+		output.putBoolean("Charged", this.isCharged());
 	}
 
 	@Override
@@ -627,8 +703,8 @@ public class HyperCreeperEntity extends Monster {
 			this.transformProgress = 1.0F;
 			this.spawnAgeTicks = TRANSFORM_DELAY_TICKS;
 		}
-		this.combatTimerTicks = input.getIntOr("CombatTimer", 0);
+		this.setChargeHits(input.getIntOr("ChargeHits", 0));
 		this.setIgnited(input.getBooleanOr("Ignited", false));
-		this.setReadyToExplode(input.getBooleanOr("ReadyToExplode", false));
+		this.setCharged(input.getBooleanOr("Charged", false));
 	}
 }
