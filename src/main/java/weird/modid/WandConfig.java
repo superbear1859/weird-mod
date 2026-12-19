@@ -124,6 +124,18 @@ public final class WandConfig {
 	public static final int MIN_TIME_WAND_COOLDOWN = 0;
 	public static final int MAX_TIME_WAND_COOLDOWN = 200;
 
+	public static final double DEFAULT_FIRE_TNT_POWER = 5.5;
+	public static final double MIN_FIRE_TNT_POWER = 1.0;
+	public static final double MAX_FIRE_TNT_POWER = 16.0;
+
+	public static final int DEFAULT_FIRE_TNT_FIREBALLS = 12;
+	public static final int MIN_FIRE_TNT_FIREBALLS = 0;
+	public static final int MAX_FIRE_TNT_FIREBALLS = 40;
+
+	public static final int DEFAULT_FIRE_TNT_FUSE = 80;
+	public static final int MIN_FIRE_TNT_FUSE = 5;
+	public static final int MAX_FIRE_TNT_FUSE = 200;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -161,6 +173,10 @@ public final class WandConfig {
 	private static volatile double sunBlastRadius = DEFAULT_SUN_BLAST_RADIUS;
 	private static volatile int nightVisionSeconds = DEFAULT_NIGHT_VISION_SECONDS;
 	private static volatile int timeWandCooldown = DEFAULT_TIME_WAND_COOLDOWN;
+
+	private static volatile double fireTntPower = DEFAULT_FIRE_TNT_POWER;
+	private static volatile int fireTntFireballs = DEFAULT_FIRE_TNT_FIREBALLS;
+	private static volatile int fireTntFuse = DEFAULT_FIRE_TNT_FUSE;
 
 	private WandConfig() {
 	}
@@ -435,6 +451,33 @@ public final class WandConfig {
 		return timeWandCooldown;
 	}
 
+	public static double getFireTntPower() {
+		return fireTntPower;
+	}
+
+	public static double setFireTntPower(double value) {
+		fireTntPower = Math.clamp(value, MIN_FIRE_TNT_POWER, MAX_FIRE_TNT_POWER);
+		return fireTntPower;
+	}
+
+	public static int getFireTntFireballs() {
+		return fireTntFireballs;
+	}
+
+	public static int setFireTntFireballs(int value) {
+		fireTntFireballs = Math.clamp(value, MIN_FIRE_TNT_FIREBALLS, MAX_FIRE_TNT_FIREBALLS);
+		return fireTntFireballs;
+	}
+
+	public static int getFireTntFuse() {
+		return fireTntFuse;
+	}
+
+	public static int setFireTntFuse(int value) {
+		fireTntFuse = Math.clamp(value, MIN_FIRE_TNT_FUSE, MAX_FIRE_TNT_FUSE);
+		return fireTntFuse;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -466,5 +509,8 @@ public final class WandConfig {
 		sunBlastRadius = DEFAULT_SUN_BLAST_RADIUS;
 		nightVisionSeconds = DEFAULT_NIGHT_VISION_SECONDS;
 		timeWandCooldown = DEFAULT_TIME_WAND_COOLDOWN;
+		fireTntPower = DEFAULT_FIRE_TNT_POWER;
+		fireTntFireballs = DEFAULT_FIRE_TNT_FIREBALLS;
+		fireTntFuse = DEFAULT_FIRE_TNT_FUSE;
 	}
 }

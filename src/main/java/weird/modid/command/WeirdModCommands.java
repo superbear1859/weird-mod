@@ -512,6 +512,54 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("fire_tnt_power")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_FIRE_TNT_POWER, WandConfig.MAX_FIRE_TNT_POWER)
+												).executes(ctx -> {
+													double power = WandConfig.setFireTntPower(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Fire TNT blast power set to " + power + "!")
+																	.withStyle(ChatFormatting.RED),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("fire_tnt_fireballs")
+												.then(Commands.argument(
+														"count",
+														IntegerArgumentType.integer(WandConfig.MIN_FIRE_TNT_FIREBALLS, WandConfig.MAX_FIRE_TNT_FIREBALLS)
+												).executes(ctx -> {
+													int count = WandConfig.setFireTntFireballs(
+															IntegerArgumentType.getInteger(ctx, "count")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Fire TNT fireball storm set to " + count + " fireballs!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("fire_tnt_fuse")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_FIRE_TNT_FUSE, WandConfig.MAX_FIRE_TNT_FUSE)
+												).executes(ctx -> {
+													int ticks = WandConfig.setFireTntFuse(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Fire TNT fuse set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -662,6 +710,12 @@ public final class WeirdModCommands {
 																	+ WandConfig.getNightVisionSeconds()
 																	+ "s, time_wand_cooldown: "
 																	+ WandConfig.getTimeWandCooldown()
+																	+ " ticks, fire_tnt_power: "
+																	+ WandConfig.getFireTntPower()
+																	+ ", fire_tnt_fireballs: "
+																	+ WandConfig.getFireTntFireballs()
+																	+ ", fire_tnt_fuse: "
+																	+ WandConfig.getFireTntFuse()
 																	+ " ticks, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "

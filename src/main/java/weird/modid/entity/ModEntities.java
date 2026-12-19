@@ -27,6 +27,8 @@ public final class ModEntities {
 	private static final ResourceKey<EntityType<?>> WEIRD_GOLEM_KEY = createKey("weird_golem");
 	private static final ResourceKey<EntityType<?>> NERF_DART_KEY = createKey("nerf_dart");
 	private static final ResourceKey<EntityType<?>> HYPER_CREEPER_KEY = createKey("hyper_creeper");
+	private static final ResourceKey<EntityType<?>> PRIMED_FIRE_TNT_KEY = createKey("primed_fire_tnt");
+	private static final ResourceKey<EntityType<?>> FIRE_TNT_FIREBALL_KEY = createKey("fire_tnt_fireball");
 
 	public static final EntityType<WeirdGolemEntity> WEIRD_GOLEM = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE,
@@ -59,6 +61,31 @@ public final class ModEntities {
 					.fireImmune()
 					.clientTrackingRange(8)
 					.build(HYPER_CREEPER_KEY)
+	);
+
+	public static final EntityType<PrimedFireTntEntity> PRIMED_FIRE_TNT = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			PRIMED_FIRE_TNT_KEY,
+			EntityType.Builder.<PrimedFireTntEntity>of(PrimedFireTntEntity::new, MobCategory.MISC)
+					.fireImmune()
+					.noLootTable()
+					.sized(0.98F, 0.98F)
+					.eyeHeight(0.15F)
+					.clientTrackingRange(10)
+					.updateInterval(10)
+					.build(PRIMED_FIRE_TNT_KEY)
+	);
+
+	public static final EntityType<FireTntFireballEntity> FIRE_TNT_FIREBALL = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			FIRE_TNT_FIREBALL_KEY,
+			EntityType.Builder.<FireTntFireballEntity>of(FireTntFireballEntity::new, MobCategory.MISC)
+					.fireImmune()
+					.noLootTable()
+					.sized(0.4F, 0.4F)
+					.clientTrackingRange(6)
+					.updateInterval(10)
+					.build(FIRE_TNT_FIREBALL_KEY)
 	);
 
 	private ModEntities() {

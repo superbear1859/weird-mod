@@ -28,5 +28,11 @@
   "item.weird-mod.hyper_creeper_spawn_egg": "Hyper Creeper Spawn Egg",
   "item.weird-mod.sun_moon_wand": "Sun & Moon Wand",
   "item.weird-mod.sun_moon_wand.tooltip": "Right-click to spin Day into Night or Night into Day!",
-  "item.weird-mod.sun_moon_wand.tooltip2": "Day blasts undead with sunlight; Night grants Night Vision!"
+  "item.weird-mod.sun_moon_wand.tooltip2": "Day blasts undead with sunlight; Night grants Night Vision!",
+  "item.weird-mod.fiery_gunpowder": "Fiery Gunpowder",
+  "item.weird-mod.fiery_gunpowder.tooltip": "Dropped by Hyper Creepers! Craft with Sand or Soul Sand to make Fire TNT!",
+  "block.weird-mod.fire_tnt": "Fire TNT",
+  "item.weird-mod.fire_tnt": "Fire TNT",
+  "entity.weird-mod.primed_fire_tnt": "Fire TNT",
+  "entity.weird-mod.fire_tnt_fireball": "Fire TNT Fireball"
 }

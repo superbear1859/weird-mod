@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import weird.modid.block.ModBlocks;
 import weird.modid.command.WeirdModCommands;
 import weird.modid.entity.ModEntities;
 import weird.modid.entity.WeirdGolemEntity;
@@ -36,6 +37,7 @@ public class WeirdMod implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
+		ModBlocks.register();
 		ModEntities.register();
 		ModItems.register();
 		InvisibleArmorRecipe.register();

@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Unit;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.equipment.ArmorType;
 
 import weird.modid.WeirdMod;
+import weird.modid.block.ModBlocks;
 import weird.modid.entity.ModEntities;
 
 /**
@@ -94,6 +96,17 @@ public final class ModItems {
 			"nerf_dart",
 			properties -> new NerfDartItem(properties.stacksTo(64))
 	);
+	public static final Item FIERY_GUNPOWDER = registerItem(
+			"fiery_gunpowder",
+			properties -> new FieryGunpowderItem(properties.stacksTo(64).rarity(Rarity.UNCOMMON))
+	);
+	public static final Item FIRE_TNT = registerItem(
+			"fire_tnt",
+			properties -> new BlockItem(
+					ModBlocks.FIRE_TNT,
+					properties.useBlockDescriptionPrefix().rarity(Rarity.RARE)
+			)
+	);
 
 	private ModItems() {
 	}
@@ -121,7 +134,12 @@ public final class ModItems {
 					output.accept(WEIRD_CHESTPLATE);
 					output.accept(WEIRD_LEGGINGS);
 					output.accept(WEIRD_BOOTS);
+					output.accept(FIRE_TNT);
 				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
+				.register(output -> output.accept(FIERY_GUNPOWDER));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS)
+				.register(output -> output.accept(FIRE_TNT));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS)
 				.register(output -> {
 					output.accept(WEIRD_GOLEM_SPAWN_EGG);
