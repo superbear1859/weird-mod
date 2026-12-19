@@ -108,6 +108,22 @@ public final class WandConfig {
 	public static final double MIN_HYPER_HEALTH = 10.0;
 	public static final double MAX_HYPER_HEALTH = 500.0;
 
+	public static final int DEFAULT_SKY_SPIN_TICKS = 40;
+	public static final int MIN_SKY_SPIN_TICKS = 1;
+	public static final int MAX_SKY_SPIN_TICKS = 200;
+
+	public static final double DEFAULT_SUN_BLAST_RADIUS = 18.0;
+	public static final double MIN_SUN_BLAST_RADIUS = 0.0;
+	public static final double MAX_SUN_BLAST_RADIUS = 64.0;
+
+	public static final int DEFAULT_NIGHT_VISION_SECONDS = 60;
+	public static final int MIN_NIGHT_VISION_SECONDS = 0;
+	public static final int MAX_NIGHT_VISION_SECONDS = 600;
+
+	public static final int DEFAULT_TIME_WAND_COOLDOWN = 20;
+	public static final int MIN_TIME_WAND_COOLDOWN = 0;
+	public static final int MAX_TIME_WAND_COOLDOWN = 200;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -140,6 +156,11 @@ public final class WandConfig {
 	private static volatile double hyperSpeed = DEFAULT_HYPER_SPEED;
 	private static volatile double hyperDamage = DEFAULT_HYPER_DAMAGE;
 	private static volatile double hyperHealth = DEFAULT_HYPER_HEALTH;
+
+	private static volatile int skySpinTicks = DEFAULT_SKY_SPIN_TICKS;
+	private static volatile double sunBlastRadius = DEFAULT_SUN_BLAST_RADIUS;
+	private static volatile int nightVisionSeconds = DEFAULT_NIGHT_VISION_SECONDS;
+	private static volatile int timeWandCooldown = DEFAULT_TIME_WAND_COOLDOWN;
 
 	private WandConfig() {
 	}
@@ -378,6 +399,42 @@ public final class WandConfig {
 		return hyperHealth;
 	}
 
+	public static int getSkySpinTicks() {
+		return skySpinTicks;
+	}
+
+	public static int setSkySpinTicks(int value) {
+		skySpinTicks = Math.clamp(value, MIN_SKY_SPIN_TICKS, MAX_SKY_SPIN_TICKS);
+		return skySpinTicks;
+	}
+
+	public static double getSunBlastRadius() {
+		return sunBlastRadius;
+	}
+
+	public static double setSunBlastRadius(double value) {
+		sunBlastRadius = Math.clamp(value, MIN_SUN_BLAST_RADIUS, MAX_SUN_BLAST_RADIUS);
+		return sunBlastRadius;
+	}
+
+	public static int getNightVisionSeconds() {
+		return nightVisionSeconds;
+	}
+
+	public static int setNightVisionSeconds(int value) {
+		nightVisionSeconds = Math.clamp(value, MIN_NIGHT_VISION_SECONDS, MAX_NIGHT_VISION_SECONDS);
+		return nightVisionSeconds;
+	}
+
+	public static int getTimeWandCooldown() {
+		return timeWandCooldown;
+	}
+
+	public static int setTimeWandCooldown(int value) {
+		timeWandCooldown = Math.clamp(value, MIN_TIME_WAND_COOLDOWN, MAX_TIME_WAND_COOLDOWN);
+		return timeWandCooldown;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -405,5 +462,9 @@ public final class WandConfig {
 		hyperSpeed = DEFAULT_HYPER_SPEED;
 		hyperDamage = DEFAULT_HYPER_DAMAGE;
 		hyperHealth = DEFAULT_HYPER_HEALTH;
+		skySpinTicks = DEFAULT_SKY_SPIN_TICKS;
+		sunBlastRadius = DEFAULT_SUN_BLAST_RADIUS;
+		nightVisionSeconds = DEFAULT_NIGHT_VISION_SECONDS;
+		timeWandCooldown = DEFAULT_TIME_WAND_COOLDOWN;
 	}
 }

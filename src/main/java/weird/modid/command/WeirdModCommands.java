@@ -445,6 +445,73 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("sky_spin_ticks")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_SKY_SPIN_TICKS, WandConfig.MAX_SKY_SPIN_TICKS)
+												).executes(ctx -> {
+													int ticks = WandConfig.setSkySpinTicks(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal(
+																	ticks <= 1
+																			? "Sun & Moon Wand set to INSTANT flash!"
+																			: "Sun & Moon Wand sky spin set to " + ticks + " ticks!"
+															).withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("sun_blast_radius")
+												.then(Commands.argument(
+														"blocks",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_SUN_BLAST_RADIUS, WandConfig.MAX_SUN_BLAST_RADIUS)
+												).executes(ctx -> {
+													double radius = WandConfig.setSunBlastRadius(
+															DoubleArgumentType.getDouble(ctx, "blocks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Sun & Moon Wand sunlight blast radius set to " + radius + " blocks!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("night_vision_seconds")
+												.then(Commands.argument(
+														"seconds",
+														IntegerArgumentType.integer(WandConfig.MIN_NIGHT_VISION_SECONDS, WandConfig.MAX_NIGHT_VISION_SECONDS)
+												).executes(ctx -> {
+													int seconds = WandConfig.setNightVisionSeconds(
+															IntegerArgumentType.getInteger(ctx, "seconds")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Sun & Moon Wand Night Vision set to " + seconds + " seconds!")
+																	.withStyle(ChatFormatting.LIGHT_PURPLE),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("time_wand_cooldown")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_TIME_WAND_COOLDOWN, WandConfig.MAX_TIME_WAND_COOLDOWN)
+												).executes(ctx -> {
+													int ticks = WandConfig.setTimeWandCooldown(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Sun & Moon Wand cooldown set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.LIGHT_PURPLE),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -587,7 +654,15 @@ public final class WeirdModCommands {
 																	+ WandConfig.getHyperDamage()
 																	+ ", hyper_health: "
 																	+ WandConfig.getHyperHealth()
-																	+ ", skin: "
+																	+ ", sky_spin_ticks: "
+																	+ WandConfig.getSkySpinTicks()
+																	+ ", sun_blast_radius: "
+																	+ WandConfig.getSunBlastRadius()
+																	+ ", night_vision_seconds: "
+																	+ WandConfig.getNightVisionSeconds()
+																	+ "s, time_wand_cooldown: "
+																	+ WandConfig.getTimeWandCooldown()
+																	+ " ticks, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()

@@ -32,6 +32,10 @@ public final class ModItems {
 			"unzombifing_wand",
 			properties -> new UnzombifingWandItem(properties.stacksTo(1).rarity(Rarity.RARE))
 	);
+	public static final Item SUN_MOON_WAND = registerItem(
+			"sun_moon_wand",
+			properties -> new SunMoonWandItem(properties.stacksTo(1).rarity(Rarity.EPIC))
+	);
 	public static final Item INFINITY_QUAKE_SWORD = registerItem(
 			"infinity_quake_sword",
 			properties -> new InfinityQuakeSwordItem(
@@ -106,6 +110,7 @@ public final class ModItems {
 				.register(output -> {
 					output.accept(PIG_ZOMBIFIER_WAND);
 					output.accept(UNZOMBIFING_WAND);
+					output.accept(SUN_MOON_WAND);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
 				.register(output -> {

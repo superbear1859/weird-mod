@@ -25,5 +25,8 @@
   "item.weird-mod.nerf_dart.tooltip": "Right-click to load +1 into your Nerf Gun (sneak +10)! Walk over stuck darts to pick them up!",
   "entity.weird-mod.nerf_dart": "Foam Dart",
   "entity.weird-mod.hyper_creeper": "Hyper Creeper",
-  "item.weird-mod.hyper_creeper_spawn_egg": "Hyper Creeper Spawn Egg"
+  "item.weird-mod.hyper_creeper_spawn_egg": "Hyper Creeper Spawn Egg",
+  "item.weird-mod.sun_moon_wand": "Sun & Moon Wand",
+  "item.weird-mod.sun_moon_wand.tooltip": "Right-click to spin Day into Night or Night into Day!",
+  "item.weird-mod.sun_moon_wand.tooltip2": "Day blasts undead with sunlight; Night grants Night Vision!"
 }
