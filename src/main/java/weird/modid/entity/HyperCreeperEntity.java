@@ -40,7 +40,7 @@ import weird.modid.WandConfig;
 
 /**
  * Orange-red Hyper Creeper whose front two legs retract into its body and pop out as arms
- * wielding a fiery sword and shield, fighting for 20 seconds before deciding to explode!
+ * wielding a fiery sword and shield, fighting for 6 seconds before deciding to explode!
  */
 public class HyperCreeperEntity extends Monster {
 	private static final double BASE_SPEED = 0.34;
@@ -312,7 +312,7 @@ public class HyperCreeperEntity extends Monster {
 
 		if (target != null && target.isAlive()) {
 			this.combatTimerTicks++;
-			int warningTick = Math.max(1, delayTicks - 100);
+			int warningTick = Math.max(1, delayTicks - Math.min(100, delayTicks / 2));
 			if (!this.isReadyToExplode() && this.combatTimerTicks == warningTick) {
 				this.playSound(SoundEvents.BLAZE_BURN, 0.9F, 1.25F);
 			}

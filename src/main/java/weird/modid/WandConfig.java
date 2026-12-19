@@ -88,7 +88,7 @@ public final class WandConfig {
 	public static final int MIN_NERF_AMMO_MAX = 0;
 	public static final int MAX_NERF_AMMO_MAX = 9999;
 
-	public static final int DEFAULT_HYPER_EXPLODE_DELAY = 20;
+	public static final int DEFAULT_HYPER_EXPLODE_DELAY = 6;
 	public static final int MIN_HYPER_EXPLODE_DELAY = 1;
 	public static final int MAX_HYPER_EXPLODE_DELAY = 120;
 
