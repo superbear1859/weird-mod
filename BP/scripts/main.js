@@ -56,6 +56,7 @@ const CONFIG_DEFS = {
   jetpack_speed: { default: 2.6, min: 0.5, max: 8.0, isInt: false, color: "§6", label: "Jetpack speed", unit: "" },
   jetpack_turbo: { default: 1.8, min: 1.0, max: 4.0, isInt: false, color: "§b", label: "Jetpack turbo boost", unit: "x" },
   jetpack_climb: { default: 0.95, min: 0.2, max: 4.0, isInt: false, color: "§6", label: "Jetpack climb speed", unit: "" },
+  jetpack_turbo_delay: { default: 14, min: 0, max: 100, isInt: true, color: "§b", label: "Jetpack auto-turbo delay", unit: " ticks" },
   sky_spin_ticks: { default: 40, min: 1, max: 200, isInt: true, color: "§6", label: "Sun & Moon spin time", unit: " ticks" },
   sun_blast_radius: { default: 18.0, min: 0.0, max: 64.0, isInt: false, color: "§6", label: "Sun blast radius", unit: " blocks" },
   night_vision_seconds: { default: 60, min: 0, max: 600, isInt: true, color: "§b", label: "Moon Night Vision", unit: "s" },
@@ -2685,6 +2686,7 @@ function tickJetpackPlayer(player) {
       wasJumpPressed: false,
       lastJumpTapTick: -999,
       turboLatched: false,
+      forwardAirTicks: 0,
       idleAirTicks: 0,
       groundTicks: 0,
       activeTicks: 0,
@@ -2705,10 +2707,12 @@ function tickJetpackPlayer(player) {
 
   const tick = system.currentTick;
   const hasMove = Math.abs(moveX) > 0.05 || Math.abs(moveY) > 0.05;
+  const movingForward = moveY > 0.25;
   const isSneaking = Boolean(player.isSneaking);
   const onGround = Boolean(player.isOnGround);
   const isCreativeFly = Boolean(player.isFlying);
   const isSprinting = Boolean(player.isSprinting);
+  const turboDelay = Math.max(0, getConfig("jetpack_turbo_delay"));
 
   if (onGround) {
     state.groundTicks += 1;
@@ -2716,13 +2720,19 @@ function tickJetpackPlayer(player) {
     state.groundTicks = 0;
   }
 
-  // Double-tap Jump in the air (works in BOTH Survival AND Creative flight!) locks ULTRA TURBO ON.
-  // Never accidentally toggles OFF from jump-spamming; Sneak or landing turns Turbo off cleanly.
+  // Track how long player holds Forward while airborne (Bedrock cannot read the Sprint key in mid-air/Creative flight!)
+  if (!onGround && !isSneaking && movingForward) {
+    state.forwardAirTicks += 1;
+  } else if (isSneaking || state.groundTicks >= 4 || !hasMove) {
+    state.forwardAirTicks = 0;
+  }
+
+  // Double-tap Jump in the air (Survival only — in Creative, double-tap Jump turns off Creative flying!)
   const jumpJustPressed = jumpPressed && !state.wasJumpPressed;
   state.wasJumpPressed = jumpPressed;
   let justLatchedTurbo = false;
   if (jumpJustPressed) {
-    if (!onGround && tick - state.lastJumpTapTick <= 14) {
+    if (!onGround && !isCreativeFly && tick - state.lastJumpTapTick <= 14) {
       if (!state.turboLatched) {
         state.turboLatched = true;
         justLatchedTurbo = true;
@@ -2734,8 +2744,12 @@ function tickJetpackPlayer(player) {
     }
   }
 
-  // Latch turbo immediately whenever player sprints on takeoff or in the air!
-  if (isSprinting && (hasMove || jumpPressed || !onGround)) {
+  // Auto-Afterburner: engages reliably after holding Forward for jetpack_turbo_delay ticks (default 0.7s, 0 = instant!),
+  // OR immediately when sprint-jumping off the ground.
+  if (
+    (isSprinting && (hasMove || jumpPressed || !onGround)) ||
+    (!onGround && !isSneaking && movingForward && state.forwardAirTicks >= turboDelay)
+  ) {
     if (!state.turboLatched) justLatchedTurbo = true;
     state.turboLatched = true;
     state.idleAirTicks = 0;
@@ -2743,10 +2757,12 @@ function tickJetpackPlayer(player) {
   } else if (isSneaking || (state.groundTicks >= 4 && !isSprinting)) {
     state.turboLatched = false;
     state.idleAirTicks = 0;
+    state.forwardAirTicks = 0;
   } else if (!hasMove && !jumpPressed) {
     state.idleAirTicks += 1;
-    if (state.idleAirTicks > 20) {
+    if (state.idleAirTicks > 12) {
       state.turboLatched = false;
+      state.forwardAirTicks = 0;
     }
   } else {
     state.idleAirTicks = 0;
@@ -2872,11 +2888,18 @@ function tickJetpackPlayer(player) {
       safePlaySound(dim, "mob.blaze.ambient", now, { volume: turbo ? 0.35 : 0.22, pitch: turbo ? 1.75 : 1.35 });
     }
     if (state.activeTicks % 2 === 0 || justLatchedTurbo) {
-      player.onScreenDisplay.setActionBar(
-        turbo
-          ? `§b§l⚡ ULTRA TURBO  ${blocksPerSec} bl/s!! ⚡`
-          : `§6JETPACK  ${blocksPerSec} bl/s  §7[Sprint / 2x Jump = TURBO]`
-      );
+      if (turbo) {
+        player.onScreenDisplay.setActionBar(`§b§l⚡ ULTRA TURBO  ${blocksPerSec} bl/s!! ⚡`);
+      } else if (turboDelay > 0 && state.forwardAirTicks > 0) {
+        const filled = Math.min(6, Math.round((state.forwardAirTicks / turboDelay) * 6));
+        player.onScreenDisplay.setActionBar(
+          `§6JETPACK  ${blocksPerSec} bl/s  §b[TURBO ${"█".repeat(filled)}${"░".repeat(6 - filled)}]`
+        );
+      } else {
+        player.onScreenDisplay.setActionBar(
+          `§6JETPACK  ${blocksPerSec} bl/s  §7[Hold Forward for TURBO]`
+        );
+      }
     }
     state.activeTicks++;
   } else {
