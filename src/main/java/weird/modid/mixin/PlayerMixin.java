@@ -10,10 +10,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 import weird.modid.entity.WeirdGolemEntity;
+import weird.modid.item.JetpackItem;
 
 /**
  * Routes incoming combat, projectile, and explosion damage on a Weird Golem mech pilot
@@ -49,6 +51,11 @@ public abstract class PlayerMixin {
 			CallbackInfoReturnable<Boolean> cir
 	) {
 		Player self = (Player) (Object) this;
+		if (JetpackItem.isWearingJetpack(self)
+				&& (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypes.FLY_INTO_WALL))) {
+			cir.setReturnValue(false);
+			return;
+		}
 		if (self.getVehicle() instanceof WeirdGolemEntity golem
 				&& golem.isAlive()
 				&& !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)

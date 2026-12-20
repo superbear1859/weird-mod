@@ -23,7 +23,7 @@ public final class InvisibleArmorHelper {
 		}
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		return equippable != null
-				&& equippable.assetId().isPresent()
+				&& (equippable.assetId().isPresent() || stack.is(ModItems.JETPACK))
 				&& isHumanoidArmorSlot(equippable.slot());
 	}
 

@@ -16,10 +16,12 @@ import weird.modid.entity.ModEntities;
 import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.item.BlueDustSprayManager;
 import weird.modid.item.InvisibleArmorRecipe;
+import weird.modid.item.JetpackManager;
 import weird.modid.item.ModItems;
 import weird.modid.item.QuakeSlamManager;
 import weird.modid.item.SunMoonWandManager;
 import weird.modid.item.WeirdArmorManager;
+import weird.modid.network.JetpackInputPayload;
 import weird.modid.network.WeirdGolemFirePayload;
 import weird.modid.network.WeirdGolemPunchPayload;
 
@@ -45,6 +47,7 @@ public class WeirdMod implements ModInitializer {
 		SunMoonWandManager.register();
 		QuakeSlamManager.register();
 		WeirdArmorManager.register();
+		JetpackManager.register();
 		WeirdModCommands.register();
 
 		PayloadTypeRegistry.serverboundPlay().register(
@@ -54,6 +57,15 @@ public class WeirdMod implements ModInitializer {
 		PayloadTypeRegistry.serverboundPlay().register(
 				WeirdGolemPunchPayload.TYPE,
 				WeirdGolemPunchPayload.STREAM_CODEC
+		);
+		PayloadTypeRegistry.serverboundPlay().register(
+				JetpackInputPayload.TYPE,
+				JetpackInputPayload.STREAM_CODEC
+		);
+		ServerPlayNetworking.registerGlobalReceiver(JetpackInputPayload.TYPE, (payload, context) ->
+				context.server().execute(() ->
+						JetpackManager.updateInput(context.player(), payload.thrusting(), payload.turbo())
+				)
 		);
 		ServerPlayNetworking.registerGlobalReceiver(WeirdGolemFirePayload.TYPE, (payload, context) ->
 				context.server().execute(() -> {

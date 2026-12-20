@@ -40,6 +40,7 @@ public final class WeirdGuyRenderHelper {
 					|| player.isSwinging()
 					|| player.hurtTime > 0
 					|| player.isOnFire()
+					|| JetpackClientController.isLocalThrusting()
 					|| (player.isUsingItem() && player.getUseItem().is(ModItems.WARDEN_GLOVES));
 		};
 	}

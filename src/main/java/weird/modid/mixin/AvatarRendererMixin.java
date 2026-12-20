@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
 
+import weird.modid.client.JetpackLayer;
 import weird.modid.client.WardenGlovesLayer;
 import weird.modid.client.WardenGlovesRenderHelper;
 import weird.modid.client.WeirdGuyLayer;
@@ -31,7 +32,7 @@ import weird.modid.client.WeirdGuyRenderHelper;
 import weird.modid.entity.WeirdGolemEntity;
 
 /**
- * Registers the 3D stick-figure and Warden Gloves render layers, swaps first-person arms for skinny stick arms,
+ * Registers the 3D stick-figure, Warden Gloves, and Jetpack render layers, swaps first-person arms for skinny stick arms,
  * adds 3D Warden Gloves onto first-person hands, and tucks pilots neatly inside the Weird Golem's yellow chest cockpit window.
  */
 @Mixin(AvatarRenderer.class)
@@ -51,6 +52,7 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 		this.weirdMod$slim = slim;
 		this.addLayer(new WeirdGuyLayer(this));
 		this.addLayer(new WardenGlovesLayer(this, slim));
+		this.addLayer(new JetpackLayer(this));
 	}
 
 	@Inject(

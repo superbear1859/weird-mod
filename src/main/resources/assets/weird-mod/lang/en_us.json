@@ -38,5 +38,8 @@
   "entity.weird-mod.fire_tnt_fireball": "Fire TNT Fireball",
   "item.weird-mod.warden_gloves": "Warden Gloves",
   "item.weird-mod.warden_gloves.tooltip": "Hold right-click to charge up a roaring Warden Sonic Boom!",
-  "item.weird-mod.warden_gloves.tooltip2": "Pierces straight through walls, armor, and shields!"
+  "item.weird-mod.warden_gloves.tooltip2": "Pierces straight through walls, armor, and shields!",
+  "item.weird-mod.jetpack": "Jetpack",
+  "item.weird-mod.jetpack.tooltip": "Wear on your chest and hold SPACE to blast off at ULTRA SPEED!",
+  "item.weird-mod.jetpack.tooltip2": "Hold CTRL (Sprint) while flying for HYPER-TURBO Afterburner!"
 }

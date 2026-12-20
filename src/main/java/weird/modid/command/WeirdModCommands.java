@@ -659,6 +659,54 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("jetpack_speed")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_JETPACK_SPEED, WandConfig.MAX_JETPACK_SPEED)
+												).executes(ctx -> {
+													double speed = WandConfig.setJetpackSpeed(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Jetpack cruise speed set to " + speed + "!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("jetpack_turbo")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_JETPACK_TURBO, WandConfig.MAX_JETPACK_TURBO)
+												).executes(ctx -> {
+													double turbo = WandConfig.setJetpackTurbo(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Jetpack HYPER-TURBO multiplier set to " + turbo + "x!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("jetpack_climb")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_JETPACK_CLIMB, WandConfig.MAX_JETPACK_CLIMB)
+												).executes(ctx -> {
+													double climb = WandConfig.setJetpackClimb(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Jetpack blast-off climb speed set to " + climb + "!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -827,7 +875,13 @@ public final class WeirdModCommands {
 																	+ WandConfig.getWardenCooldown()
 																	+ " ticks, warden_knockback: "
 																	+ WandConfig.getWardenKnockback()
-																	+ "x, skin: "
+																	+ "x, jetpack_speed: "
+																	+ WandConfig.getJetpackSpeed()
+																	+ ", jetpack_turbo: "
+																	+ WandConfig.getJetpackTurbo()
+																	+ "x, jetpack_climb: "
+																	+ WandConfig.getJetpackClimb()
+																	+ ", skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()

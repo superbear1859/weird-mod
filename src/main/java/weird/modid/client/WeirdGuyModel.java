@@ -214,6 +214,7 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 			}
 		}
 
+		JetpackClientController.applyFlightPose(state, rightArm, leftArm, rightLeg, leftLeg);
 		WardenGlovesRenderHelper.applyArmPose(state, head, rightArm, leftArm);
 
 		if (state.isPassenger) {
@@ -238,6 +239,11 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 			rightLeg.y += 0.2F;
 			leftLeg.y += 0.2F;
 		}
+	}
+
+	public void translateToBody(PoseStack poseStack) {
+		this.root().translateAndRotate(poseStack);
+		this.body.translateAndRotate(poseStack);
 	}
 
 	public void translateToArm(HumanoidArm arm, PoseStack poseStack) {

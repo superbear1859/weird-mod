@@ -5,6 +5,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
@@ -13,16 +14,25 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 
 import weird.modid.entity.WeirdGolemEntity;
+import weird.modid.item.JetpackItem;
 import weird.modid.item.QuakeSlamManager;
 
 /**
  * Triggers the Infinity Quake Sword ground slam whenever the player attacks in air, on blocks, or on mobs,
- * and forwards empty-hand mech swings to Weird Golem's full-strength punch.
+ * forwards empty-hand mech swings to Weird Golem's full-strength punch,
+ * and disables speed rubber-banding while wearing the ultra-speed Jetpack.
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin {
 	@Shadow
 	public ServerPlayer player;
+
+	@Inject(method = "shouldCheckPlayerMovement", at = @At("HEAD"), cancellable = true)
+	private void weirdMod$allowUltraSpeedJetpack(boolean isFallFlying, CallbackInfoReturnable<Boolean> cir) {
+		if (JetpackItem.isWearingJetpack(this.player)) {
+			cir.setReturnValue(false);
+		}
+	}
 
 	@Inject(method = "handlePunch", at = @At("RETURN"))
 	private void weirdMod$onAirSwing(ServerboundPunchPacket packet, CallbackInfo ci) {

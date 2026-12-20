@@ -7,7 +7,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Unit;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -17,6 +19,7 @@ import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.Equippable;
 
 import weird.modid.WeirdMod;
 import weird.modid.block.ModBlocks;
@@ -111,6 +114,22 @@ public final class ModItems {
 			"warden_gloves",
 			properties -> new WardenGlovesItem(properties.stacksTo(1).rarity(Rarity.EPIC))
 	);
+	public static final Item JETPACK = registerItem(
+			"jetpack",
+			properties -> new JetpackItem(
+					properties
+							.stacksTo(1)
+							.rarity(Rarity.EPIC)
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.component(
+									DataComponents.EQUIPPABLE,
+									Equippable.builder(EquipmentSlot.CHEST)
+											.setEquipSound(SoundEvents.ARMOR_EQUIP_IRON)
+											.setDamageOnHurt(false)
+											.build()
+							)
+			)
+	);
 
 	private ModItems() {
 	}
@@ -128,6 +147,7 @@ public final class ModItems {
 					output.accept(PIG_ZOMBIFIER_WAND);
 					output.accept(UNZOMBIFING_WAND);
 					output.accept(SUN_MOON_WAND);
+					output.accept(JETPACK);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
 				.register(output -> {
@@ -140,6 +160,7 @@ public final class ModItems {
 					output.accept(WEIRD_BOOTS);
 					output.accept(FIRE_TNT);
 					output.accept(WARDEN_GLOVES);
+					output.accept(JETPACK);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
 				.register(output -> output.accept(FIERY_GUNPOWDER));

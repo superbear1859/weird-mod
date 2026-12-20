@@ -11,10 +11,12 @@ import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 import weird.modid.SkinConfig;
+import weird.modid.client.JetpackClientController;
 import weird.modid.client.WeirdGuyRenderHelper;
 
 /**
- * Applies The Weird Guy character skin (animated between happy and shocked faces) to the local player.
+ * Applies The Weird Guy character skin (animated between happy and shocked faces) to the local player,
+ * and adds a dynamic speed-rush FOV kick during ultra-speed Jetpack flight.
  */
 @Mixin(AbstractClientPlayer.class)
 public abstract class AbstractClientPlayerMixin {
@@ -34,5 +36,20 @@ public abstract class AbstractClientPlayerMixin {
 				PlayerModelType.SLIM,
 				true
 		));
+	}
+
+	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
+	private void weirdMod$addJetpackFovRush(
+			boolean firstPerson,
+			float fovEffectScale,
+			CallbackInfoReturnable<Float> cir
+	) {
+		if ((Object) this instanceof LocalPlayer) {
+			float boost = JetpackClientController.getFovBoost();
+			if (boost > 0.001F) {
+				float current = cir.getReturnValue();
+				cir.setReturnValue(Math.min(1.5F, current + boost * fovEffectScale));
+			}
+		}
 	}
 }

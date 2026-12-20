@@ -160,6 +160,18 @@ public final class WandConfig {
 	public static final double MIN_WARDEN_KNOCKBACK = 0.0;
 	public static final double MAX_WARDEN_KNOCKBACK = 10.0;
 
+	public static final double DEFAULT_JETPACK_SPEED = 2.6;
+	public static final double MIN_JETPACK_SPEED = 0.5;
+	public static final double MAX_JETPACK_SPEED = 8.0;
+
+	public static final double DEFAULT_JETPACK_TURBO = 1.8;
+	public static final double MIN_JETPACK_TURBO = 1.0;
+	public static final double MAX_JETPACK_TURBO = 4.0;
+
+	public static final double DEFAULT_JETPACK_CLIMB = 0.95;
+	public static final double MIN_JETPACK_CLIMB = 0.2;
+	public static final double MAX_JETPACK_CLIMB = 4.0;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -208,6 +220,10 @@ public final class WandConfig {
 	private static volatile int wardenChargeTicks = DEFAULT_WARDEN_CHARGE_TICKS;
 	private static volatile int wardenCooldown = DEFAULT_WARDEN_COOLDOWN;
 	private static volatile double wardenKnockback = DEFAULT_WARDEN_KNOCKBACK;
+
+	private static volatile double jetpackSpeed = DEFAULT_JETPACK_SPEED;
+	private static volatile double jetpackTurbo = DEFAULT_JETPACK_TURBO;
+	private static volatile double jetpackClimb = DEFAULT_JETPACK_CLIMB;
 
 	private WandConfig() {
 	}
@@ -563,6 +579,33 @@ public final class WandConfig {
 		return wardenKnockback;
 	}
 
+	public static double getJetpackSpeed() {
+		return jetpackSpeed;
+	}
+
+	public static double setJetpackSpeed(double value) {
+		jetpackSpeed = Math.clamp(value, MIN_JETPACK_SPEED, MAX_JETPACK_SPEED);
+		return jetpackSpeed;
+	}
+
+	public static double getJetpackTurbo() {
+		return jetpackTurbo;
+	}
+
+	public static double setJetpackTurbo(double value) {
+		jetpackTurbo = Math.clamp(value, MIN_JETPACK_TURBO, MAX_JETPACK_TURBO);
+		return jetpackTurbo;
+	}
+
+	public static double getJetpackClimb() {
+		return jetpackClimb;
+	}
+
+	public static double setJetpackClimb(double value) {
+		jetpackClimb = Math.clamp(value, MIN_JETPACK_CLIMB, MAX_JETPACK_CLIMB);
+		return jetpackClimb;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -603,5 +646,8 @@ public final class WandConfig {
 		wardenChargeTicks = DEFAULT_WARDEN_CHARGE_TICKS;
 		wardenCooldown = DEFAULT_WARDEN_COOLDOWN;
 		wardenKnockback = DEFAULT_WARDEN_KNOCKBACK;
+		jetpackSpeed = DEFAULT_JETPACK_SPEED;
+		jetpackTurbo = DEFAULT_JETPACK_TURBO;
+		jetpackClimb = DEFAULT_JETPACK_CLIMB;
 	}
 }
