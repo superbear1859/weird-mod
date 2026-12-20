@@ -17,17 +17,38 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 
 import weird.modid.WeirdMod;
 import weird.modid.item.ModItems;
 
 /**
- * Shared 3D Warden Glove geometry, emissive glow submission, and double-handed arm pose helpers
- * for standard wide/slim players and The Weird Guy stick-figure model.
+ * Shared 3D gauntlet geometry, emissive glow submission, and double-handed arm pose helpers
+ * for both Warden Gloves and Blaze Gauntlets on standard wide/slim players and The Weird Guy.
  */
 public final class WardenGlovesRenderHelper {
-	public static final Identifier TEXTURE = WeirdMod.id("textures/entity/warden_gloves.png");
-	public static final Identifier GLOW_TEXTURE = WeirdMod.id("textures/entity/warden_gloves_glow.png");
+	public enum GauntletStyle {
+		NONE(null, null),
+		WARDEN(
+				WeirdMod.id("textures/entity/warden_gloves.png"),
+				WeirdMod.id("textures/entity/warden_gloves_glow.png")
+		),
+		BLAZE(
+				WeirdMod.id("textures/entity/blaze_gauntlets.png"),
+				WeirdMod.id("textures/entity/blaze_gauntlets_glow.png")
+		);
+
+		public final Identifier texture;
+		public final Identifier glowTexture;
+
+		GauntletStyle(Identifier texture, Identifier glowTexture) {
+			this.texture = texture;
+			this.glowTexture = glowTexture;
+		}
+	}
+
+	public static final Identifier TEXTURE = GauntletStyle.WARDEN.texture;
+	public static final Identifier GLOW_TEXTURE = GauntletStyle.WARDEN.glowTexture;
 	private static final int FULL_BRIGHT = 0xF000F0;
 
 	private static ModelPart wideRightGlove;
@@ -42,10 +63,50 @@ public final class WardenGlovesRenderHelper {
 	private WardenGlovesRenderHelper() {
 	}
 
+	public static boolean isAnyGauntlet(ItemStack stack) {
+		return stack != null && (stack.is(ModItems.WARDEN_GLOVES) || stack.is(ModItems.BLAZE_GAUNTLETS));
+	}
+
+	public static GauntletStyle getStyleForStack(ItemStack stack) {
+		if (stack == null) {
+			return GauntletStyle.NONE;
+		}
+		if (stack.is(ModItems.WARDEN_GLOVES)) {
+			return GauntletStyle.WARDEN;
+		}
+		if (stack.is(ModItems.BLAZE_GAUNTLETS)) {
+			return GauntletStyle.BLAZE;
+		}
+		return GauntletStyle.NONE;
+	}
+
+	public static GauntletStyle getEquippedStyle(AvatarRenderState state) {
+		if (state == null) {
+			return GauntletStyle.NONE;
+		}
+		ItemStack mainStack = state.mainArm == HumanoidArm.LEFT ? state.leftHandItemStack : state.rightHandItemStack;
+		GauntletStyle mainStyle = getStyleForStack(mainStack);
+		if (mainStyle != GauntletStyle.NONE) {
+			return mainStyle;
+		}
+		ItemStack offStack = state.mainArm == HumanoidArm.LEFT ? state.rightHandItemStack : state.leftHandItemStack;
+		return getStyleForStack(offStack);
+	}
+
+	public static GauntletStyle getLocalPlayerStyle() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) {
+			return GauntletStyle.NONE;
+		}
+		GauntletStyle mainStyle = getStyleForStack(mc.player.getMainHandItem());
+		if (mainStyle != GauntletStyle.NONE) {
+			return mainStyle;
+		}
+		return getStyleForStack(mc.player.getOffhandItem());
+	}
+
 	public static boolean isWearingGloves(AvatarRenderState state) {
-		return state != null
-				&& (state.rightHandItemStack.is(ModItems.WARDEN_GLOVES)
-						|| state.leftHandItemStack.is(ModItems.WARDEN_GLOVES));
+		return getEquippedStyle(state) != GauntletStyle.NONE;
 	}
 
 	public static boolean isChargingGloves(AvatarRenderState state) {
@@ -53,17 +114,12 @@ public final class WardenGlovesRenderHelper {
 			return false;
 		}
 		HumanoidArm useArm = state.useItemHand.asArm(state.mainArm);
-		return (useArm == HumanoidArm.RIGHT && state.rightHandItemStack.is(ModItems.WARDEN_GLOVES))
-				|| (useArm == HumanoidArm.LEFT && state.leftHandItemStack.is(ModItems.WARDEN_GLOVES));
+		ItemStack activeStack = useArm == HumanoidArm.RIGHT ? state.rightHandItemStack : state.leftHandItemStack;
+		return isAnyGauntlet(activeStack);
 	}
 
 	public static boolean isLocalPlayerWearingGloves() {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) {
-			return false;
-		}
-		return mc.player.getMainHandItem().is(ModItems.WARDEN_GLOVES)
-				|| mc.player.getOffhandItem().is(ModItems.WARDEN_GLOVES);
+		return getLocalPlayerStyle() != GauntletStyle.NONE;
 	}
 
 	public static void applyArmPose(
@@ -100,7 +156,8 @@ public final class WardenGlovesRenderHelper {
 			int packedLight,
 			int overlay,
 			boolean right,
-			boolean slim
+			boolean slim,
+			GauntletStyle style
 	) {
 		ModelPart part;
 		if (slim) {
@@ -128,7 +185,7 @@ public final class WardenGlovesRenderHelper {
 				part = wideLeftGlove;
 			}
 		}
-		submitGlovePart(part, poseStack, collector, packedLight, overlay);
+		submitGlovePart(part, poseStack, collector, packedLight, overlay, style);
 	}
 
 	public static void submitWeirdGuyThirdPersonGlove(
@@ -136,7 +193,8 @@ public final class WardenGlovesRenderHelper {
 			SubmitNodeCollector collector,
 			int packedLight,
 			int overlay,
-			boolean right
+			boolean right,
+			GauntletStyle style
 	) {
 		ModelPart part;
 		if (right) {
@@ -150,7 +208,7 @@ public final class WardenGlovesRenderHelper {
 			}
 			part = weirdGuyThirdLeftGlove;
 		}
-		submitGlovePart(part, poseStack, collector, packedLight, overlay);
+		submitGlovePart(part, poseStack, collector, packedLight, overlay, style);
 	}
 
 	public static void submitWeirdGuyFirstPersonGlove(
@@ -158,7 +216,8 @@ public final class WardenGlovesRenderHelper {
 			SubmitNodeCollector collector,
 			int packedLight,
 			int overlay,
-			boolean right
+			boolean right,
+			GauntletStyle style
 	) {
 		ModelPart part;
 		if (right) {
@@ -172,7 +231,7 @@ public final class WardenGlovesRenderHelper {
 			}
 			part = weirdGuyFirstLeftGlove;
 		}
-		submitGlovePart(part, poseStack, collector, packedLight, overlay);
+		submitGlovePart(part, poseStack, collector, packedLight, overlay, style);
 	}
 
 	private static void submitGlovePart(
@@ -180,12 +239,16 @@ public final class WardenGlovesRenderHelper {
 			PoseStack poseStack,
 			SubmitNodeCollector collector,
 			int packedLight,
-			int overlay
+			int overlay,
+			GauntletStyle style
 	) {
+		if (style == null || style == GauntletStyle.NONE) {
+			return;
+		}
 		collector.submitModelPart(
 				part,
 				poseStack,
-				RenderTypes.entityCutout(TEXTURE),
+				RenderTypes.entityCutout(style.texture),
 				packedLight,
 				overlay,
 				null
@@ -193,7 +256,7 @@ public final class WardenGlovesRenderHelper {
 		collector.submitModelPart(
 				part,
 				poseStack,
-				RenderTypes.eyes(GLOW_TEXTURE),
+				RenderTypes.eyes(style.glowTexture),
 				FULL_BRIGHT,
 				OverlayTexture.NO_OVERLAY,
 				null

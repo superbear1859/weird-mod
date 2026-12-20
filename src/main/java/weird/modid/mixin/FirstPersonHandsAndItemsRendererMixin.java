@@ -20,11 +20,12 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
 import weird.modid.WandConfig;
+import weird.modid.client.WardenGlovesRenderHelper;
 import weird.modid.item.ModItems;
 
 /**
- * Replaces the flat first-person Warden Gloves sprite with BOTH gloved player hands raised together
- * and trembling slightly as the Sonic Boom charges up.
+ * Replaces the flat first-person gauntlet sprites (Warden Gloves & Blaze Gauntlets) with BOTH gloved player hands
+ * raised together and trembling slightly while charging up.
  */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public abstract class FirstPersonHandsAndItemsRendererMixin {
@@ -51,12 +52,15 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 		}
 		boolean usingMain = avatarState.useItemHand == InteractionHand.MAIN_HAND;
 		ItemStack activeStack = usingMain ? handsState.mainHandItem : handsState.offHandItem;
-		if (!activeStack.is(ModItems.WARDEN_GLOVES)) {
+		if (!WardenGlovesRenderHelper.isAnyGauntlet(activeStack)) {
 			return 0.0F;
 		}
 		int useDuration = usingMain ? handsState.mainHandUseDuration : handsState.offHandUseDuration;
 		float elapsed = useDuration - (handsState.useItemRemainingTicks - partialTick + 1.0F);
-		return Mth.clamp(elapsed / Math.max(1.0F, (float) WandConfig.getWardenChargeTicks()), 0.0F, 1.0F);
+		float chargeTicks = activeStack.is(ModItems.BLAZE_GAUNTLETS)
+				? (float) WandConfig.getBlazeChargeTicks()
+				: (float) WandConfig.getWardenChargeTicks();
+		return Mth.clamp(elapsed / Math.max(1.0F, chargeTicks), 0.0F, 1.0F);
 	}
 
 	@Unique
@@ -118,13 +122,13 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 		if (handsState.isScoping || playerRenderState.avatarRenderState == null) {
 			return;
 		}
-		boolean mainIsGloves = handsState.mainHandItem.is(ModItems.WARDEN_GLOVES);
-		boolean offIsGloves = handsState.offHandItem.is(ModItems.WARDEN_GLOVES);
+		boolean mainIsGloves = WardenGlovesRenderHelper.isAnyGauntlet(handsState.mainHandItem);
+		boolean offIsGloves = WardenGlovesRenderHelper.isAnyGauntlet(handsState.offHandItem);
 		if (!mainIsGloves && !offIsGloves) {
 			return;
 		}
 
-		if (itemStack.is(ModItems.WARDEN_GLOVES) || itemStack.isEmpty()) {
+		if (WardenGlovesRenderHelper.isAnyGauntlet(itemStack) || itemStack.isEmpty()) {
 			AvatarRenderState avatarState = playerRenderState.avatarRenderState;
 			if (!avatarState.isInvisible) {
 				boolean isMain = hand == InteractionHand.MAIN_HAND;
@@ -167,8 +171,8 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 				|| playerRenderState.avatarRenderState.isInvisible) {
 			return;
 		}
-		boolean mainIsGloves = handsState.mainHandItem.is(ModItems.WARDEN_GLOVES);
-		boolean offIsGloves = handsState.offHandItem.is(ModItems.WARDEN_GLOVES);
+		boolean mainIsGloves = WardenGlovesRenderHelper.isAnyGauntlet(handsState.mainHandItem);
+		boolean offIsGloves = WardenGlovesRenderHelper.isAnyGauntlet(handsState.offHandItem);
 		if (!mainIsGloves && !offIsGloves) {
 			return;
 		}

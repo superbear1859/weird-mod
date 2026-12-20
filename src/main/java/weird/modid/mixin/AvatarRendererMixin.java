@@ -137,7 +137,8 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 			boolean isSleeveVisible,
 			CallbackInfo ci
 	) {
-		if (WardenGlovesRenderHelper.isLocalPlayerWearingGloves()) {
+		WardenGlovesRenderHelper.GauntletStyle style = WardenGlovesRenderHelper.getLocalPlayerStyle();
+		if (style != WardenGlovesRenderHelper.GauntletStyle.NONE) {
 			ModelPart arm = this.getModel().rightArm;
 			poseStack.pushPose();
 			arm.translateAndRotate(poseStack);
@@ -147,7 +148,8 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 					packedLight,
 					OverlayTexture.NO_OVERLAY,
 					true,
-					this.weirdMod$slim
+					this.weirdMod$slim,
+					style
 			);
 			poseStack.popPose();
 		}
@@ -162,7 +164,8 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 			boolean isSleeveVisible,
 			CallbackInfo ci
 	) {
-		if (WardenGlovesRenderHelper.isLocalPlayerWearingGloves()) {
+		WardenGlovesRenderHelper.GauntletStyle style = WardenGlovesRenderHelper.getLocalPlayerStyle();
+		if (style != WardenGlovesRenderHelper.GauntletStyle.NONE) {
 			ModelPart arm = this.getModel().leftArm;
 			poseStack.pushPose();
 			arm.translateAndRotate(poseStack);
@@ -172,7 +175,8 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 					packedLight,
 					OverlayTexture.NO_OVERLAY,
 					false,
-					this.weirdMod$slim
+					this.weirdMod$slim,
+					style
 			);
 			poseStack.popPose();
 		}
@@ -199,7 +203,8 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 				OverlayTexture.NO_OVERLAY,
 				null
 		);
-		if (WardenGlovesRenderHelper.isLocalPlayerWearingGloves()) {
+		WardenGlovesRenderHelper.GauntletStyle style = WardenGlovesRenderHelper.getLocalPlayerStyle();
+		if (style != WardenGlovesRenderHelper.GauntletStyle.NONE) {
 			poseStack.pushPose();
 			arm.translateAndRotate(poseStack);
 			WardenGlovesRenderHelper.submitWeirdGuyFirstPersonGlove(
@@ -207,7 +212,8 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 					submitNodeCollector,
 					packedLight,
 					OverlayTexture.NO_OVERLAY,
-					right
+					right,
+					style
 			);
 			poseStack.popPose();
 		}

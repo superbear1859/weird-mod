@@ -13,10 +13,10 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
-import weird.modid.item.ModItems;
+import weird.modid.client.WardenGlovesRenderHelper;
 
 /**
- * Hides the flat 2D Warden Gloves sprite in third person because the gloves are worn on both hands as 3D gauntlets.
+ * Hides the flat 2D gauntlet sprite in third person because Warden Gloves and Blaze Gauntlets are worn on both hands.
  */
 @Mixin(ItemInHandLayer.class)
 public abstract class ItemInHandLayerMixin {
@@ -31,7 +31,7 @@ public abstract class ItemInHandLayerMixin {
 			int packedLight,
 			CallbackInfo ci
 	) {
-		if (itemStack.is(ModItems.WARDEN_GLOVES)) {
+		if (WardenGlovesRenderHelper.isAnyGauntlet(itemStack)) {
 			ci.cancel();
 		}
 	}

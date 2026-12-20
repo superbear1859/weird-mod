@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:blaze_rod",
+    "F": "minecraft:fire_charge",
+    "G": "minecraft:gold_ingot"
+  },
+  "pattern": [
+    "BFB",
+    "GBG",
+    "G G"
+  ],
+  "result": {
+    "id": "weird-mod:blaze_gauntlets"
+  }
+}

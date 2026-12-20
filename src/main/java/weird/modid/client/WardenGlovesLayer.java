@@ -31,7 +31,8 @@ public class WardenGlovesLayer extends RenderLayer<AvatarRenderState, PlayerMode
 			float yRot,
 			float xRot
 	) {
-		if (!WardenGlovesRenderHelper.isWearingGloves(state)) {
+		WardenGlovesRenderHelper.GauntletStyle style = WardenGlovesRenderHelper.getEquippedStyle(state);
+		if (style == WardenGlovesRenderHelper.GauntletStyle.NONE) {
 			return;
 		}
 		if (state.isInvisible && state.isInvisibleToPlayer) {
@@ -50,7 +51,8 @@ public class WardenGlovesLayer extends RenderLayer<AvatarRenderState, PlayerMode
 					submitNodeCollector,
 					packedLight,
 					overlay,
-					true
+					true,
+					style
 			);
 			poseStack.popPose();
 
@@ -61,7 +63,8 @@ public class WardenGlovesLayer extends RenderLayer<AvatarRenderState, PlayerMode
 					submitNodeCollector,
 					packedLight,
 					overlay,
-					false
+					false,
+					style
 			);
 			poseStack.popPose();
 		} else {
@@ -76,7 +79,8 @@ public class WardenGlovesLayer extends RenderLayer<AvatarRenderState, PlayerMode
 					packedLight,
 					overlay,
 					true,
-					this.slim
+					this.slim,
+					style
 			);
 			poseStack.popPose();
 
@@ -89,7 +93,8 @@ public class WardenGlovesLayer extends RenderLayer<AvatarRenderState, PlayerMode
 					packedLight,
 					overlay,
 					false,
-					this.slim
+					this.slim,
+					style
 			);
 			poseStack.popPose();
 		}

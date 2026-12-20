@@ -172,6 +172,22 @@ public final class WandConfig {
 	public static final double MIN_JETPACK_CLIMB = 0.2;
 	public static final double MAX_JETPACK_CLIMB = 4.0;
 
+	public static final int DEFAULT_BLAZE_BURST_COUNT = 3;
+	public static final int MIN_BLAZE_BURST_COUNT = 1;
+	public static final int MAX_BLAZE_BURST_COUNT = 20;
+
+	public static final double DEFAULT_BLAZE_SPEED = 1.6;
+	public static final double MIN_BLAZE_SPEED = 0.5;
+	public static final double MAX_BLAZE_SPEED = 5.0;
+
+	public static final int DEFAULT_BLAZE_CHARGE_TICKS = 8;
+	public static final int MIN_BLAZE_CHARGE_TICKS = 1;
+	public static final int MAX_BLAZE_CHARGE_TICKS = 60;
+
+	public static final int DEFAULT_BLAZE_COOLDOWN = 16;
+	public static final int MIN_BLAZE_COOLDOWN = 0;
+	public static final int MAX_BLAZE_COOLDOWN = 200;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -224,6 +240,11 @@ public final class WandConfig {
 	private static volatile double jetpackSpeed = DEFAULT_JETPACK_SPEED;
 	private static volatile double jetpackTurbo = DEFAULT_JETPACK_TURBO;
 	private static volatile double jetpackClimb = DEFAULT_JETPACK_CLIMB;
+
+	private static volatile int blazeBurstCount = DEFAULT_BLAZE_BURST_COUNT;
+	private static volatile double blazeSpeed = DEFAULT_BLAZE_SPEED;
+	private static volatile int blazeChargeTicks = DEFAULT_BLAZE_CHARGE_TICKS;
+	private static volatile int blazeCooldown = DEFAULT_BLAZE_COOLDOWN;
 
 	private WandConfig() {
 	}
@@ -606,6 +627,42 @@ public final class WandConfig {
 		return jetpackClimb;
 	}
 
+	public static int getBlazeBurstCount() {
+		return blazeBurstCount;
+	}
+
+	public static int setBlazeBurstCount(int value) {
+		blazeBurstCount = Math.clamp(value, MIN_BLAZE_BURST_COUNT, MAX_BLAZE_BURST_COUNT);
+		return blazeBurstCount;
+	}
+
+	public static double getBlazeSpeed() {
+		return blazeSpeed;
+	}
+
+	public static double setBlazeSpeed(double value) {
+		blazeSpeed = Math.clamp(value, MIN_BLAZE_SPEED, MAX_BLAZE_SPEED);
+		return blazeSpeed;
+	}
+
+	public static int getBlazeChargeTicks() {
+		return blazeChargeTicks;
+	}
+
+	public static int setBlazeChargeTicks(int value) {
+		blazeChargeTicks = Math.clamp(value, MIN_BLAZE_CHARGE_TICKS, MAX_BLAZE_CHARGE_TICKS);
+		return blazeChargeTicks;
+	}
+
+	public static int getBlazeCooldown() {
+		return blazeCooldown;
+	}
+
+	public static int setBlazeCooldown(int value) {
+		blazeCooldown = Math.clamp(value, MIN_BLAZE_COOLDOWN, MAX_BLAZE_COOLDOWN);
+		return blazeCooldown;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -649,5 +706,9 @@ public final class WandConfig {
 		jetpackSpeed = DEFAULT_JETPACK_SPEED;
 		jetpackTurbo = DEFAULT_JETPACK_TURBO;
 		jetpackClimb = DEFAULT_JETPACK_CLIMB;
+		blazeBurstCount = DEFAULT_BLAZE_BURST_COUNT;
+		blazeSpeed = DEFAULT_BLAZE_SPEED;
+		blazeChargeTicks = DEFAULT_BLAZE_CHARGE_TICKS;
+		blazeCooldown = DEFAULT_BLAZE_COOLDOWN;
 	}
 }

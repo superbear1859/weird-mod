@@ -707,6 +707,70 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("blaze_burst_count")
+												.then(Commands.argument(
+														"count",
+														IntegerArgumentType.integer(WandConfig.MIN_BLAZE_BURST_COUNT, WandConfig.MAX_BLAZE_BURST_COUNT)
+												).executes(ctx -> {
+													int count = WandConfig.setBlazeBurstCount(
+															IntegerArgumentType.getInteger(ctx, "count")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Blaze Gauntlets volley set to " + count + " Fire Charges!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("blaze_speed")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_BLAZE_SPEED, WandConfig.MAX_BLAZE_SPEED)
+												).executes(ctx -> {
+													double speed = WandConfig.setBlazeSpeed(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Blaze Gauntlets fire charge speed set to " + speed + "!")
+																	.withStyle(ChatFormatting.GOLD),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("blaze_charge_ticks")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_BLAZE_CHARGE_TICKS, WandConfig.MAX_BLAZE_CHARGE_TICKS)
+												).executes(ctx -> {
+													int ticks = WandConfig.setBlazeChargeTicks(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Blaze Gauntlets heat-up time set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.YELLOW),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("blaze_cooldown")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_BLAZE_COOLDOWN, WandConfig.MAX_BLAZE_COOLDOWN)
+												).executes(ctx -> {
+													int ticks = WandConfig.setBlazeCooldown(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Blaze Gauntlets cooldown set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.YELLOW),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -881,7 +945,15 @@ public final class WeirdModCommands {
 																	+ WandConfig.getJetpackTurbo()
 																	+ "x, jetpack_climb: "
 																	+ WandConfig.getJetpackClimb()
-																	+ ", skin: "
+																	+ ", blaze_burst_count: "
+																	+ WandConfig.getBlazeBurstCount()
+																	+ ", blaze_speed: "
+																	+ WandConfig.getBlazeSpeed()
+																	+ ", blaze_charge_ticks: "
+																	+ WandConfig.getBlazeChargeTicks()
+																	+ ", blaze_cooldown: "
+																	+ WandConfig.getBlazeCooldown()
+																	+ " ticks, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()

@@ -114,6 +114,10 @@ public final class ModItems {
 			"warden_gloves",
 			properties -> new WardenGlovesItem(properties.stacksTo(1).rarity(Rarity.EPIC))
 	);
+	public static final Item BLAZE_GAUNTLETS = registerItem(
+			"blaze_gauntlets",
+			properties -> new BlazeGauntletsItem(properties.stacksTo(1).rarity(Rarity.EPIC))
+	);
 	public static final Item JETPACK = registerItem(
 			"jetpack",
 			properties -> new JetpackItem(
@@ -160,6 +164,7 @@ public final class ModItems {
 					output.accept(WEIRD_BOOTS);
 					output.accept(FIRE_TNT);
 					output.accept(WARDEN_GLOVES);
+					output.accept(BLAZE_GAUNTLETS);
 					output.accept(JETPACK);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
