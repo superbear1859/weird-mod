@@ -1,15 +1,15 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Weird Guy Skins v1.0.20",
+    "name": "Weird Guy Skins v1.0.21",
     "uuid": "e4a7c218-5f3b-49d1-8c62-7b1e9a4d5015",
-    "version": [1, 0, 20]
+    "version": [1, 0, 21]
   },
   "modules": [
     {
       "type": "skin_pack",
       "uuid": "7d1b9f42-8c6e-4a23-9e51-2f8c3a6b7015",
-      "version": [1, 0, 20]
+      "version": [1, 0, 21]
     }
   ]
 }
