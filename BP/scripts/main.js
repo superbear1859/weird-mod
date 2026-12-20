@@ -2733,8 +2733,8 @@ function tickJetpackPlayer(player) {
   const fwd = hLen > 1e-4 ? { x: look.x / hLen, z: look.z / hLen } : { x: 0, z: 1 };
   const right = { x: -fwd.z, z: fwd.x };
 
-  let dirX = fwd.x * moveY + right.x * moveX;
-  let dirZ = fwd.z * moveY + right.z * moveX;
+  let dirX = fwd.x * moveY - right.x * moveX;
+  let dirZ = fwd.z * moveY - right.z * moveX;
   const dirLen = Math.hypot(dirX, dirZ);
   if (dirLen > 1e-4) {
     dirX /= dirLen;
