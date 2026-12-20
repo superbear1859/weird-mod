@@ -180,9 +180,9 @@ public final class WandConfig {
 	public static final double MIN_BLAZE_SPEED = 0.5;
 	public static final double MAX_BLAZE_SPEED = 5.0;
 
-	public static final int DEFAULT_BLAZE_CHARGE_TICKS = 8;
+	public static final int DEFAULT_BLAZE_CHARGE_TICKS = 24;
 	public static final int MIN_BLAZE_CHARGE_TICKS = 1;
-	public static final int MAX_BLAZE_CHARGE_TICKS = 60;
+	public static final int MAX_BLAZE_CHARGE_TICKS = 100;
 
 	public static final int DEFAULT_BLAZE_COOLDOWN = 16;
 	public static final int MIN_BLAZE_COOLDOWN = 0;

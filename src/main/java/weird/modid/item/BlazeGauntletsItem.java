@@ -135,6 +135,18 @@ public class BlazeGauntletsItem extends Item {
 					serverLevel.sendParticles(ParticleTypes.SMOKE, center.x, center.y, center.z, 1, 0.12, 0.12, 0.12, 0.02);
 				}
 			}
+			if (elapsed > 0 && elapsed % 6 == 0) {
+				serverLevel.playSound(
+						null,
+						player.getX(),
+						player.getY(),
+						player.getZ(),
+						SoundEvents.BLAZE_BURN,
+						SoundSource.PLAYERS,
+						0.55F,
+						1.0F + 0.55F * (float) frac
+				);
+			}
 
 			if (player instanceof ServerPlayer serverPlayer) {
 				int filled = (int) Math.round(frac * 8.0);
