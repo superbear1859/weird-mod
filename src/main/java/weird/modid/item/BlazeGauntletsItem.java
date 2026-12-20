@@ -169,7 +169,7 @@ public class BlazeGauntletsItem extends Item {
 
 		int shotIndex = burstOffset / BURST_GAP_TICKS;
 		if (shotIndex < burstCount) {
-			fireSingleFireCharge(serverLevel, player, shotIndex, burstCount, showParticles);
+			fireSingleFireCharge(serverLevel, player, shotIndex, burstCount);
 		}
 		if (shotIndex + 1 >= burstCount) {
 			int cooldown = WandConfig.getBlazeCooldown();
@@ -206,8 +206,7 @@ public class BlazeGauntletsItem extends Item {
 			ServerLevel level,
 			Player player,
 			int shotIndex,
-			int burstCount,
-			boolean showParticles
+			int burstCount
 	) {
 		Vec3 look = player.getLookAngle();
 		Vec3 dir = look.lengthSqr() > 1.0E-6 ? look.normalize() : new Vec3(0.0, 0.0, 1.0);
@@ -235,11 +234,9 @@ public class BlazeGauntletsItem extends Item {
 		fireball.accelerationPower = Math.max(0.1, speed * 0.12);
 		level.addFreshEntity(fireball);
 
-		if (showParticles) {
-			level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 8, 0.08, 0.08, 0.08, 0.06);
-			level.sendParticles(ParticleTypes.LAVA, muzzle.x, muzzle.y, muzzle.z, 3, 0.05, 0.05, 0.05, 0.05);
-			level.sendParticles(BLAZE_GOLD, muzzle.x, muzzle.y, muzzle.z, 4, 0.06, 0.06, 0.06, 0.02);
-		}
+		level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 8, 0.08, 0.08, 0.08, 0.06);
+		level.sendParticles(ParticleTypes.LAVA, muzzle.x, muzzle.y, muzzle.z, 3, 0.05, 0.05, 0.05, 0.05);
+		level.sendParticles(BLAZE_GOLD, muzzle.x, muzzle.y, muzzle.z, 4, 0.06, 0.06, 0.06, 0.02);
 
 		float pitchStep = 0.95F + 0.10F * Math.min(shotIndex, 6);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.15F, pitchStep);

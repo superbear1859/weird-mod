@@ -202,26 +202,23 @@ public class WardenGlovesItem extends Item {
 		Vec3 right = dir.cross(ref).normalize();
 		Vec3 up = right.cross(dir).normalize();
 
-		boolean showParticles = !InvisibleArmorHelper.areParticlesHidden(stack);
-		if (showParticles) {
-			// Pierce straight through blocks with unmistakable Warden Sonic Boom rings!
-			int boomSteps = Math.max(4, (int) Math.ceil(range / 1.2));
-			for (int i = 1; i <= boomSteps; i++) {
-				double d = Math.min(range, i * 1.2);
-				Vec3 p = start.add(dir.scale(d));
-				level.sendParticles(ParticleTypes.SONIC_BOOM, p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
+		// Pierce straight through blocks with unmistakable Warden Sonic Boom rings!
+		int boomSteps = Math.max(4, (int) Math.ceil(range / 1.2));
+		for (int i = 1; i <= boomSteps; i++) {
+			double d = Math.min(range, i * 1.2);
+			Vec3 p = start.add(dir.scale(d));
+			level.sendParticles(ParticleTypes.SONIC_BOOM, p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
 
-				double theta = i * 0.7;
-				Vec3 swirl = right.scale(Math.cos(theta) * 0.45).add(up.scale(Math.sin(theta) * 0.45));
-				Vec3 s1 = p.add(swirl);
-				Vec3 s2 = p.subtract(swirl);
-				level.sendParticles(SCULK_CYAN, s1.x, s1.y, s1.z, 2, 0.08, 0.08, 0.08, 0.02);
-				level.sendParticles(SCULK_TEAL, s2.x, s2.y, s2.z, 2, 0.08, 0.08, 0.08, 0.02);
-				if (i % 2 == 0) {
-					level.sendParticles(SCULK_DARK, p.x, p.y, p.z, 2, 0.14, 0.14, 0.14, 0.01);
-					level.sendParticles(ParticleTypes.SCULK_SOUL, p.x, p.y, p.z, 2, 0.16, 0.16, 0.16, 0.04);
-					level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, p.x, p.y, p.z, 1, 0.16, 0.16, 0.16, 0.04);
-				}
+			double theta = i * 0.7;
+			Vec3 swirl = right.scale(Math.cos(theta) * 0.45).add(up.scale(Math.sin(theta) * 0.45));
+			Vec3 s1 = p.add(swirl);
+			Vec3 s2 = p.subtract(swirl);
+			level.sendParticles(SCULK_CYAN, s1.x, s1.y, s1.z, 2, 0.08, 0.08, 0.08, 0.02);
+			level.sendParticles(SCULK_TEAL, s2.x, s2.y, s2.z, 2, 0.08, 0.08, 0.08, 0.02);
+			if (i % 2 == 0) {
+				level.sendParticles(SCULK_DARK, p.x, p.y, p.z, 2, 0.14, 0.14, 0.14, 0.01);
+				level.sendParticles(ParticleTypes.SCULK_SOUL, p.x, p.y, p.z, 2, 0.16, 0.16, 0.16, 0.04);
+				level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, p.x, p.y, p.z, 1, 0.16, 0.16, 0.16, 0.04);
 			}
 		}
 
@@ -266,11 +263,9 @@ public class WardenGlovesItem extends Item {
 				target.hurtServer(level, boomSource, damage);
 				target.push(dir.x * knockback, 0.45 * Math.min(2.0, knockback * 0.5), dir.z * knockback);
 				target.syncVelocity = true;
-				if (showParticles) {
-					double my = target.getY() + target.getBbHeight() * 0.5;
-					level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, target.getX(), my, target.getZ(), 10, 0.35, 0.45, 0.35, 0.08);
-					level.sendParticles(ParticleTypes.SCULK_SOUL, target.getX(), my, target.getZ(), 6, 0.3, 0.4, 0.3, 0.06);
-				}
+				double my = target.getY() + target.getBbHeight() * 0.5;
+				level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, target.getX(), my, target.getZ(), 10, 0.35, 0.45, 0.35, 0.08);
+				level.sendParticles(ParticleTypes.SCULK_SOUL, target.getX(), my, target.getZ(), 6, 0.3, 0.4, 0.3, 0.06);
 				hits++;
 			}
 		}
