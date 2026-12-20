@@ -132,7 +132,7 @@
           "v.wg_gloves_charge = (v.wg_gloves && query.is_using_item) ? 1.0 : 0.0;",
           "v.wg_jetpack = query.is_item_name_any('slot.armor.chest', 'weird_mod:jetpack') ? 1.0 : 0.0;",
           "v.wg_jp_thrust = (!(variable.is_paperdoll ?? 0.0) && v.wg_jetpack && !query.is_on_ground && !(v.wg_in_golem ?? 0.0) && !query.is_swimming) ? 1.0 : 0.0;",
-          "v.wg_jp_turbo = (v.wg_jp_thrust && (query.is_sprinting || query.ground_speed > 1.2 || math.sqrt(math.pow(query.position_delta(0), 2.0) + math.pow(query.position_delta(2), 2.0)) > 0.65)) ? 1.0 : 0.0;"
+          "v.wg_jp_turbo = (v.wg_jp_thrust && (query.is_sprinting || query.ground_speed > 0.85 || math.sqrt(math.pow(query.position_delta(0), 2.0) + math.pow(query.position_delta(2), 2.0)) > 0.45)) ? 1.0 : 0.0;"
         ],
         "animate": [
           "root",

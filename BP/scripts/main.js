@@ -2669,7 +2669,16 @@ function tickJetpackPlayer(player) {
 
   let state = jetpackStates.get(player.id);
   if (!state) {
-    state = { wasThrusting: false, wasTurbo: false, activeTicks: 0, lastPos: player.location };
+    state = {
+      wasThrusting: false,
+      wasTurbo: false,
+      wasJumpPressed: false,
+      lastJumpTapTick: -999,
+      turboLatched: false,
+      idleAirTicks: 0,
+      activeTicks: 0,
+      lastPos: player.location,
+    };
     jetpackStates.set(player.id, state);
   }
 
@@ -2683,8 +2692,42 @@ function tickJetpackPlayer(player) {
     moveY = mv.y;
   } catch {}
 
+  const tick = system.currentTick;
   const hasMove = Math.abs(moveX) > 0.05 || Math.abs(moveY) > 0.05;
-  const wantTurbo = Boolean(player.isSprinting) && (hasMove || jumpPressed);
+  const isSneaking = Boolean(player.isSneaking);
+  const onGround = Boolean(player.isOnGround);
+  const isCreativeFly = Boolean(player.isFlying);
+  const isSprinting = Boolean(player.isSprinting);
+
+  // Double-tap Jump mid-air toggles/activates ULTRA TURBO (works great on iPad touch controls!)
+  const jumpJustPressed = jumpPressed && !state.wasJumpPressed;
+  state.wasJumpPressed = jumpPressed;
+  if (jumpJustPressed) {
+    if (!onGround && !isCreativeFly && tick - state.lastJumpTapTick <= 12) {
+      state.turboLatched = !state.turboLatched;
+      state.lastJumpTapTick = -999;
+    } else {
+      state.lastJumpTapTick = tick;
+    }
+  }
+
+  // Latch turbo whenever player sprints while taking off or flying!
+  if (isSprinting && (hasMove || jumpPressed || !onGround)) {
+    state.turboLatched = true;
+    state.idleAirTicks = 0;
+  } else if (isSneaking || (onGround && !isSprinting)) {
+    state.turboLatched = false;
+    state.idleAirTicks = 0;
+  } else if (!hasMove && !jumpPressed) {
+    state.idleAirTicks += 1;
+    if (state.idleAirTicks > 12) {
+      state.turboLatched = false;
+    }
+  } else {
+    state.idleAirTicks = 0;
+  }
+
+  const wantTurbo = (isSprinting || state.turboLatched) && (hasMove || jumpPressed);
   const look = normalizeVec(player.getViewDirection());
   const hLen = Math.hypot(look.x, look.z);
   const fwd = hLen > 1e-4 ? { x: look.x / hLen, z: look.z / hLen } : { x: 0, z: 1 };
@@ -2697,26 +2740,32 @@ function tickJetpackPlayer(player) {
     dirX /= dirLen;
     dirZ /= dirLen;
   } else {
-    dirX = 0;
-    dirZ = 0;
+    dirX = fwd.x;
+    dirZ = fwd.z;
   }
 
   const baseSpeed = getConfig("jetpack_speed");
   const turboMult = wantTurbo ? getConfig("jetpack_turbo") : 1.0;
   const climbSpeed = getConfig("jetpack_climb");
   const vel = player.getVelocity();
-  const isSneaking = Boolean(player.isSneaking);
-  const onGround = Boolean(player.isOnGround);
-  const isCreativeFly = Boolean(player.isFlying);
 
   let thrusting = false;
   if (isCreativeFly) {
     if (hasMove || jumpPressed || isSneaking) {
       thrusting = true;
+      if (wantTurbo && hasMove) {
+        const hTarget = Math.min(2.4, baseSpeed * 0.36 * turboMult);
+        const dvx = dirX * hTarget - vel.x;
+        const dvz = dirZ * hTarget - vel.z;
+        const vy = jumpPressed ? Math.min(1.0, climbSpeed * 0.45) : (isSneaking ? -0.45 : 0.0);
+        try {
+          player.applyKnockback({ x: dvx * 0.75, z: dvz * 0.75 }, vy);
+        } catch {}
+      }
     }
   } else if (jumpPressed) {
     thrusting = true;
-    const hTarget = Math.min(2.6, baseSpeed * 0.44 * turboMult);
+    const hTarget = hasMove ? Math.min(2.6, baseSpeed * 0.44 * turboMult) : 0;
     let yTarget;
     if (!hasMove) {
       yTarget = Math.min(1.4, climbSpeed * 0.56 * (wantTurbo ? 1.35 : 1.0));
@@ -2797,7 +2846,7 @@ function tickJetpackPlayer(player) {
       player.onScreenDisplay.setActionBar(
         turbo
           ? `§b§l⚡ ULTRA TURBO  ${blocksPerSec} bl/s!! ⚡`
-          : `§6JETPACK  ${blocksPerSec} bl/s  §7[Sprint for TURBO]`
+          : `§6JETPACK  ${blocksPerSec} bl/s  §7[Sprint or 2x Jump for TURBO]`
       );
     }
     state.activeTicks++;
