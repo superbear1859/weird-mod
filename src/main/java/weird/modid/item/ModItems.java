@@ -107,6 +107,10 @@ public final class ModItems {
 					properties.useBlockDescriptionPrefix().rarity(Rarity.RARE)
 			)
 	);
+	public static final Item WARDEN_GLOVES = registerItem(
+			"warden_gloves",
+			properties -> new WardenGlovesItem(properties.stacksTo(1).rarity(Rarity.EPIC))
+	);
 
 	private ModItems() {
 	}
@@ -135,6 +139,7 @@ public final class ModItems {
 					output.accept(WEIRD_LEGGINGS);
 					output.accept(WEIRD_BOOTS);
 					output.accept(FIRE_TNT);
+					output.accept(WARDEN_GLOVES);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
 				.register(output -> output.accept(FIERY_GUNPOWDER));

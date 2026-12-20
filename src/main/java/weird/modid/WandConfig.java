@@ -140,6 +140,26 @@ public final class WandConfig {
 	public static final int MIN_FIRE_TNT_FUSE = 5;
 	public static final int MAX_FIRE_TNT_FUSE = 200;
 
+	public static final double DEFAULT_WARDEN_DAMAGE = 24.0;
+	public static final double MIN_WARDEN_DAMAGE = 2.0;
+	public static final double MAX_WARDEN_DAMAGE = 200.0;
+
+	public static final double DEFAULT_WARDEN_RANGE = 32.0;
+	public static final double MIN_WARDEN_RANGE = 8.0;
+	public static final double MAX_WARDEN_RANGE = 128.0;
+
+	public static final int DEFAULT_WARDEN_CHARGE_TICKS = 24;
+	public static final int MIN_WARDEN_CHARGE_TICKS = 1;
+	public static final int MAX_WARDEN_CHARGE_TICKS = 100;
+
+	public static final int DEFAULT_WARDEN_COOLDOWN = 25;
+	public static final int MIN_WARDEN_COOLDOWN = 0;
+	public static final int MAX_WARDEN_COOLDOWN = 200;
+
+	public static final double DEFAULT_WARDEN_KNOCKBACK = 2.5;
+	public static final double MIN_WARDEN_KNOCKBACK = 0.0;
+	public static final double MAX_WARDEN_KNOCKBACK = 10.0;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -182,6 +202,12 @@ public final class WandConfig {
 	private static volatile double fireTntPower = DEFAULT_FIRE_TNT_POWER;
 	private static volatile int fireTntFireballs = DEFAULT_FIRE_TNT_FIREBALLS;
 	private static volatile int fireTntFuse = DEFAULT_FIRE_TNT_FUSE;
+
+	private static volatile double wardenDamage = DEFAULT_WARDEN_DAMAGE;
+	private static volatile double wardenRange = DEFAULT_WARDEN_RANGE;
+	private static volatile int wardenChargeTicks = DEFAULT_WARDEN_CHARGE_TICKS;
+	private static volatile int wardenCooldown = DEFAULT_WARDEN_COOLDOWN;
+	private static volatile double wardenKnockback = DEFAULT_WARDEN_KNOCKBACK;
 
 	private WandConfig() {
 	}
@@ -492,6 +518,51 @@ public final class WandConfig {
 		return fireTntFuse;
 	}
 
+	public static double getWardenDamage() {
+		return wardenDamage;
+	}
+
+	public static double setWardenDamage(double value) {
+		wardenDamage = Math.clamp(value, MIN_WARDEN_DAMAGE, MAX_WARDEN_DAMAGE);
+		return wardenDamage;
+	}
+
+	public static double getWardenRange() {
+		return wardenRange;
+	}
+
+	public static double setWardenRange(double value) {
+		wardenRange = Math.clamp(value, MIN_WARDEN_RANGE, MAX_WARDEN_RANGE);
+		return wardenRange;
+	}
+
+	public static int getWardenChargeTicks() {
+		return wardenChargeTicks;
+	}
+
+	public static int setWardenChargeTicks(int value) {
+		wardenChargeTicks = Math.clamp(value, MIN_WARDEN_CHARGE_TICKS, MAX_WARDEN_CHARGE_TICKS);
+		return wardenChargeTicks;
+	}
+
+	public static int getWardenCooldown() {
+		return wardenCooldown;
+	}
+
+	public static int setWardenCooldown(int value) {
+		wardenCooldown = Math.clamp(value, MIN_WARDEN_COOLDOWN, MAX_WARDEN_COOLDOWN);
+		return wardenCooldown;
+	}
+
+	public static double getWardenKnockback() {
+		return wardenKnockback;
+	}
+
+	public static double setWardenKnockback(double value) {
+		wardenKnockback = Math.clamp(value, MIN_WARDEN_KNOCKBACK, MAX_WARDEN_KNOCKBACK);
+		return wardenKnockback;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -527,5 +598,10 @@ public final class WandConfig {
 		fireTntPower = DEFAULT_FIRE_TNT_POWER;
 		fireTntFireballs = DEFAULT_FIRE_TNT_FIREBALLS;
 		fireTntFuse = DEFAULT_FIRE_TNT_FUSE;
+		wardenDamage = DEFAULT_WARDEN_DAMAGE;
+		wardenRange = DEFAULT_WARDEN_RANGE;
+		wardenChargeTicks = DEFAULT_WARDEN_CHARGE_TICKS;
+		wardenCooldown = DEFAULT_WARDEN_COOLDOWN;
+		wardenKnockback = DEFAULT_WARDEN_KNOCKBACK;
 	}
 }

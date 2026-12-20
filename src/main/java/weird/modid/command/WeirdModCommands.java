@@ -576,6 +576,89 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("warden_damage")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_WARDEN_DAMAGE, WandConfig.MAX_WARDEN_DAMAGE)
+												).executes(ctx -> {
+													double damage = WandConfig.setWardenDamage(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Warden Gloves sonic boom damage set to " + damage + "!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("warden_range")
+												.then(Commands.argument(
+														"blocks",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_WARDEN_RANGE, WandConfig.MAX_WARDEN_RANGE)
+												).executes(ctx -> {
+													double range = WandConfig.setWardenRange(
+															DoubleArgumentType.getDouble(ctx, "blocks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Warden Gloves sonic boom range set to " + range + " blocks!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("warden_charge_ticks")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_WARDEN_CHARGE_TICKS, WandConfig.MAX_WARDEN_CHARGE_TICKS)
+												).executes(ctx -> {
+													int ticks = WandConfig.setWardenChargeTicks(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal(
+																	ticks <= 1
+																			? "Warden Gloves set to INSTANT Sonic Boom!"
+																			: "Warden Gloves charge time set to " + ticks + " ticks!"
+															).withStyle(ChatFormatting.DARK_AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("warden_cooldown")
+												.then(Commands.argument(
+														"ticks",
+														IntegerArgumentType.integer(WandConfig.MIN_WARDEN_COOLDOWN, WandConfig.MAX_WARDEN_COOLDOWN)
+												).executes(ctx -> {
+													int ticks = WandConfig.setWardenCooldown(
+															IntegerArgumentType.getInteger(ctx, "ticks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Warden Gloves cooldown set to " + ticks + " ticks!")
+																	.withStyle(ChatFormatting.DARK_AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
+										.then(Commands.literal("warden_knockback")
+												.then(Commands.argument(
+														"value",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_WARDEN_KNOCKBACK, WandConfig.MAX_WARDEN_KNOCKBACK)
+												).executes(ctx -> {
+													double kb = WandConfig.setWardenKnockback(
+															DoubleArgumentType.getDouble(ctx, "value")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Warden Gloves knockback set to " + kb + "x!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -734,7 +817,17 @@ public final class WeirdModCommands {
 																	+ WandConfig.getFireTntFireballs()
 																	+ ", fire_tnt_fuse: "
 																	+ WandConfig.getFireTntFuse()
-																	+ " ticks, skin: "
+																	+ " ticks, warden_damage: "
+																	+ WandConfig.getWardenDamage()
+																	+ ", warden_range: "
+																	+ WandConfig.getWardenRange()
+																	+ " blocks, warden_charge_ticks: "
+																	+ WandConfig.getWardenChargeTicks()
+																	+ ", warden_cooldown: "
+																	+ WandConfig.getWardenCooldown()
+																	+ " ticks, warden_knockback: "
+																	+ WandConfig.getWardenKnockback()
+																	+ "x, skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()
