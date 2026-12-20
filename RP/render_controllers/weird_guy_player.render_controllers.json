@@ -78,6 +78,18 @@
         }
       ]
     },
+    "controller.render.weird_mod.warden_gloves_hidden": {
+      "geometry": "Geometry.default",
+      "materials": [
+        { "*": "Material.default" }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        { "*": false }
+      ]
+    },
     "controller.render.weird_mod.warden_gloves": {
       "geometry": "Geometry.warden_gloves",
       "materials": [
