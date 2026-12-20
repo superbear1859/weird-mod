@@ -1,0 +1,57 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "weird_mod:hyper_creeper",
+      "materials": {
+        "default": "entity_alphatest",
+        "glow": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/hyper_creeper/hyper_creeper",
+        "glow": "textures/entity/hyper_creeper/hyper_creeper_glow"
+      },
+      "geometry": {
+        "default": "geometry.weird_mod.hyper_creeper"
+      },
+      "animations": {
+        "walk": "animation.hyper_creeper.walk",
+        "to_arms": "animation.hyper_creeper.transform_to_arms",
+        "to_legs": "animation.hyper_creeper.transform_to_legs",
+        "arms_idle": "animation.hyper_creeper.arms_idle",
+        "legs_idle": "animation.hyper_creeper.legs_idle",
+        "slash": "animation.hyper_creeper.slash",
+        "block": "animation.hyper_creeper.block",
+        "swim": "animation.hyper_creeper.swim",
+        "charged_pulse": "animation.hyper_creeper.charged_pulse",
+        "ctrl_stance": "controller.animation.hyper_creeper.stance",
+        "ctrl_action": "controller.animation.hyper_creeper.action"
+      },
+      "scripts": {
+        "pre_animation": [
+          "variable.hc_arms = query.property('weird_mod:arms_out');",
+          "variable.hc_blocking = query.property('weird_mod:blocking');",
+          "variable.hc_charged = query.property('weird_mod:charged');",
+          "variable.hc_lava = query.property('weird_mod:in_lava');",
+          "variable.hc_swing = query.property('weird_mod:swinging');",
+          "variable.hc_swell = query.property('weird_mod:swelling');"
+        ],
+        "animate": [
+          "walk",
+          "ctrl_stance",
+          "ctrl_action",
+          { "swim": "variable.hc_lava" },
+          { "charged_pulse": "variable.hc_charged || variable.hc_swell" }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.weird_mod.hyper_creeper",
+        "controller.render.weird_mod.hyper_creeper_glow"
+      ],
+      "spawn_egg": {
+        "texture": "weird_mod_hyper_creeper_spawn_egg",
+        "texture_index": 0
+      }
+    }
+  }
+}

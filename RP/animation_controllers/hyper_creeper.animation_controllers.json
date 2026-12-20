@@ -1,0 +1,60 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.hyper_creeper.stance": {
+      "initial_state": "legs",
+      "states": {
+        "legs": {
+          "animations": ["legs_idle"],
+          "transitions": [
+            { "to_arms": "variable.hc_arms" }
+          ]
+        },
+        "to_arms": {
+          "animations": ["to_arms"],
+          "transitions": [
+            { "arms": "query.all_animations_finished" },
+            { "to_legs": "!variable.hc_arms" }
+          ]
+        },
+        "arms": {
+          "animations": ["arms_idle"],
+          "transitions": [
+            { "to_legs": "!variable.hc_arms" }
+          ]
+        },
+        "to_legs": {
+          "animations": ["to_legs"],
+          "transitions": [
+            { "legs": "query.all_animations_finished" },
+            { "to_arms": "variable.hc_arms" }
+          ]
+        }
+      }
+    },
+    "controller.animation.hyper_creeper.action": {
+      "initial_state": "idle",
+      "states": {
+        "idle": {
+          "transitions": [
+            { "slash": "variable.hc_swing == 1 && variable.hc_arms" },
+            { "block": "variable.hc_blocking && variable.hc_arms" }
+          ]
+        },
+        "slash": {
+          "animations": ["slash"],
+          "transitions": [
+            { "idle": "query.all_animations_finished || !variable.hc_arms" }
+          ]
+        },
+        "block": {
+          "animations": ["block"],
+          "transitions": [
+            { "idle": "!variable.hc_blocking || !variable.hc_arms" },
+            { "slash": "variable.hc_swing == 1 && variable.hc_arms" }
+          ]
+        }
+      }
+    }
+  }
+}

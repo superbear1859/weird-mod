@@ -1,4 +1,5 @@
 import {
+  ButtonState,
   CommandPermissionLevel,
   CustomCommandParamType,
   CustomCommandStatus,
@@ -7,6 +8,7 @@ import {
   EntityDamageCause,
   EquipmentSlot,
   GameMode,
+  InputButton,
   ItemStack,
   MolangVariableMap,
   Player,
@@ -27,6 +29,7 @@ const CONFIG_DEFS = {
   dust_cooldown: { default: 6, min: 0, max: 200, isInt: true, color: "§b", label: "Unzombifing Wand cooldown", unit: " ticks" },
   quake_size: { default: 5.0, min: 3.0, max: 25.0, isInt: false, color: "§d", label: "Infinity Quake shockwave size", unit: " blocks" },
   quake_cooldown: { default: 16, min: 0, max: 200, isInt: true, color: "§d", label: "Infinity Quake Sword cooldown", unit: " ticks" },
+  quake_beam_range: { default: 40.0, min: 8.0, max: 128.0, isInt: false, color: "§d", label: "Infinity Quake beam range", unit: " blocks" },
   weird_cooldown: { default: 20, min: 0, max: 200, isInt: true, color: "§6", label: "Weird Armor cooldown", unit: " ticks" },
   weird_power: { default: 1.0, min: 0.5, max: 5.0, isInt: false, color: "§6", label: "Weird Armor power", unit: "x" },
   golem_power: { default: 1.0, min: 0.5, max: 5.0, isInt: false, color: "§6", label: "Weird Golem chaos power", unit: "x" },
@@ -40,6 +43,19 @@ const CONFIG_DEFS = {
   nerf_knockback: { default: 0.7, min: 0.0, max: 5.0, isInt: false, color: "§6", label: "Nerf Gun foam knockback", unit: "x" },
   nerf_ammo_max: { default: 0, min: 0, max: 9999, isInt: true, color: "§b", label: "Nerf Gun max darts (0 = infinite)", unit: "" },
   stamp_scale: { default: 1, min: 1, max: 4, isInt: true, color: "§6", label: "Nerf Gun stamp size", unit: "x" },
+  hyper_charge_hits: { default: 2, min: 1, max: 20, isInt: true, color: "§c", label: "Hyper Creeper charge hits", unit: "" },
+  hyper_power: { default: 4.0, min: 1.0, max: 12.0, isInt: false, color: "§c", label: "Hyper Creeper boom power", unit: "" },
+  hyper_speed: { default: 1.0, min: 0.5, max: 3.0, isInt: false, color: "§c", label: "Hyper Creeper speed", unit: "x" },
+  hyper_damage: { default: 7.0, min: 1.0, max: 50.0, isInt: false, color: "§c", label: "Hyper Creeper damage", unit: "" },
+  hyper_health: { default: 80.0, min: 10.0, max: 500.0, isInt: false, color: "§c", label: "Hyper Creeper max health", unit: "" },
+  warden_damage: { default: 24.0, min: 2.0, max: 200.0, isInt: false, color: "§3", label: "Warden Gloves damage", unit: "" },
+  warden_range: { default: 32.0, min: 8.0, max: 128.0, isInt: false, color: "§3", label: "Warden Gloves range", unit: " blocks" },
+  warden_charge_ticks: { default: 24, min: 1, max: 100, isInt: true, color: "§3", label: "Warden Gloves charge time", unit: " ticks" },
+  warden_cooldown: { default: 25, min: 0, max: 200, isInt: true, color: "§3", label: "Warden Gloves cooldown", unit: " ticks" },
+  warden_knockback: { default: 2.5, min: 0.0, max: 10.0, isInt: false, color: "§3", label: "Warden Gloves knockback", unit: "x" },
+  jetpack_speed: { default: 2.6, min: 0.5, max: 8.0, isInt: false, color: "§6", label: "Jetpack speed", unit: "" },
+  jetpack_turbo: { default: 1.8, min: 1.0, max: 4.0, isInt: false, color: "§b", label: "Jetpack turbo boost", unit: "x" },
+  jetpack_climb: { default: 0.95, min: 0.2, max: 4.0, isInt: false, color: "§6", label: "Jetpack climb speed", unit: "" },
 };
 
 const SETTING_KEYS = Object.keys(CONFIG_DEFS);
@@ -204,6 +220,11 @@ const knownGolems = new Map();
 let lastGolemReconcileTick = -9999;
 let nextGolemStagger = 0;
 let lastDartHitSoundTick = -9999;
+const activeWardenChargers = new Map();
+const jetpackStates = new Map();
+const hyperStates = new Map();
+const knownHyperCreepers = new Map();
+let lastHyperReconcileTick = -9999;
 
 const dustVarsCache = new Map();
 const colorBurstVarsCache = new Map();
@@ -863,6 +884,160 @@ function triggerQuakeSlam(player) {
     if (activeSlams.length >= 10) activeSlams.shift();
     activeSlams.push(slam);
   }
+}
+
+function getOrthoBasis(dir) {
+  const ref = Math.abs(dir.y) > 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
+  const rx = dir.y * ref.z - dir.z * ref.y;
+  const ry = dir.z * ref.x - dir.x * ref.z;
+  const rz = dir.x * ref.y - dir.y * ref.x;
+  const right = normalizeVec({ x: rx, y: ry, z: rz });
+  const ux = right.y * dir.z - right.z * dir.y;
+  const uy = right.z * dir.x - right.x * dir.z;
+  const uz = right.x * dir.y - right.y * dir.x;
+  const up = normalizeVec({ x: ux, y: uy, z: uz });
+  return { right, up };
+}
+
+function obliterateQuakeTarget(dim, target, attacker) {
+  const midPos = { x: target.location.x, y: target.location.y + 0.9, z: target.location.z };
+  try {
+    const opts = isValidEntity(attacker)
+      ? { cause: EntityDamageCause.sonicBoom, damagingEntity: attacker }
+      : { cause: EntityDamageCause.sonicBoom };
+    target.applyDamage(1_000_000, opts);
+    if (isValidEntity(target)) {
+      const hp = target.getComponent(EntityComponentTypes.Health);
+      if (hp && hp.currentValue > 0) {
+        target.kill();
+      }
+    }
+  } catch {}
+  safeSpawnParticle(dim, "minecraft:sonic_explosion", midPos);
+  spawnColorBurst(dim, midPos, 0.66, 0.2, 1.0, 0.24, 6, 0.5);
+  spawnColorBurst(dim, midPos, 0.13, 0.8, 1.0, 0.22, 6, 0.5);
+}
+
+function triggerQuakeBeam(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  if (player.getGameMode() === GameMode.Spectator) return;
+  if (lastQuakeTick.get(player.id) === system.currentTick) return;
+  if (getPlayerCooldown(player.id, "quake_sword")) return;
+
+  const hp = player.getComponent(EntityComponentTypes.Health);
+  if (hp && hp.currentValue < hp.effectiveMax * 0.5) {
+    lastQuakeTick.set(player.id, system.currentTick);
+    safePlaySound(player.dimension, "chime.amethyst_block", player.location, { volume: 0.7, pitch: 0.55 });
+    player.onScreenDisplay.setActionBar("§cNeed at least half health to shoot the Cosmic Quake Beam!");
+    return;
+  }
+
+  lastQuakeTick.set(player.id, system.currentTick);
+  const dim = player.dimension;
+  const eye = player.getHeadLocation();
+  const dir = normalizeVec(player.getViewDirection());
+  const maxRange = getConfig("quake_beam_range");
+
+  const blockHit = dim.getBlockFromRay(eye, dir, {
+    maxDistance: maxRange,
+    includePassableBlocks: false,
+    includeLiquidBlocks: false,
+  });
+  let clipEnd = blockHit
+    ? {
+        x: blockHit.block.location.x + blockHit.faceLocation.x,
+        y: blockHit.block.location.y + blockHit.faceLocation.y,
+        z: blockHit.block.location.z + blockHit.faceLocation.z,
+      }
+    : addVec(eye, scaleVec(dir, maxRange));
+
+  const clipDist = Math.sqrt(vecLenSq(subVec(clipEnd, eye)));
+  let closestTarget = null;
+  let closestDist = clipDist;
+  const midSearch = addVec(eye, scaleVec(dir, clipDist * 0.5));
+  const candidates = dim.getEntities({
+    location: midSearch,
+    maxDistance: clipDist * 0.5 + 2.5,
+    excludeTypes: NON_COMBAT_TYPES,
+  });
+  for (const t of candidates) {
+    if (!isValidEntity(t) || t.id === player.id) continue;
+    if (t instanceof Player) {
+      const gm = t.getGameMode();
+      if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
+    }
+    if (t.getComponent(EntityComponentTypes.Health) === undefined) continue;
+    const center = { x: t.location.x, y: t.location.y + 0.9, z: t.location.z };
+    if (distSqPointToSegment(center, eye, clipEnd) <= 1.25 * 1.25) {
+      const d = Math.sqrt(vecLenSq(subVec(center, eye)));
+      if (d < closestDist) {
+        closestDist = d;
+        closestTarget = t;
+      }
+    }
+  }
+
+  const impactPos = closestTarget
+    ? { x: closestTarget.location.x, y: closestTarget.location.y + 0.9, z: closestTarget.location.z }
+    : clipEnd;
+
+  // Swirling Cosmic Quake Beam particles (capped for crisp iPad performance)
+  const handStart = addVec(addVec(eye, scaleVec(dir, 0.85)), { x: 0, y: -0.2, z: 0 });
+  const delta = subVec(impactPos, handStart);
+  const dist = Math.sqrt(vecLenSq(delta));
+  if (dist > 0.1) {
+    const { right, up } = getOrthoBasis(dir);
+    const steps = Math.min(48, Math.max(8, Math.round(dist / 0.9)));
+    let nextRing = 7.0;
+    for (let i = 0; i <= steps; i++) {
+      const frac = i / steps;
+      const d = dist * frac;
+      const pt = addVec(handStart, scaleVec(delta, frac));
+      const theta = i * 0.85;
+      const swirl = addVec(scaleVec(right, Math.cos(theta) * 0.28), scaleVec(up, Math.sin(theta) * 0.28));
+      spawnColorDust(dim, addVec(pt, swirl), 0.66, 0.2, 1.0, 0.22, 1);
+      spawnColorDust(dim, subVec(pt, swirl), 0.13, 0.8, 1.0, 0.22, 1);
+      if (i % 2 === 0) {
+        safeSpawnParticle(dim, "minecraft:endrod", pt);
+      }
+      if (d >= nextRing) {
+        safeSpawnParticle(dim, "minecraft:sonic_explosion", pt);
+        nextRing += 7.0;
+      }
+    }
+  }
+
+  safePlaySound(dim, "mob.warden.sonic_boom", player.location, { volume: 1.1, pitch: 1.35 });
+  safePlaySound(dim, "beacon.activate", player.location, { volume: 0.75, pitch: 1.6 });
+
+  for (const t of candidates) {
+    if (!isValidEntity(t) || t.id === player.id) continue;
+    if (t instanceof Player) {
+      const gm = t.getGameMode();
+      if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
+    }
+    if (t.getComponent(EntityComponentTypes.Health) === undefined) continue;
+    const center = { x: t.location.x, y: t.location.y + 0.9, z: t.location.z };
+    if (distSqPointToSegment(center, eye, impactPos) <= 1.2 * 1.2) {
+      obliterateQuakeTarget(dim, t, player);
+    }
+  }
+
+  const beamShockwave = {
+    dimension: dim,
+    attacker: player,
+    attackerId: player.id,
+    originPos: eye,
+    impactPos,
+    size: getConfig("quake_size"),
+    age: QUAKE_WINDUP_TICKS,
+  };
+  stepQuakeSlam(beamShockwave);
+  if (beamShockwave.age < QUAKE_WINDUP_TICKS + QUAKE_WAVE_TICKS) {
+    if (activeSlams.length >= 10) activeSlams.shift();
+    activeSlams.push(beamShockwave);
+  }
+  setPlayerCooldown(player.id, "quake_sword", getConfig("quake_cooldown"));
 }
 
 // ---------------------------------------------------------------------------
@@ -2304,6 +2479,555 @@ function ensurePilotHasLaserRemote(player) {
 }
 
 // ---------------------------------------------------------------------------
+// Warden Gloves (Charge-Up Piercing Sonic Boom)
+// ---------------------------------------------------------------------------
+function isHoldingWardenGloves(player) {
+  const held = getMainHandItem(player);
+  if (held?.typeId === "weird_mod:warden_gloves") return true;
+  try {
+    const eq = player.getComponent(EntityComponentTypes.Equippable);
+    return eq?.getEquipment(EquipmentSlot.Offhand)?.typeId === "weird_mod:warden_gloves";
+  } catch {
+    return false;
+  }
+}
+
+function fireWardenSonicBoom(player, powerScale) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  const dim = player.dimension;
+  const start = addVec(player.getHeadLocation(), { x: 0, y: -0.25, z: 0 });
+  const dir = normalizeVec(player.getViewDirection());
+  const range = getConfig("warden_range") * (0.55 + 0.45 * powerScale);
+  const end = addVec(start, scaleVec(dir, range));
+  const { right, up } = getOrthoBasis(dir);
+
+  const boomSteps = Math.min(36, Math.max(4, Math.ceil(range / 1.8)));
+  for (let i = 1; i <= boomSteps; i++) {
+    const d = Math.min(range, (i / boomSteps) * range);
+    const p = addVec(start, scaleVec(dir, d));
+    safeSpawnParticle(dim, "minecraft:sonic_explosion", p);
+    const theta = i * 0.85;
+    const swirl = addVec(scaleVec(right, Math.cos(theta) * 0.45), scaleVec(up, Math.sin(theta) * 0.45));
+    spawnColorDust(dim, addVec(p, swirl), 0.15, 1.0, 0.95, 0.22, 1);
+    spawnColorDust(dim, subVec(p, swirl), 0.05, 0.6, 0.65, 0.2, 1);
+    if (i % 2 === 0) {
+      safeSpawnParticle(dim, "minecraft:sculk_soul_particle", p);
+    }
+  }
+
+  safePlaySound(dim, "mob.warden.sonic_boom", player.location, { volume: 1.6, pitch: 0.95 + 0.15 * powerScale });
+  safePlaySound(dim, "mob.warden.roar", player.location, { volume: 0.4, pitch: 1.25 });
+
+  const damage = getConfig("warden_damage") * powerScale;
+  const kb = getConfig("warden_knockback") * (0.6 + 0.4 * powerScale);
+  const mid = addVec(start, scaleVec(dir, range * 0.5));
+  let hits = 0;
+
+  for (const t of dim.getEntities({
+    location: mid,
+    maxDistance: range * 0.5 + 2.5,
+    excludeTypes: NON_COMBAT_TYPES,
+  })) {
+    if (!isValidEntity(t) || t.id === player.id) continue;
+    if (t instanceof Player) {
+      const gm = t.getGameMode();
+      if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
+    }
+    if (t.getComponent(EntityComponentTypes.Health) === undefined) continue;
+    const center = { x: t.location.x, y: t.location.y + 0.9, z: t.location.z };
+    if (distSqPointToSegment(center, start, end) <= 1.75 * 1.75) {
+      try {
+        t.applyDamage(damage, { cause: EntityDamageCause.sonicBoom, damagingEntity: player });
+      } catch {
+        try {
+          t.applyDamage(damage, { cause: EntityDamageCause.override, damagingEntity: player });
+        } catch {}
+      }
+      applySafeKnockback(t, dir.x, dir.z, kb, Math.min(0.9, 0.45 * Math.min(2.0, kb * 0.5)));
+      spawnParticleBurst(dim, "minecraft:sculk_charge_pop_particle", center, 4, 0.35, 0.45, 0.35);
+      spawnParticleBurst(dim, "minecraft:sculk_soul_particle", center, 3, 0.3, 0.4, 0.3);
+      hits++;
+    }
+  }
+
+  // Gentle sonic recoil
+  applySafeKnockback(player, -dir.x, -dir.z, 0.25, 0.08);
+  player.onScreenDisplay.setActionBar(hits > 0 ? `§bSONIC BOOM! Hit ${hits}!` : "§bSONIC BOOM!");
+  setPlayerCooldown(player.id, "warden_gloves", getConfig("warden_cooldown"));
+}
+
+function startWardenCharge(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  if (player.getGameMode() === GameMode.Spectator) return;
+  if (getPlayerCooldown(player.id, "warden_gloves")) return;
+
+  const chargeTicks = Math.max(1, getConfig("warden_charge_ticks"));
+  if (chargeTicks <= 1) {
+    fireWardenSonicBoom(player, 1.0);
+    return;
+  }
+  if (activeWardenChargers.has(player.id)) return;
+  activeWardenChargers.set(player.id, { player, startTick: system.currentTick });
+  safePlaySound(player.dimension, "mob.warden.sonic_charge", player.location, { volume: 1.0, pitch: 1.25 });
+  safePlaySound(player.dimension, "mob.warden.heartbeat", player.location, { volume: 0.8, pitch: 1.2 });
+}
+
+function releaseWardenCharge(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  const state = activeWardenChargers.get(player.id);
+  if (!state) return;
+  activeWardenChargers.delete(player.id);
+  if (getPlayerCooldown(player.id, "warden_gloves")) return;
+
+  const chargeTicks = Math.max(1, getConfig("warden_charge_ticks"));
+  const elapsed = system.currentTick - state.startTick;
+  if (elapsed >= Math.max(1, Math.floor(chargeTicks / 2))) {
+    fireWardenSonicBoom(player, Math.min(1.0, elapsed / chargeTicks));
+  } else {
+    player.onScreenDisplay.setActionBar("§3Hold use to charge the Warden Sonic Boom!");
+  }
+}
+
+function tickWardenChargers() {
+  if (activeWardenChargers.size === 0) return;
+  for (const [playerId, state] of activeWardenChargers.entries()) {
+    const player = state.player;
+    if (!isValidEntity(player) || !(player instanceof Player) || !isHoldingWardenGloves(player)) {
+      activeWardenChargers.delete(playerId);
+      continue;
+    }
+    const chargeTicks = Math.max(1, getConfig("warden_charge_ticks"));
+    const elapsed = system.currentTick - state.startTick;
+    const frac = Math.min(1.0, elapsed / chargeTicks);
+    const dim = player.dimension;
+    const dir = normalizeVec(player.getViewDirection());
+    const center = addVec(addVec(player.getHeadLocation(), scaleVec(dir, 0.85)), { x: 0, y: -0.25, z: 0 });
+    const { right, up } = getOrthoBasis(dir);
+    const orbitR = 1.1 - 0.78 * frac;
+    const ang = elapsed * 0.65;
+    for (let i = 0; i < 2; i++) {
+      const th = ang + i * Math.PI;
+      const p = addVec(center, addVec(scaleVec(right, Math.cos(th) * orbitR), scaleVec(up, Math.sin(th) * orbitR)));
+      if (i === 0) {
+        spawnColorDust(dim, p, 0.15, 1.0, 0.95, 0.2, 1);
+      } else {
+        spawnColorDust(dim, p, 0.05, 0.6, 0.65, 0.18, 1);
+      }
+      if (elapsed % 2 === 0) {
+        safeSpawnParticle(dim, "minecraft:sculk_soul_particle", p);
+      }
+    }
+    if (elapsed % 3 === 0) {
+      safeSpawnParticle(dim, "minecraft:sculk_charge_pop_particle", center);
+    }
+    if (elapsed > 0 && elapsed % 6 === 0) {
+      safePlaySound(dim, "mob.warden.heartbeat", player.location, { volume: 0.7, pitch: 1.0 + 0.55 * frac });
+    }
+    const filled = Math.round(frac * 8);
+    player.onScreenDisplay.setActionBar(`§bSonic Boom [${"█".repeat(filled)}${"░".repeat(8 - filled)}]`);
+    if (elapsed >= chargeTicks) {
+      activeWardenChargers.delete(playerId);
+      fireWardenSonicBoom(player, 1.0);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Jetpack (Ultra-Speed Twin-Thruster Flight + Level Hyper-Turbo)
+// ---------------------------------------------------------------------------
+function isWearingJetpack(player) {
+  try {
+    const eq = player.getComponent(EntityComponentTypes.Equippable);
+    return eq?.getEquipment(EquipmentSlot.Chest)?.typeId === "weird_mod:jetpack";
+  } catch {
+    return false;
+  }
+}
+
+function spawnJetpackMachRing(dim, player, dir) {
+  const center = subVec(addVec(player.location, { x: 0, y: 0.9, z: 0 }), scaleVec(dir, 0.8));
+  const { right, up } = getOrthoBasis(dir);
+  const points = 10;
+  const r = 1.0;
+  for (let i = 0; i < points; i++) {
+    const a = (Math.PI * 2 * i) / points;
+    const p = addVec(center, addVec(scaleVec(right, Math.cos(a) * r), scaleVec(up, Math.sin(a) * r)));
+    safeSpawnParticle(dim, "minecraft:basic_smoke_particle", p);
+    spawnColorDust(dim, p, 0.17, 0.93, 1.0, 0.22, 1);
+  }
+}
+
+function tickJetpackPlayer(player) {
+  if (!isValidEntity(player) || player.getGameMode() === GameMode.Spectator) {
+    jetpackStates.delete(player.id);
+    return;
+  }
+  if (!isWearingJetpack(player) || getRidingGolem(player)) {
+    jetpackStates.delete(player.id);
+    return;
+  }
+
+  let state = jetpackStates.get(player.id);
+  if (!state) {
+    state = { wasThrusting: false, wasTurbo: false, activeTicks: 0, lastPos: player.location };
+    jetpackStates.set(player.id, state);
+  }
+
+  let jumpPressed = false;
+  let moveX = 0;
+  let moveY = 0;
+  try {
+    jumpPressed = player.inputInfo.getButtonState(InputButton.Jump) === ButtonState.Pressed;
+    const mv = player.inputInfo.getMovementVector();
+    moveX = mv.x;
+    moveY = mv.y;
+  } catch {}
+
+  const hasMove = Math.abs(moveX) > 0.05 || Math.abs(moveY) > 0.05;
+  const wantTurbo = Boolean(player.isSprinting) && (hasMove || jumpPressed);
+  const look = normalizeVec(player.getViewDirection());
+  const hLen = Math.hypot(look.x, look.z);
+  const fwd = hLen > 1e-4 ? { x: look.x / hLen, z: look.z / hLen } : { x: 0, z: 1 };
+  const right = { x: -fwd.z, z: fwd.x };
+
+  let dirX = fwd.x * moveY + right.x * moveX;
+  let dirZ = fwd.z * moveY + right.z * moveX;
+  const dirLen = Math.hypot(dirX, dirZ);
+  if (dirLen > 1e-4) {
+    dirX /= dirLen;
+    dirZ /= dirLen;
+  } else {
+    dirX = 0;
+    dirZ = 0;
+  }
+
+  const baseSpeed = getConfig("jetpack_speed");
+  const turboMult = wantTurbo ? getConfig("jetpack_turbo") : 1.0;
+  const climbSpeed = getConfig("jetpack_climb");
+  const vel = player.getVelocity();
+  const isSneaking = Boolean(player.isSneaking);
+  const onGround = Boolean(player.isOnGround);
+  const isCreativeFly = Boolean(player.isFlying);
+
+  let thrusting = false;
+  if (isCreativeFly) {
+    if (hasMove || jumpPressed || isSneaking) {
+      thrusting = true;
+    }
+  } else if (jumpPressed) {
+    thrusting = true;
+    const hTarget = Math.min(2.6, baseSpeed * 0.44 * turboMult);
+    let yTarget;
+    if (!hasMove) {
+      yTarget = Math.min(1.4, climbSpeed * 0.56 * (wantTurbo ? 1.35 : 1.0));
+    } else if (look.y > 0.12) {
+      yTarget = Math.min(1.35, Math.max(0.24, look.y * baseSpeed * 0.48 * turboMult));
+    } else {
+      yTarget = 0.16;
+    }
+    const desiredVx = dirX * hTarget;
+    const desiredVz = dirZ * hTarget;
+    const dvx = desiredVx - vel.x;
+    const dvz = desiredVz - vel.z;
+    const dvLen = Math.hypot(dvx, dvz);
+    try {
+      player.applyKnockback({ x: dvLen > 1e-4 ? dvx * 0.85 : 0, z: dvLen > 1e-4 ? dvz * 0.85 : 0 }, Math.max(0.08, yTarget));
+    } catch {}
+  } else if (!onGround && !isSneaking && wantTurbo && hasMove) {
+    // Level HYPER-TURBO cruise: cancels gravity so turbo never drops altitude!
+    thrusting = true;
+    const hTarget = Math.min(2.8, baseSpeed * 0.46 * turboMult);
+    const dvx = dirX * hTarget - vel.x;
+    const dvz = dirZ * hTarget - vel.z;
+    try {
+      player.applyKnockback({ x: dvx * 0.85, z: dvz * 0.85 }, Math.max(0.06, 0.085 - vel.y * 0.4));
+    } catch {}
+  } else if (!onGround && !isSneaking) {
+    // Smooth zero-fall-damage hover landing
+    if (vel.y < -0.15) {
+      try {
+        player.addEffect("slow_falling", 12, { amplifier: 0, showParticles: false });
+      } catch {}
+    }
+  }
+
+  const turbo = thrusting && wantTurbo;
+  const now = player.location;
+  const blocksPerSec = Math.round(Math.sqrt(vecLenSq(subVec(now, state.lastPos))) * 20);
+  state.lastPos = now;
+
+  if (thrusting) {
+    const dim = player.dimension;
+    const yawRad = (player.getRotation().y * Math.PI) / 180;
+    const backX = Math.sin(yawRad) * 0.32;
+    const backZ = -Math.cos(yawRad) * 0.32;
+    const sideX = Math.cos(yawRad) * 0.22;
+    const sideZ = Math.sin(yawRad) * 0.22;
+    const ny = now.y + 0.78;
+    const lPos = { x: now.x + backX + sideX, y: ny, z: now.z + backZ + sideZ };
+    const rPos = { x: now.x + backX - sideX, y: ny, z: now.z + backZ - sideZ };
+
+    if (turbo) {
+      safeSpawnParticle(dim, "minecraft:blue_flame_particle", lPos);
+      safeSpawnParticle(dim, "minecraft:blue_flame_particle", rPos);
+      safeSpawnParticle(dim, "weird_mod:electric_spark", lPos);
+      safeSpawnParticle(dim, "weird_mod:electric_spark", rPos);
+      spawnColorDust(dim, lPos, 0.17, 0.93, 1.0, 0.2, 1);
+      spawnColorDust(dim, rPos, 0.17, 0.93, 1.0, 0.2, 1);
+      if (state.activeTicks % 6 === 0) {
+        spawnJetpackMachRing(dim, player, look);
+      }
+    } else if (state.activeTicks % 2 === 0) {
+      safeSpawnParticle(dim, "minecraft:basic_flame_particle", lPos);
+      safeSpawnParticle(dim, "minecraft:basic_flame_particle", rPos);
+      safeSpawnParticle(dim, "minecraft:basic_smoke_particle", { x: lPos.x, y: ny - 0.1, z: lPos.z });
+      safeSpawnParticle(dim, "minecraft:basic_smoke_particle", { x: rPos.x, y: ny - 0.1, z: rPos.z });
+    }
+
+    if (!state.wasThrusting) {
+      safePlaySound(dim, "firework.launch", now, { volume: 0.65, pitch: 1.25 });
+    }
+    if (turbo && !state.wasTurbo) {
+      safePlaySound(dim, "wind_charge.burst", now, { volume: 0.75, pitch: 1.45 });
+    }
+    if (state.activeTicks % 6 === 0) {
+      safePlaySound(dim, "mob.blaze.ambient", now, { volume: turbo ? 0.35 : 0.22, pitch: turbo ? 1.75 : 1.35 });
+    }
+    if (state.activeTicks % 2 === 0) {
+      player.onScreenDisplay.setActionBar(
+        turbo
+          ? `§b§l⚡ ULTRA TURBO  ${blocksPerSec} bl/s!! ⚡`
+          : `§6JETPACK  ${blocksPerSec} bl/s  §7[Sprint for TURBO]`
+      );
+    }
+    state.activeTicks++;
+  } else {
+    state.activeTicks = 0;
+  }
+  state.wasThrusting = thrusting;
+  state.wasTurbo = turbo;
+}
+
+// ---------------------------------------------------------------------------
+// Hyper Creeper (Transforming Orange-Red Nether Lava-Swimming Swordsman)
+// ---------------------------------------------------------------------------
+function getHyperState(creeper) {
+  let st = hyperStates.get(creeper.id);
+  if (!st) {
+    st = {
+      spawnTick: system.currentTick,
+      hasInitialTransformed: false,
+      armsOut: false,
+      stanceSwitchTick: system.currentTick + 140 + Math.floor(Math.random() * 120),
+      blocking: false,
+      blockUntilTick: -1,
+      blockCooldownUntilTick: -1,
+      chargeHits: 0,
+      charged: false,
+      inLava: false,
+      ignited: false,
+      swellStartTick: -1,
+      swingUntilTick: -1,
+      exploded: false,
+    };
+    hyperStates.set(creeper.id, st);
+  }
+  return st;
+}
+
+function setHyperProp(creeper, key, val) {
+  try {
+    creeper.setProperty(key, val);
+  } catch {}
+}
+
+function explodeHyperCreeper(creeper, st) {
+  if (!isValidEntity(creeper) || st.exploded) return;
+  st.exploded = true;
+  const dim = creeper.dimension;
+  const pos = creeper.location;
+  const radius = getConfig("hyper_power");
+  try {
+    dim.createExplosion(pos, radius, { causesFire: true, breaksBlocks: true, source: creeper });
+  } catch {}
+  try {
+    for (const e of dim.getEntities({ location: pos, maxDistance: radius * 1.6, excludeTypes: NON_COMBAT_TYPES })) {
+      if (isValidEntity(e) && e.id !== creeper.id && e.getComponent(EntityComponentTypes.Health) !== undefined) {
+        try {
+          e.setOnFire(4, true);
+        } catch {}
+      }
+    }
+  } catch {}
+  spawnParticleBurst(dim, "minecraft:basic_flame_particle", { x: pos.x, y: pos.y + 0.8, z: pos.z }, 16, radius * 0.4, 0.7, radius * 0.4);
+  spawnParticleBurst(dim, "minecraft:lava_particle", { x: pos.x, y: pos.y + 0.8, z: pos.z }, 8, radius * 0.3, 0.5, radius * 0.3);
+  safePlaySound(dim, "mob.blaze.shoot", pos, { volume: 1.2, pitch: 0.7 });
+  knownHyperCreepers.delete(creeper.id);
+  hyperStates.delete(creeper.id);
+  try {
+    creeper.remove();
+  } catch {}
+}
+
+function isEntityInLava(dim, loc) {
+  try {
+    const b0 = dim.getBlock({ x: Math.floor(loc.x), y: Math.floor(loc.y + 0.1), z: Math.floor(loc.z) });
+    if (b0?.typeId?.includes("lava")) return true;
+    const b1 = dim.getBlock({ x: Math.floor(loc.x), y: Math.floor(loc.y - 0.15), z: Math.floor(loc.z) });
+    return Boolean(b1?.typeId?.includes("lava"));
+  } catch {
+    return false;
+  }
+}
+
+function tickHyperCreepers(onlinePlayerInfos, activeDimensions) {
+  const tick = system.currentTick;
+  if (activeDimensions && tick - lastHyperReconcileTick >= 120) {
+    lastHyperReconcileTick = tick;
+    for (const dim of activeDimensions.values()) {
+      try {
+        for (const hc of dim.getEntities({ type: "weird_mod:hyper_creeper" })) {
+          if (isValidEntity(hc)) knownHyperCreepers.set(hc.id, hc);
+        }
+      } catch {}
+    }
+  }
+  if (knownHyperCreepers.size === 0) return;
+
+  const chargeTarget = getConfig("hyper_charge_hits");
+  const hyperHealth = getConfig("hyper_health");
+  const hyperSpeed = getConfig("hyper_speed");
+
+  for (const [id, hc] of knownHyperCreepers.entries()) {
+    if (!isValidEntity(hc)) {
+      knownHyperCreepers.delete(id);
+      hyperStates.delete(id);
+      continue;
+    }
+    const st = getHyperState(hc);
+    if (st.exploded) continue;
+
+    const dim = hc.dimension;
+    const pos = hc.location;
+
+    // Live health scaling only when freshly spawned
+    if (tick - st.spawnTick === 1) {
+      const hp = hc.getComponent(EntityComponentTypes.Health);
+      if (hp && Math.abs(hp.effectiveMax - hyperHealth) > 1.0) {
+        try {
+          hp.setCurrentValue(Math.min(hp.effectiveMax, hyperHealth));
+        } catch {}
+      }
+    }
+
+    // Swell & ignite explosion timer
+    if (st.ignited) {
+      if (tick - st.swellStartTick >= 30) {
+        explodeHyperCreeper(hc, st);
+        continue;
+      }
+      if (tick % 4 === 0) {
+        spawnParticleBurst(dim, "minecraft:basic_smoke_particle", { x: pos.x, y: pos.y + 1.5, z: pos.z }, 2, 0.3, 0.2, 0.3);
+      }
+    }
+
+    // Reset sword swing flag after slash finishes
+    if (st.swingUntilTick > 0 && tick >= st.swingUntilTick) {
+      st.swingUntilTick = -1;
+      setHyperProp(hc, "weird_mod:swinging", 0);
+    }
+
+    // Reset blocking after timer ends
+    if (st.blocking && tick >= st.blockUntilTick) {
+      st.blocking = false;
+      st.blockCooldownUntilTick = tick + 35 + Math.floor(Math.random() * 20);
+      setHyperProp(hc, "weird_mod:blocking", false);
+    }
+
+    // Nearest player check (throttled every 8 ticks)
+    let nearestDistSq = Infinity;
+    let nearestPlayer = null;
+    if (tick % 8 === 0 && onlinePlayerInfos.length > 0) {
+      const dimId = dim.id;
+      for (const pInfo of onlinePlayerInfos) {
+        if (pInfo.dimId !== dimId) continue;
+        const d2 = (pInfo.location.x - pos.x) ** 2 + (pInfo.location.z - pos.z) ** 2;
+        if (d2 < nearestDistSq) {
+          nearestDistSq = d2;
+          nearestPlayer = pInfo.player;
+        }
+      }
+
+      // Initial transform after 24 ticks or spotting player
+      if (!st.hasInitialTransformed && !st.armsOut) {
+        if (tick - st.spawnTick >= 24 || nearestDistSq <= 16 * 16) {
+          st.armsOut = true;
+          st.hasInitialTransformed = true;
+          st.stanceSwitchTick = tick + 140 + Math.floor(Math.random() * 120);
+          setHyperProp(hc, "weird_mod:arms_out", true);
+          safePlaySound(dim, "tile.piston.out", pos, { volume: 0.9, pitch: 1.2 });
+          spawnParticleBurst(dim, "minecraft:basic_flame_particle", { x: pos.x, y: pos.y + 0.9, z: pos.z }, 5, 0.4, 0.25, 0.4);
+        }
+      } else if (st.hasInitialTransformed && !st.ignited) {
+        if (!st.armsOut && (st.charged || nearestDistSq <= 5.5 * 5.5)) {
+          st.armsOut = true;
+          st.stanceSwitchTick = tick + 140 + Math.floor(Math.random() * 100);
+          setHyperProp(hc, "weird_mod:arms_out", true);
+          safePlaySound(dim, "tile.piston.out", pos, { volume: 0.85, pitch: 1.2 });
+        } else if (st.armsOut && !st.charged && tick >= st.stanceSwitchTick && nearestDistSq >= 8.5 * 8.5) {
+          st.armsOut = false;
+          st.blocking = false;
+          st.stanceSwitchTick = tick + 100 + Math.floor(Math.random() * 100);
+          setHyperProp(hc, "weird_mod:arms_out", false);
+          setHyperProp(hc, "weird_mod:blocking", false);
+          safePlaySound(dim, "tile.piston.in", pos, { volume: 0.75, pitch: 1.15 });
+        } else if (st.armsOut && !st.charged && !st.blocking && tick >= st.blockCooldownUntilTick && nearestDistSq >= 2.8 * 2.8 && nearestDistSq <= 12 * 12) {
+          if (Math.random() < 0.08) {
+            st.blocking = true;
+            st.blockUntilTick = tick + 24 + Math.floor(Math.random() * 16);
+            setHyperProp(hc, "weird_mod:blocking", true);
+          }
+        }
+      }
+    }
+
+    // Charge check & aura
+    if (!st.charged && st.chargeHits >= chargeTarget) {
+      st.charged = true;
+      setHyperProp(hc, "weird_mod:charged", true);
+      safePlaySound(dim, "random.fuse", pos, { volume: 1.0, pitch: 0.85 });
+      safePlaySound(dim, "mob.blaze.ambient", pos, { volume: 1.0, pitch: 1.35 });
+    }
+    if (st.charged && tick % 4 === 0) {
+      spawnParticleBurst(dim, "minecraft:basic_flame_particle", { x: pos.x, y: pos.y + 1.0, z: pos.z }, 2, 0.35, 0.4, 0.35);
+      if (hyperSpeed > 1.0) {
+        try {
+          hc.addEffect("speed", 12, { amplifier: Math.min(3, Math.floor((hyperSpeed - 0.8) * 1.6)), showParticles: false });
+        } catch {}
+      }
+    } else if (st.chargeHits === 1 && tick % 8 === 0) {
+      safeSpawnParticle(dim, "minecraft:basic_flame_particle", { x: pos.x + randJitter(0.35), y: pos.y + 1.1, z: pos.z + randJitter(0.35) });
+    }
+
+    // Lava swimming buoyancy & splashes
+    if (tick % 4 === 0) {
+      const inLava = isEntityInLava(dim, pos);
+      if (inLava !== st.inLava) {
+        st.inLava = inLava;
+        setHyperProp(hc, "weird_mod:in_lava", inLava);
+      }
+      if (inLava) {
+        const dx = nearestPlayer && nearestDistSq <= 24 * 24 ? nearestPlayer.location.x - pos.x : hc.getViewDirection().x;
+        const dz = nearestPlayer && nearestDistSq <= 24 * 24 ? nearestPlayer.location.z - pos.z : hc.getViewDirection().z;
+        const dLen = Math.hypot(dx, dz) || 1;
+        applySafeKnockback(hc, dx / dLen, dz / dLen, 0.14 * hyperSpeed, 0.12);
+        safeSpawnParticle(dim, "minecraft:lava_particle", { x: pos.x + randJitter(0.35), y: pos.y + 0.55, z: pos.z + randJitter(0.35) });
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Startup Registration: Custom Commands & Custom Item Components V2
 // ---------------------------------------------------------------------------
 system.beforeEvents.startup.subscribe((init) => {
@@ -2410,12 +3134,20 @@ system.beforeEvents.startup.subscribe((init) => {
   items.registerCustomComponent("weird_mod:quake_sword", {
     onUse(event) {
       if (event.source instanceof Player) {
-        triggerQuakeSlam(event.source);
+        triggerQuakeBeam(event.source);
       }
     },
     onHitEntity(event) {
       if (event.attackingEntity instanceof Player) {
         triggerQuakeSlam(event.attackingEntity);
+      }
+    },
+  });
+
+  items.registerCustomComponent("weird_mod:warden_gloves_use", {
+    onUse(event) {
+      if (event.source instanceof Player) {
+        startWardenCharge(event.source);
       }
     },
   });
@@ -2481,6 +3213,44 @@ world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
       }
     });
     return;
+  }
+
+  if (target.typeId === "weird_mod:hyper_creeper") {
+    if (itemStack?.typeId === "minecraft:flint_and_steel" || itemStack?.typeId === "minecraft:fire_charge") {
+      event.cancel = true;
+      system.run(() => {
+        if (!isValidEntity(target)) return;
+        const st = getHyperState(target);
+        if (!st.ignited) {
+          st.ignited = true;
+          st.swellStartTick = system.currentTick;
+          st.blocking = false;
+          setHyperProp(target, "weird_mod:swelling", true);
+          setHyperProp(target, "weird_mod:blocking", false);
+          safePlaySound(target.dimension, "random.fuse", target.location, { volume: 1.0, pitch: 0.6 });
+        }
+      });
+      return;
+    }
+    if (!itemStack) {
+      event.cancel = true;
+      system.run(() => {
+        if (!isValidEntity(target)) return;
+        const st = getHyperState(target);
+        if (!st.charged && !st.ignited) {
+          st.armsOut = !st.armsOut;
+          st.hasInitialTransformed = true;
+          st.stanceSwitchTick = system.currentTick + 180 + Math.floor(Math.random() * 120);
+          setHyperProp(target, "weird_mod:arms_out", st.armsOut);
+          if (!st.armsOut) {
+            st.blocking = false;
+            setHyperProp(target, "weird_mod:blocking", false);
+          }
+          safePlaySound(target.dimension, st.armsOut ? "tile.piston.out" : "tile.piston.in", target.location, { volume: 0.9, pitch: 1.15 });
+        }
+      });
+      return;
+    }
   }
 
   if (target.typeId === "weird_mod:weird_golem") {
@@ -2550,6 +3320,8 @@ world.afterEvents.itemStartUse.subscribe((event) => {
     triggerNerfUse(source, true);
   } else if (itemStack.typeId === "weird_mod:mech_laser_remote") {
     triggerMechLaserUse(source, true);
+  } else if (itemStack.typeId === "weird_mod:warden_gloves") {
+    startWardenCharge(source);
   }
 });
 
@@ -2558,6 +3330,7 @@ function stopHeldItemLoops(player) {
     activeRapidShooters.delete(player.id);
     activeLaserPilots.delete(player.id);
     flushPendingGunAmmo(player);
+    releaseWardenCharge(player);
   }
 }
 
@@ -2583,6 +3356,44 @@ world.afterEvents.entityHitBlock.subscribe((event) => {
 world.afterEvents.entityHitEntity.subscribe((event) => {
   const { damagingEntity, hitEntity } = event;
   if (!isValidEntity(damagingEntity)) return;
+
+  if (damagingEntity.typeId === "weird_mod:hyper_creeper" && isValidEntity(hitEntity)) {
+    const st = getHyperState(damagingEntity);
+    st.blocking = false;
+    st.swingUntilTick = system.currentTick + 13;
+    setHyperProp(damagingEntity, "weird_mod:blocking", false);
+    setHyperProp(damagingEntity, "weird_mod:swinging", 1);
+    const dim = damagingEntity.dimension;
+    const hPos = { x: hitEntity.location.x, y: hitEntity.location.y + 0.9, z: hitEntity.location.z };
+    safePlaySound(dim, "mob.blaze.shoot", damagingEntity.location, { volume: 0.45, pitch: 1.45 });
+    spawnParticleBurst(dim, "minecraft:basic_flame_particle", hPos, 6, 0.4, 0.25, 0.4);
+    try {
+      hitEntity.setOnFire(3, true);
+    } catch {}
+    const extraDmg = getConfig("hyper_damage") - 7.0;
+    if (extraDmg > 0.2) {
+      try {
+        hitEntity.applyDamage(extraDmg, { cause: EntityDamageCause.entityAttack, damagingEntity });
+      } catch {}
+    }
+
+    const reqHits = getConfig("hyper_charge_hits");
+    if (st.charged || st.chargeHits >= reqHits) {
+      explodeHyperCreeper(damagingEntity, st);
+    } else {
+      st.chargeHits += 1;
+      if (st.chargeHits >= reqHits) {
+        st.charged = true;
+        setHyperProp(damagingEntity, "weird_mod:charged", true);
+        safePlaySound(dim, "random.fuse", damagingEntity.location, { volume: 1.0, pitch: 0.85 });
+        safePlaySound(dim, "mob.blaze.ambient", damagingEntity.location, { volume: 1.0, pitch: 1.35 });
+        spawnParticleBurst(dim, "minecraft:basic_flame_particle", { x: damagingEntity.location.x, y: damagingEntity.location.y + 1.0, z: damagingEntity.location.z }, 10, 0.45, 0.45, 0.45);
+      } else {
+        safePlaySound(dim, "mob.blaze.ambient", damagingEntity.location, { volume: 0.85, pitch: 0.85 + 0.25 * st.chargeHits });
+      }
+    }
+    return;
+  }
 
   if (damagingEntity.typeId === "weird_mod:weird_golem" && isValidEntity(hitEntity)) {
     const state = getGolemState(damagingEntity);
@@ -2610,21 +3421,52 @@ world.afterEvents.entityHitEntity.subscribe((event) => {
 
 world.afterEvents.entitySpawn.subscribe((event) => {
   const e = event.entity;
-  if (isValidEntity(e) && e.typeId === "weird_mod:weird_golem") {
+  if (!isValidEntity(e)) return;
+  if (e.typeId === "weird_mod:weird_golem") {
     knownGolems.set(e.id, e);
+  } else if (e.typeId === "weird_mod:hyper_creeper") {
+    knownHyperCreepers.set(e.id, e);
   }
 });
 
 world.afterEvents.entityLoad.subscribe((event) => {
   const e = event.entity;
-  if (isValidEntity(e) && e.typeId === "weird_mod:weird_golem") {
+  if (!isValidEntity(e)) return;
+  if (e.typeId === "weird_mod:weird_golem") {
     knownGolems.set(e.id, e);
+  } else if (e.typeId === "weird_mod:hyper_creeper") {
+    knownHyperCreepers.set(e.id, e);
   }
 });
 
 world.afterEvents.entityHurt.subscribe((event) => {
   const { hurtEntity, damage, damageSource } = event;
   if (!isValidEntity(hurtEntity)) return;
+
+  if (hurtEntity.typeId === "weird_mod:hyper_creeper") {
+    const st = getHyperState(hurtEntity);
+    if (st.blocking && damageSource.cause !== EntityDamageCause.sonicBoom && damageSource.cause !== EntityDamageCause.void) {
+      safePlaySound(hurtEntity.dimension, "item.shield.block", hurtEntity.location, { volume: 1.0, pitch: 1.0 });
+      spawnParticleBurst(hurtEntity.dimension, "minecraft:basic_flame_particle", { x: hurtEntity.location.x, y: hurtEntity.location.y + 1.0, z: hurtEntity.location.z }, 6, 0.25, 0.25, 0.25);
+      const hp = hurtEntity.getComponent(EntityComponentTypes.Health);
+      if (hp && damage > 0 && hp.currentValue > 0) {
+        try {
+          hp.setCurrentValue(Math.min(hp.effectiveMax, hp.currentValue + damage));
+        } catch {}
+      }
+      if (isValidEntity(damageSource.damagingEntity)) {
+        const ddx = damageSource.damagingEntity.location.x - hurtEntity.location.x;
+        const ddz = damageSource.damagingEntity.location.z - hurtEntity.location.z;
+        const dLen = Math.hypot(ddx, ddz) || 1;
+        applySafeKnockback(damageSource.damagingEntity, ddx / dLen, ddz / dLen, 0.42, 0.15);
+      }
+    } else if (st.armsOut && !st.charged && !st.ignited && !st.blocking && system.currentTick >= st.blockCooldownUntilTick) {
+      st.blocking = true;
+      st.blockUntilTick = system.currentTick + 28;
+      setHyperProp(hurtEntity, "weird_mod:blocking", true);
+    }
+    return;
+  }
 
   if (hurtEntity.typeId === "weird_mod:weird_golem") {
     const state = getGolemState(hurtEntity);
@@ -2753,8 +3595,10 @@ system.runInterval(() => {
     }
   }
 
-  const needPlayerLocs = (activeDarts.size > 0 && tick % 4 === 0) || (knownGolems.size > 0 && tick % 8 === 0);
-  const needActiveDims = tick - lastGolemReconcileTick >= 120;
+  const needPlayerLocs =
+    (activeDarts.size > 0 && tick % 4 === 0) ||
+    ((knownGolems.size > 0 || knownHyperCreepers.size > 0) && tick % 8 === 0);
+  const needActiveDims = tick - lastGolemReconcileTick >= 120 || tick - lastHyperReconcileTick >= 120;
   const doCleanup = tick % 100 === 0;
 
   const onlineIds = doCleanup ? new Set() : null;
@@ -2779,6 +3623,7 @@ system.runInterval(() => {
       activeDimensions.set(dimId, dim);
     }
     tickWeirdArmorPlayer(player, dimId);
+    tickJetpackPlayer(player);
   }
 
   // Clean up disconnected players & untracked golem states
@@ -2813,11 +3658,22 @@ system.runInterval(() => {
     for (const id of golemStates.keys()) {
       if (!knownGolems.has(id)) golemStates.delete(id);
     }
+    for (const id of jetpackStates.keys()) {
+      if (!onlineIds.has(id)) jetpackStates.delete(id);
+    }
+    for (const id of activeWardenChargers.keys()) {
+      if (!onlineIds.has(id)) activeWardenChargers.delete(id);
+    }
+    for (const id of hyperStates.keys()) {
+      if (!knownHyperCreepers.has(id)) hyperStates.delete(id);
+    }
   }
 
   tickRapidShooters();
   tickPendingGunSync();
+  tickWardenChargers();
   tickMechLasers();
   tickActiveDarts(onlinePlayerInfos);
   tickWeirdGolems(onlinePlayerInfos, activeDimensions);
+  tickHyperCreepers(onlinePlayerInfos, activeDimensions);
 }, 1);

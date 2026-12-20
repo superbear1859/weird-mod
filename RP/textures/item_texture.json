@@ -35,6 +35,15 @@
     "weird_mod_nerf_stamp": {
       "textures": "textures/items/nerf_stamp"
     },
+    "weird_mod_jetpack": {
+      "textures": "textures/items/jetpack"
+    },
+    "weird_mod_warden_gloves": {
+      "textures": "textures/items/warden_gloves"
+    },
+    "weird_mod_hyper_creeper_spawn_egg": {
+      "textures": "textures/items/hyper_creeper_spawn_egg"
+    },
     "weird_mod_mech_laser_remote": {
       "textures": "textures/items/mech_laser_remote"
     },

@@ -1,0 +1,38 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "weird_mod:warden_gloves"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "ESE",
+      "LEL",
+      "L L"
+    ],
+    "key": {
+      "E": {
+        "item": "minecraft:echo_shard"
+      },
+      "S": {
+        "item": "minecraft:sculk_shrieker"
+      },
+      "L": {
+        "item": "minecraft:leather"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:echo_shard"
+      },
+      {
+        "item": "minecraft:sculk_shrieker"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:warden_gloves"
+    }
+  }
+}
