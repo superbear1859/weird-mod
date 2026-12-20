@@ -65,23 +65,36 @@ public abstract class ItemStackMixin {
 		if (!InvisibleArmorHelper.hasGlassCloak(self)) {
 			return;
 		}
+		boolean gauntlet = InvisibleArmorHelper.isParticleCloakableGauntlet(self);
 		if (InvisibleArmorHelper.isArmorHidden(self)) {
 			tooltipAdder.accept(
-					Component.translatable("tooltip.weird-mod.invisible_armor.hidden")
-							.withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+					Component.translatable(
+							gauntlet
+									? "tooltip.weird-mod.glass_particles.hidden"
+									: "tooltip.weird-mod.invisible_armor.hidden"
+					).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
 			);
 			tooltipAdder.accept(
-					Component.translatable("tooltip.weird-mod.invisible_armor.hint_show")
-							.withStyle(ChatFormatting.GRAY)
+					Component.translatable(
+							gauntlet
+									? "tooltip.weird-mod.glass_particles.hint_show"
+									: "tooltip.weird-mod.invisible_armor.hint_show"
+					).withStyle(ChatFormatting.GRAY)
 			);
 		} else {
 			tooltipAdder.accept(
-					Component.translatable("tooltip.weird-mod.invisible_armor.visible")
-							.withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)
+					Component.translatable(
+							gauntlet
+									? "tooltip.weird-mod.glass_particles.visible"
+									: "tooltip.weird-mod.invisible_armor.visible"
+					).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)
 			);
 			tooltipAdder.accept(
-					Component.translatable("tooltip.weird-mod.invisible_armor.hint_hide")
-							.withStyle(ChatFormatting.GRAY)
+					Component.translatable(
+							gauntlet
+									? "tooltip.weird-mod.glass_particles.hint_hide"
+									: "tooltip.weird-mod.invisible_armor.hint_hide"
+					).withStyle(ChatFormatting.GRAY)
 			);
 		}
 	}

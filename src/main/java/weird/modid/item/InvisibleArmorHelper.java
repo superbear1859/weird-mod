@@ -34,8 +34,18 @@ public final class InvisibleArmorHelper {
 				|| slot == EquipmentSlot.FEET;
 	}
 
+	public static boolean isParticleCloakableGauntlet(ItemStack stack) {
+		return stack != null
+				&& !stack.isEmpty()
+				&& (stack.is(ModItems.WARDEN_GLOVES) || stack.is(ModItems.BLAZE_GAUNTLETS));
+	}
+
 	public static boolean canBeCloaked(ItemStack stack) {
-		return isValidArmor(stack) && !hasGlassCloak(stack);
+		return (isValidArmor(stack) || isParticleCloakableGauntlet(stack)) && !hasGlassCloak(stack);
+	}
+
+	public static boolean areParticlesHidden(ItemStack stack) {
+		return isParticleCloakableGauntlet(stack) && isArmorHidden(stack);
 	}
 
 	public static boolean hasGlassCloak(ItemStack stack) {

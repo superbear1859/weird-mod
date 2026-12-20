@@ -111,25 +111,29 @@ public class BlazeGauntletsItem extends Item {
 		int burstCount = Math.max(1, WandConfig.getBlazeBurstCount());
 		int elapsed = USE_DURATION_TICKS - remainingUseTicks;
 
+		boolean showParticles = !InvisibleArmorHelper.areParticlesHidden(stack);
+
 		if (elapsed < chargeTicks) {
 			double frac = (double) elapsed / chargeTicks;
-			Vec3 look = player.getLookAngle();
-			Vec3 dir = look.lengthSqr() > 1.0E-6 ? look.normalize() : new Vec3(0.0, 0.0, 1.0);
-			Vec3 ref = Math.abs(dir.y) > 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
-			Vec3 right = dir.cross(ref).normalize();
-			Vec3 up = right.cross(dir).normalize();
-			Vec3 center = player.getEyePosition().add(dir.scale(0.85)).add(0.0, -0.2, 0.0);
+			if (showParticles) {
+				Vec3 look = player.getLookAngle();
+				Vec3 dir = look.lengthSqr() > 1.0E-6 ? look.normalize() : new Vec3(0.0, 0.0, 1.0);
+				Vec3 ref = Math.abs(dir.y) > 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+				Vec3 right = dir.cross(ref).normalize();
+				Vec3 up = right.cross(dir).normalize();
+				Vec3 center = player.getEyePosition().add(dir.scale(0.85)).add(0.0, -0.2, 0.0);
 
-			double radius = 0.72 - 0.35 * frac;
-			double angle = elapsed * 0.9;
-			for (int i = 0; i < 2; i++) {
-				double theta = angle + i * Math.PI;
-				Vec3 p = center.add(right.scale(Math.cos(theta) * radius)).add(up.scale(Math.sin(theta) * radius));
-				serverLevel.sendParticles(i == 0 ? MAGMA_ORANGE : BLAZE_GOLD, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0.01);
-				serverLevel.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0.02);
-			}
-			if (elapsed % 2 == 0) {
-				serverLevel.sendParticles(ParticleTypes.SMOKE, center.x, center.y, center.z, 1, 0.12, 0.12, 0.12, 0.02);
+				double radius = 0.72 - 0.35 * frac;
+				double angle = elapsed * 0.9;
+				for (int i = 0; i < 2; i++) {
+					double theta = angle + i * Math.PI;
+					Vec3 p = center.add(right.scale(Math.cos(theta) * radius)).add(up.scale(Math.sin(theta) * radius));
+					serverLevel.sendParticles(i == 0 ? MAGMA_ORANGE : BLAZE_GOLD, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0.01);
+					serverLevel.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0.02);
+				}
+				if (elapsed % 2 == 0) {
+					serverLevel.sendParticles(ParticleTypes.SMOKE, center.x, center.y, center.z, 1, 0.12, 0.12, 0.12, 0.02);
+				}
 			}
 
 			if (player instanceof ServerPlayer serverPlayer) {
@@ -153,7 +157,7 @@ public class BlazeGauntletsItem extends Item {
 
 		int shotIndex = burstOffset / BURST_GAP_TICKS;
 		if (shotIndex < burstCount) {
-			fireSingleFireCharge(serverLevel, player, shotIndex, burstCount);
+			fireSingleFireCharge(serverLevel, player, shotIndex, burstCount, showParticles);
 		}
 		if (shotIndex + 1 >= burstCount) {
 			int cooldown = WandConfig.getBlazeCooldown();
@@ -186,7 +190,13 @@ public class BlazeGauntletsItem extends Item {
 		return false;
 	}
 
-	private static void fireSingleFireCharge(ServerLevel level, Player player, int shotIndex, int burstCount) {
+	private static void fireSingleFireCharge(
+			ServerLevel level,
+			Player player,
+			int shotIndex,
+			int burstCount,
+			boolean showParticles
+	) {
 		Vec3 look = player.getLookAngle();
 		Vec3 dir = look.lengthSqr() > 1.0E-6 ? look.normalize() : new Vec3(0.0, 0.0, 1.0);
 		Vec3 ref = Math.abs(dir.y) > 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
@@ -213,9 +223,11 @@ public class BlazeGauntletsItem extends Item {
 		fireball.accelerationPower = Math.max(0.1, speed * 0.12);
 		level.addFreshEntity(fireball);
 
-		level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 8, 0.08, 0.08, 0.08, 0.06);
-		level.sendParticles(ParticleTypes.LAVA, muzzle.x, muzzle.y, muzzle.z, 3, 0.05, 0.05, 0.05, 0.05);
-		level.sendParticles(BLAZE_GOLD, muzzle.x, muzzle.y, muzzle.z, 4, 0.06, 0.06, 0.06, 0.02);
+		if (showParticles) {
+			level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 8, 0.08, 0.08, 0.08, 0.06);
+			level.sendParticles(ParticleTypes.LAVA, muzzle.x, muzzle.y, muzzle.z, 3, 0.05, 0.05, 0.05, 0.05);
+			level.sendParticles(BLAZE_GOLD, muzzle.x, muzzle.y, muzzle.z, 4, 0.06, 0.06, 0.06, 0.02);
+		}
 
 		float pitchStep = 0.95F + 0.10F * Math.min(shotIndex, 6);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.15F, pitchStep);
