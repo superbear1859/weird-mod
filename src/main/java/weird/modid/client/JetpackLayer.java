@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
-import weird.modid.SkinConfig;
 import weird.modid.WeirdMod;
 import weird.modid.item.InvisibleArmorHelper;
 import weird.modid.item.JetpackItem;
@@ -58,9 +57,6 @@ public class JetpackLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 			return;
 		}
 		if (state.isInvisible && state.isInvisibleToPlayer) {
-			return;
-		}
-		if (WeirdGuyRenderHelper.isWeirdGuy(state) && SkinConfig.getArmorMode() == SkinConfig.ArmorMode.HIDDEN) {
 			return;
 		}
 

@@ -23,6 +23,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 import weird.modid.client.JetpackLayer;
 import weird.modid.client.WardenGlovesLayer;
@@ -30,6 +32,7 @@ import weird.modid.client.WardenGlovesRenderHelper;
 import weird.modid.client.WeirdGuyLayer;
 import weird.modid.client.WeirdGuyRenderHelper;
 import weird.modid.entity.WeirdGolemEntity;
+import weird.modid.item.JetpackItem;
 
 /**
  * Registers the 3D stick-figure, Warden Gloves, and Jetpack render layers, swaps first-person arms for skinny stick arms,
@@ -66,6 +69,10 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 			CallbackInfo ci
 	) {
 		WEIRD_MOD$IN_MECH.put(state, entity.getVehicle() instanceof WeirdGolemEntity);
+		ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
+		if (JetpackItem.isJetpackStack(chest)) {
+			state.chestEquipment = chest.copy();
+		}
 	}
 
 	@Inject(
