@@ -99,53 +99,65 @@ public final class JetpackClientController {
 		double turboMult = wantTurbo ? WandConfig.getJetpackTurbo() : 1.0;
 		double climbSpeed = WandConfig.getJetpackClimb();
 		Vec3 currentVel = player.getDeltaMovement();
+		Vec3 horizDir = horizForward.scale(fwdInput).add(horizRight.scale(rightInput));
+		if (horizDir.lengthSqr() > 1.0E-5) {
+			horizDir = horizDir.normalize();
+		} else {
+			horizDir = Vec3.ZERO;
+		}
 		boolean activeThrust = false;
 
 		if (player.getAbilities().flying) {
 			if (hasMove || keys.jump() || keys.shift()) {
-				Vec3 dir = fwdInput > 0.0
-						? look.scale(fwdInput).add(horizRight.scale(rightInput * 0.65))
-						: horizForward.scale(fwdInput).add(horizRight.scale(rightInput));
-				Vec3 targetVel = Vec3.ZERO;
-				if (dir.lengthSqr() > 1.0E-5) {
-					targetVel = dir.normalize().scale(baseSpeed * 0.85 * turboMult);
-				}
-				double yOverride = targetVel.y;
+				Vec3 horizTarget = horizDir.scale(baseSpeed * 0.85 * turboMult);
+				double targetY = 0.0;
 				if (keys.jump()) {
-					yOverride = climbSpeed * 0.85 * (wantTurbo ? 1.25 : 1.0);
+					targetY = climbSpeed * 0.85 * (wantTurbo ? 1.4 : 1.0);
 				} else if (keys.shift()) {
-					yOverride = -climbSpeed * 0.85;
+					targetY = -climbSpeed * 0.85;
 				}
-				targetVel = new Vec3(targetVel.x, yOverride, targetVel.z);
-				player.setDeltaMovement(currentVel.lerp(targetVel, 0.30));
+				double nextY = (targetY == 0.0) ? 0.0 : Mth.lerp(0.35, currentVel.y, targetY);
+				player.setDeltaMovement(
+						Mth.lerp(0.30, currentVel.x, horizTarget.x),
+						nextY,
+						Mth.lerp(0.30, currentVel.z, horizTarget.z)
+				);
 				player.resetFallDistance();
 				activeThrust = true;
 			}
 		} else if (keys.jump()) {
 			activeThrust = true;
-			Vec3 targetVel;
-			if (fwdInput > 0.0) {
-				Vec3 dir = look.scale(fwdInput).add(horizRight.scale(rightInput * 0.65));
-				if (dir.lengthSqr() > 1.0E-5) {
-					dir = dir.normalize();
-				}
-				targetVel = dir.scale(baseSpeed * turboMult).add(0.0, 0.08, 0.0);
+			Vec3 horizTarget = horizDir.scale(baseSpeed * turboMult);
+			double targetY;
+			if (!hasMove) {
+				targetY = climbSpeed * (wantTurbo ? 1.4 : 1.0);
+			} else if (look.y > 0.12) {
+				targetY = Math.min(climbSpeed * 1.5, Math.max(0.18, look.y * baseSpeed * 0.75 * turboMult));
 			} else {
-				Vec3 horiz = horizForward.scale(fwdInput).add(horizRight.scale(rightInput));
-				if (horiz.lengthSqr() > 1.0E-5) {
-					horiz = horiz.normalize().scale(baseSpeed * 0.75 * turboMult);
-				}
-				targetVel = new Vec3(horiz.x, climbSpeed * (wantTurbo ? 1.35 : 1.0), horiz.z);
+				targetY = 0.06;
 			}
-			player.setDeltaMovement(currentVel.lerp(targetVel, 0.28));
+			double baseY = Math.max(0.0, currentVel.y);
+			double nextY = Math.max(0.02, Mth.lerp(0.35, baseY, targetY));
+			player.setDeltaMovement(
+					Mth.lerp(0.28, currentVel.x, horizTarget.x),
+					nextY,
+					Mth.lerp(0.28, currentVel.z, horizTarget.z)
+			);
+			player.resetFallDistance();
+		} else if (!player.onGround() && !keys.shift() && wantTurbo && hasMove) {
+			// Mid-air level HYPER-TURBO cruise: never drops altitude even with Space released
+			activeThrust = true;
+			Vec3 horizTarget = horizDir.scale(baseSpeed * turboMult);
+			player.setDeltaMovement(
+					Mth.lerp(0.28, currentVel.x, horizTarget.x),
+					0.0,
+					Mth.lerp(0.28, currentVel.z, horizTarget.z)
+			);
 			player.resetFallDistance();
 		} else if (!player.onGround()) {
 			// Safe smooth hover-brake landing whenever Space is released in mid-air
-			double nextY = keys.shift() ? Math.max(currentVel.y - 0.12, -1.2) : Math.max(currentVel.y, -0.22);
-			Vec3 steer = horizForward.scale(fwdInput).add(horizRight.scale(rightInput));
-			if (steer.lengthSqr() > 1.0E-5) {
-				steer = steer.normalize().scale(0.12);
-			}
+			double nextY = keys.shift() ? Math.max(currentVel.y - 0.12, -1.1) : Math.max(currentVel.y, -0.22);
+			Vec3 steer = horizDir.scale(0.12);
 			player.setDeltaMovement(currentVel.x * 0.93 + steer.x, nextY, currentVel.z * 0.93 + steer.z);
 			player.resetFallDistance();
 		}
