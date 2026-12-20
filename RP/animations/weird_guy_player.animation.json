@@ -6,29 +6,29 @@
       "bones": {
         "rightArm": {
           "position": [
-            "v.wg_gloves ? -1.2 : -2.4",
-            "v.wg_gloves_charge ? 3.5 : 1.5",
-            "v.wg_gloves_charge ? -2.0 : 0.0"
+            "(v.wg_gloves ?? 0.0) ? -1.2 : -2.4",
+            "(v.wg_gloves_charge ?? 0.0) ? 3.5 : 1.5",
+            "(v.wg_gloves_charge ?? 0.0) ? -2.0 : 0.0"
           ],
           "rotation": [
-            "v.wg_gloves_charge ? (-55.0 + math.sin(query.life_time * 1080.0) * 3.0) : 0.0",
+            "(v.wg_gloves_charge ?? 0.0) ? (-55.0 + math.sin(query.life_time * 1080.0) * 3.0) : 0.0",
             0,
             0
           ],
           "scale": [
-            "(query.get_equipped_item_name(0, 1) == '' || v.wg_gloves) ? 1.15 : 1.0",
-            "(query.get_equipped_item_name(0, 1) == '' || v.wg_gloves) ? 1.10 : 1.0",
-            "(query.get_equipped_item_name(0, 1) == '' || v.wg_gloves) ? 1.15 : 1.0"
+            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_gloves ?? 0.0)) ? 1.15 : 1.0",
+            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_gloves ?? 0.0)) ? 1.10 : 1.0",
+            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_gloves ?? 0.0)) ? 1.15 : 1.0"
           ]
         },
         "leftArm": {
           "position": [
-            "v.wg_gloves ? 1.2 : 2.4",
-            "v.wg_gloves_charge ? 3.5 : 1.5",
-            "v.wg_gloves_charge ? -2.0 : 0.0"
+            "(v.wg_gloves ?? 0.0) ? 1.2 : 2.4",
+            "(v.wg_gloves_charge ?? 0.0) ? 3.5 : 1.5",
+            "(v.wg_gloves_charge ?? 0.0) ? -2.0 : 0.0"
           ],
           "rotation": [
-            "v.wg_gloves_charge ? (-55.0 - math.sin(query.life_time * 1080.0) * 3.0) : 0.0",
+            "(v.wg_gloves_charge ?? 0.0) ? (-55.0 - math.sin(query.life_time * 1080.0) * 3.0) : 0.0",
             0,
             0
           ]

@@ -28,6 +28,14 @@
         "ctrl_action": "controller.animation.hyper_creeper.action"
       },
       "scripts": {
+        "initialize": [
+          "variable.hc_arms = 0.0;",
+          "variable.hc_blocking = 0.0;",
+          "variable.hc_charged = 0.0;",
+          "variable.hc_lava = 0.0;",
+          "variable.hc_swing = 0.0;",
+          "variable.hc_swell = 0.0;"
+        ],
         "pre_animation": [
           "variable.hc_arms = query.property('weird_mod:arms_out');",
           "variable.hc_blocking = query.property('weird_mod:blocking');",

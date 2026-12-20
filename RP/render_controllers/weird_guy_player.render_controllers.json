@@ -16,10 +16,10 @@
           "*": false
         },
         {
-          "rightArm": "query.get_equipped_item_name(0, 1) == '' || v.mainhand_map_or_photo || v.wg_gloves"
+          "rightArm": "query.get_equipped_item_name(0, 1) == '' || v.mainhand_map_or_photo || (v.wg_gloves ?? 0.0)"
         },
         {
-          "leftArm": "v.two_handed_map || v.wg_gloves || (!query.item_is_charged && (v.offhand_map_or_photo || (variable.item_use_normalized > 0 && variable.item_use_normalized < 1.0)))"
+          "leftArm": "v.two_handed_map || (v.wg_gloves ?? 0.0) || (!query.item_is_charged && (v.offhand_map_or_photo || (variable.item_use_normalized > 0 && variable.item_use_normalized < 1.0)))"
         }
       ]
     },
@@ -101,7 +101,7 @@
       "part_visibility": [
         { "*": false },
         { "rightArm": true },
-        { "leftArm": "!variable.is_first_person || v.wg_gloves" }
+        { "leftArm": "!variable.is_first_person || (v.wg_gloves ?? 0.0)" }
       ]
     },
     "controller.render.weird_mod.warden_gloves_glow": {
@@ -116,7 +116,7 @@
       "part_visibility": [
         { "*": false },
         { "rightArm": true },
-        { "leftArm": "!variable.is_first_person || v.wg_gloves" }
+        { "leftArm": "!variable.is_first_person || (v.wg_gloves ?? 0.0)" }
       ]
     },
     "controller.render.weird_mod.jetpack": {
@@ -146,10 +146,10 @@
       "ignore_lighting": true,
       "part_visibility": [
         { "*": true },
-        { "jp_flame_left": "v.wg_jp_thrust && !v.wg_jp_turbo" },
-        { "jp_flame_right": "v.wg_jp_thrust && !v.wg_jp_turbo" },
-        { "jp_turbo_left": "v.wg_jp_turbo" },
-        { "jp_turbo_right": "v.wg_jp_turbo" }
+        { "jp_flame_left": "(v.wg_jp_thrust ?? 0.0) && !(v.wg_jp_turbo ?? 0.0)" },
+        { "jp_flame_right": "(v.wg_jp_thrust ?? 0.0) && !(v.wg_jp_turbo ?? 0.0)" },
+        { "jp_turbo_left": "v.wg_jp_turbo ?? 0.0" },
+        { "jp_turbo_right": "v.wg_jp_turbo ?? 0.0" }
       ]
     },
     "controller.render.weird_mod.weird_guy_first_person_spectator": {

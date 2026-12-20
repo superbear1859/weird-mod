@@ -2511,7 +2511,7 @@ function fireWardenSonicBoom(player, powerScale) {
     spawnColorDust(dim, addVec(p, swirl), 0.15, 1.0, 0.95, 0.22, 1);
     spawnColorDust(dim, subVec(p, swirl), 0.05, 0.6, 0.65, 0.2, 1);
     if (i % 2 === 0) {
-      safeSpawnParticle(dim, "minecraft:sculk_soul_particle", p);
+      spawnColorDust(dim, p, 0.08, 0.95, 0.92, 0.24, 1, 0.12, 0.12, 0.12);
     }
   }
 
@@ -2544,8 +2544,8 @@ function fireWardenSonicBoom(player, powerScale) {
         } catch {}
       }
       applySafeKnockback(t, dir.x, dir.z, kb, Math.min(0.9, 0.45 * Math.min(2.0, kb * 0.5)));
-      spawnParticleBurst(dim, "minecraft:sculk_charge_pop_particle", center, 4, 0.35, 0.45, 0.35);
-      spawnParticleBurst(dim, "minecraft:sculk_soul_particle", center, 3, 0.3, 0.4, 0.3);
+      spawnColorBurst(dim, center, 0.12, 1.0, 0.92, 0.22, 6, 0.4);
+      spawnSparkBurst(dim, center, 5, 0.35);
       hits++;
     }
   }
@@ -2614,11 +2614,11 @@ function tickWardenChargers() {
         spawnColorDust(dim, p, 0.05, 0.6, 0.65, 0.18, 1);
       }
       if (elapsed % 2 === 0) {
-        safeSpawnParticle(dim, "minecraft:sculk_soul_particle", p);
+        spawnColorDust(dim, p, 0.12, 1.0, 0.92, 0.18, 1);
       }
     }
     if (elapsed % 3 === 0) {
-      safeSpawnParticle(dim, "minecraft:sculk_charge_pop_particle", center);
+      spawnColorBurst(dim, center, 0.15, 1.0, 0.95, 0.18, 3, 0.2);
     }
     if (elapsed > 0 && elapsed % 6 === 0) {
       safePlaySound(dim, "mob.warden.heartbeat", player.location, { volume: 0.7, pitch: 1.0 + 0.55 * frac });
@@ -2676,6 +2676,7 @@ function tickJetpackPlayer(player) {
       lastJumpTapTick: -999,
       turboLatched: false,
       idleAirTicks: 0,
+      groundTicks: 0,
       activeTicks: 0,
       lastPos: player.location,
     };
@@ -2699,35 +2700,53 @@ function tickJetpackPlayer(player) {
   const isCreativeFly = Boolean(player.isFlying);
   const isSprinting = Boolean(player.isSprinting);
 
-  // Double-tap Jump mid-air toggles/activates ULTRA TURBO (works great on iPad touch controls!)
+  if (onGround) {
+    state.groundTicks += 1;
+  } else {
+    state.groundTicks = 0;
+  }
+
+  // Double-tap Jump in the air (works in BOTH Survival AND Creative flight!) locks ULTRA TURBO ON.
+  // Never accidentally toggles OFF from jump-spamming; Sneak or landing turns Turbo off cleanly.
   const jumpJustPressed = jumpPressed && !state.wasJumpPressed;
   state.wasJumpPressed = jumpPressed;
+  let justLatchedTurbo = false;
   if (jumpJustPressed) {
-    if (!onGround && !isCreativeFly && tick - state.lastJumpTapTick <= 12) {
-      state.turboLatched = !state.turboLatched;
+    if (!onGround && tick - state.lastJumpTapTick <= 14) {
+      if (!state.turboLatched) {
+        state.turboLatched = true;
+        justLatchedTurbo = true;
+      }
+      state.idleAirTicks = 0;
       state.lastJumpTapTick = -999;
     } else {
       state.lastJumpTapTick = tick;
     }
   }
 
-  // Latch turbo whenever player sprints while taking off or flying!
+  // Latch turbo immediately whenever player sprints on takeoff or in the air!
   if (isSprinting && (hasMove || jumpPressed || !onGround)) {
+    if (!state.turboLatched) justLatchedTurbo = true;
     state.turboLatched = true;
     state.idleAirTicks = 0;
-  } else if (isSneaking || (onGround && !isSprinting)) {
+    state.groundTicks = 0;
+  } else if (isSneaking || (state.groundTicks >= 4 && !isSprinting)) {
     state.turboLatched = false;
     state.idleAirTicks = 0;
   } else if (!hasMove && !jumpPressed) {
     state.idleAirTicks += 1;
-    if (state.idleAirTicks > 12) {
+    if (state.idleAirTicks > 20) {
       state.turboLatched = false;
     }
   } else {
     state.idleAirTicks = 0;
   }
 
-  const wantTurbo = (isSprinting || state.turboLatched) && (hasMove || jumpPressed);
+  if (justLatchedTurbo) {
+    safePlaySound(player.dimension, "wind_charge.burst", player.location, { volume: 0.75, pitch: 1.5 });
+  }
+
+  const wantTurbo = (isSprinting || state.turboLatched) && (hasMove || jumpPressed || !onGround);
   const look = normalizeVec(player.getViewDirection());
   const hLen = Math.hypot(look.x, look.z);
   const fwd = hLen > 1e-4 ? { x: look.x / hLen, z: look.z / hLen } : { x: 0, z: 1 };
@@ -2751,21 +2770,21 @@ function tickJetpackPlayer(player) {
 
   let thrusting = false;
   if (isCreativeFly) {
-    if (hasMove || jumpPressed || isSneaking) {
+    if (hasMove || jumpPressed || isSneaking || state.turboLatched) {
       thrusting = true;
       if (wantTurbo && hasMove) {
-        const hTarget = Math.min(2.4, baseSpeed * 0.36 * turboMult);
+        const hTarget = Math.min(2.8, baseSpeed * 0.44 * turboMult);
         const dvx = dirX * hTarget - vel.x;
         const dvz = dirZ * hTarget - vel.z;
-        const vy = jumpPressed ? Math.min(1.0, climbSpeed * 0.45) : (isSneaking ? -0.45 : 0.0);
+        const vy = jumpPressed ? Math.min(1.0, climbSpeed * 0.48) : (isSneaking ? -0.45 : 0.0);
         try {
-          player.applyKnockback({ x: dvx * 0.75, z: dvz * 0.75 }, vy);
+          player.applyKnockback({ x: dvx * 0.9, z: dvz * 0.9 }, vy);
         } catch {}
       }
     }
   } else if (jumpPressed) {
     thrusting = true;
-    const hTarget = hasMove ? Math.min(2.6, baseSpeed * 0.44 * turboMult) : 0;
+    const hTarget = hasMove ? Math.min(2.8, baseSpeed * 0.46 * turboMult) : 0;
     let yTarget;
     if (!hasMove) {
       yTarget = Math.min(1.4, climbSpeed * 0.56 * (wantTurbo ? 1.35 : 1.0));
@@ -2789,7 +2808,7 @@ function tickJetpackPlayer(player) {
     const dvx = dirX * hTarget - vel.x;
     const dvz = dirZ * hTarget - vel.z;
     try {
-      player.applyKnockback({ x: dvx * 0.85, z: dvz * 0.85 }, Math.max(0.06, 0.085 - vel.y * 0.4));
+      player.applyKnockback({ x: dvx * 0.88, z: dvz * 0.88 }, Math.max(0.06, 0.085 - vel.y * 0.4));
     } catch {}
   } else if (!onGround && !isSneaking) {
     // Smooth zero-fall-damage hover landing
@@ -2836,17 +2855,17 @@ function tickJetpackPlayer(player) {
     if (!state.wasThrusting) {
       safePlaySound(dim, "firework.launch", now, { volume: 0.65, pitch: 1.25 });
     }
-    if (turbo && !state.wasTurbo) {
+    if (turbo && !state.wasTurbo && !justLatchedTurbo) {
       safePlaySound(dim, "wind_charge.burst", now, { volume: 0.75, pitch: 1.45 });
     }
     if (state.activeTicks % 6 === 0) {
       safePlaySound(dim, "mob.blaze.ambient", now, { volume: turbo ? 0.35 : 0.22, pitch: turbo ? 1.75 : 1.35 });
     }
-    if (state.activeTicks % 2 === 0) {
+    if (state.activeTicks % 2 === 0 || justLatchedTurbo) {
       player.onScreenDisplay.setActionBar(
         turbo
           ? `§b§l⚡ ULTRA TURBO  ${blocksPerSec} bl/s!! ⚡`
-          : `§6JETPACK  ${blocksPerSec} bl/s  §7[Sprint or 2x Jump for TURBO]`
+          : `§6JETPACK  ${blocksPerSec} bl/s  §7[Sprint / 2x Jump = TURBO]`
       );
     }
     state.activeTicks++;
