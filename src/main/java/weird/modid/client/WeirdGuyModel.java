@@ -214,6 +214,8 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 			}
 		}
 
+		WardenGlovesRenderHelper.applyArmPose(state, head, rightArm, leftArm);
+
 		if (state.isPassenger) {
 			rightLeg.xRot = -1.4137167F;
 			leftLeg.xRot = -1.4137167F;
@@ -236,6 +238,12 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 			rightLeg.y += 0.2F;
 			leftLeg.y += 0.2F;
 		}
+	}
+
+	public void translateToArm(HumanoidArm arm, PoseStack poseStack) {
+		this.root().translateAndRotate(poseStack);
+		ModelPart armPart = arm == HumanoidArm.LEFT ? this.leftArm : this.rightArm;
+		armPart.translateAndRotate(poseStack);
 	}
 
 	public void translateToHand(AvatarRenderState state, HumanoidArm arm, PoseStack poseStack) {

@@ -24,19 +24,23 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
 
+import weird.modid.client.WardenGlovesLayer;
+import weird.modid.client.WardenGlovesRenderHelper;
 import weird.modid.client.WeirdGuyLayer;
 import weird.modid.client.WeirdGuyRenderHelper;
 import weird.modid.entity.WeirdGolemEntity;
 
 /**
- * Registers the 3D stick-figure render layer, swaps first-person arms for skinny stick arms,
- * and tucks pilots neatly inside the Weird Golem's yellow chest cockpit window.
+ * Registers the 3D stick-figure and Warden Gloves render layers, swaps first-person arms for skinny stick arms,
+ * adds 3D Warden Gloves onto first-person hands, and tucks pilots neatly inside the Weird Golem's yellow chest cockpit window.
  */
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & ClientAvatarEntity>
 		extends LivingEntityRenderer<AvatarlikeEntity, AvatarRenderState, PlayerModel> {
 	@Unique
 	private static final Map<AvatarRenderState, Boolean> WEIRD_MOD$IN_MECH = new IdentityHashMap<>();
+	@Unique
+	private boolean weirdMod$slim;
 
 	protected AvatarRendererMixin(EntityRendererProvider.Context context, PlayerModel model, float shadowRadius) {
 		super(context, model, shadowRadius);
@@ -44,7 +48,9 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void weirdMod$addWeirdGuyLayer(EntityRendererProvider.Context context, boolean slim, CallbackInfo ci) {
+		this.weirdMod$slim = slim;
 		this.addLayer(new WeirdGuyLayer(this));
+		this.addLayer(new WardenGlovesLayer(this, slim));
 	}
 
 	@Inject(
@@ -113,6 +119,56 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 		}
 	}
 
+	@Inject(method = "renderRightHand", at = @At("TAIL"))
+	private void weirdMod$renderRightStandardGlove(
+			PoseStack poseStack,
+			SubmitNodeCollector submitNodeCollector,
+			int packedLight,
+			Identifier skinTexture,
+			boolean isSleeveVisible,
+			CallbackInfo ci
+	) {
+		if (WardenGlovesRenderHelper.isLocalPlayerWearingGloves()) {
+			ModelPart arm = this.getModel().rightArm;
+			poseStack.pushPose();
+			arm.translateAndRotate(poseStack);
+			WardenGlovesRenderHelper.submitStandardGlove(
+					poseStack,
+					submitNodeCollector,
+					packedLight,
+					OverlayTexture.NO_OVERLAY,
+					true,
+					this.weirdMod$slim
+			);
+			poseStack.popPose();
+		}
+	}
+
+	@Inject(method = "renderLeftHand", at = @At("TAIL"))
+	private void weirdMod$renderLeftStandardGlove(
+			PoseStack poseStack,
+			SubmitNodeCollector submitNodeCollector,
+			int packedLight,
+			Identifier skinTexture,
+			boolean isSleeveVisible,
+			CallbackInfo ci
+	) {
+		if (WardenGlovesRenderHelper.isLocalPlayerWearingGloves()) {
+			ModelPart arm = this.getModel().leftArm;
+			poseStack.pushPose();
+			arm.translateAndRotate(poseStack);
+			WardenGlovesRenderHelper.submitStandardGlove(
+					poseStack,
+					submitNodeCollector,
+					packedLight,
+					OverlayTexture.NO_OVERLAY,
+					false,
+					this.weirdMod$slim
+			);
+			poseStack.popPose();
+		}
+	}
+
 	private static boolean trySubmitStickHand(
 			PoseStack poseStack,
 			SubmitNodeCollector submitNodeCollector,
@@ -134,6 +190,18 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 				OverlayTexture.NO_OVERLAY,
 				null
 		);
+		if (WardenGlovesRenderHelper.isLocalPlayerWearingGloves()) {
+			poseStack.pushPose();
+			arm.translateAndRotate(poseStack);
+			WardenGlovesRenderHelper.submitWeirdGuyFirstPersonGlove(
+					poseStack,
+					submitNodeCollector,
+					packedLight,
+					OverlayTexture.NO_OVERLAY,
+					right
+			);
+			poseStack.popPose();
+		}
 		return true;
 	}
 }

@@ -12,12 +12,14 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
+import weird.modid.client.WardenGlovesRenderHelper;
 import weird.modid.client.WeirdGuyRenderHelper;
 import weird.modid.item.ModItems;
 
 /**
- * Redirects held-item hand transforms to The Weird Guy's skinny stick arms
- * and aims normal player arms straight forward when holding the Nerf Gun.
+ * Redirects held-item hand transforms to The Weird Guy's skinny stick arms,
+ * aims normal player arms straight forward when holding the Nerf Gun,
+ * and applies the double-handed ready/charging pose when wearing Warden Gloves.
  */
 @Mixin(PlayerModel.class)
 public abstract class PlayerModelMixin {
@@ -40,6 +42,7 @@ public abstract class PlayerModelMixin {
 			model.leftArm.yRot = Mth.clamp(model.head.yRot, -0.75F, 0.9F);
 			model.leftArm.zRot = 0.0F;
 		}
+		WardenGlovesRenderHelper.applyArmPose(state, model.head, model.rightArm, model.leftArm);
 	}
 
 	@Inject(

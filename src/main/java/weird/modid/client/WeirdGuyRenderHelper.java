@@ -10,6 +10,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 
 import weird.modid.SkinConfig;
 import weird.modid.WeirdMod;
+import weird.modid.item.ModItems;
 
 /**
  * Shared textures, expression selector, and lazily baked 3D Weird Guy models.
@@ -38,7 +39,8 @@ public final class WeirdGuyRenderHelper {
 			case AUTO -> !player.onGround()
 					|| player.isSwinging()
 					|| player.hurtTime > 0
-					|| player.isOnFire();
+					|| player.isOnFire()
+					|| (player.isUsingItem() && player.getUseItem().is(ModItems.WARDEN_GLOVES));
 		};
 	}
 

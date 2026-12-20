@@ -13,8 +13,10 @@
 	"client": [
 		"AbstractClientPlayerMixin",
 		"AvatarRendererMixin",
+		"FirstPersonHandsAndItemsRendererMixin",
 		"GuiGraphicsExtractorMixin",
 		"HumanoidArmorLayerMixin",
+		"ItemInHandLayerMixin",
 		"LivingEntityRendererMixin",
 		"MinecraftMixin",
 		"PlayerModelMixin",
