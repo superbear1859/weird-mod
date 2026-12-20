@@ -44,6 +44,12 @@
     "weird_mod_hyper_creeper_spawn_egg": {
       "textures": "textures/items/hyper_creeper_spawn_egg"
     },
+    "weird_mod_sun_moon_wand": {
+      "textures": "textures/items/sun_moon_wand"
+    },
+    "weird_mod_fiery_gunpowder": {
+      "textures": "textures/items/fiery_gunpowder"
+    },
     "weird_mod_mech_laser_remote": {
       "textures": "textures/items/mech_laser_remote"
     },

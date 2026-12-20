@@ -56,6 +56,13 @@ const CONFIG_DEFS = {
   jetpack_speed: { default: 2.6, min: 0.5, max: 8.0, isInt: false, color: "§6", label: "Jetpack speed", unit: "" },
   jetpack_turbo: { default: 1.8, min: 1.0, max: 4.0, isInt: false, color: "§b", label: "Jetpack turbo boost", unit: "x" },
   jetpack_climb: { default: 0.95, min: 0.2, max: 4.0, isInt: false, color: "§6", label: "Jetpack climb speed", unit: "" },
+  sky_spin_ticks: { default: 40, min: 1, max: 200, isInt: true, color: "§6", label: "Sun & Moon spin time", unit: " ticks" },
+  sun_blast_radius: { default: 18.0, min: 0.0, max: 64.0, isInt: false, color: "§6", label: "Sun blast radius", unit: " blocks" },
+  night_vision_seconds: { default: 60, min: 0, max: 600, isInt: true, color: "§b", label: "Moon Night Vision", unit: "s" },
+  time_wand_cooldown: { default: 20, min: 0, max: 200, isInt: true, color: "§d", label: "Sun & Moon Wand cooldown", unit: " ticks" },
+  fire_tnt_power: { default: 5.5, min: 1.0, max: 16.0, isInt: false, color: "§c", label: "Fire TNT boom power", unit: "" },
+  fire_tnt_fireballs: { default: 12, min: 0, max: 40, isInt: true, color: "§6", label: "Fire TNT fireballs", unit: "" },
+  fire_tnt_fuse: { default: 80, min: 5, max: 200, isInt: true, color: "§c", label: "Fire TNT fuse time", unit: " ticks" },
 };
 
 const SETTING_KEYS = Object.keys(CONFIG_DEFS);
@@ -223,6 +230,9 @@ let lastDartHitSoundTick = -9999;
 const activeWardenChargers = new Map();
 const jetpackStates = new Map();
 const hyperStates = new Map();
+let activeSkySpin = null;
+const activePrimedFireTnts = [];
+const activeFireTntFireballs = [];
 const knownHyperCreepers = new Map();
 let lastHyperReconcileTick = -9999;
 
@@ -2877,6 +2887,466 @@ function tickJetpackPlayer(player) {
 }
 
 // ---------------------------------------------------------------------------
+// Sun & Moon Wand (Smooth Day/Night Sky Spin + Sunlight Blast / Night Vision)
+// ---------------------------------------------------------------------------
+function handleSunMoonWandUse(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  if (getPlayerCooldown(player.id, "sun_moon_wand")) return;
+
+  const dim = player.dimension;
+  if (dim.id !== "minecraft:overworld") {
+    safePlaySound(dim, "chime.amethyst_block", player.location, { volume: 0.7, pitch: 0.7 });
+    player.onScreenDisplay.setActionBar("§eTake the Sun & Moon Wand to the Overworld to spin the sky!");
+    return;
+  }
+
+  let timeOfDay = 0;
+  try {
+    timeOfDay = ((world.getTimeOfDay() % 24000) + 24000) % 24000;
+  } catch {}
+
+  let toNight;
+  if (activeSkySpin) {
+    toNight = !activeSkySpin.toNight;
+  } else {
+    const currentlyDay = timeOfDay < 12500 || timeOfDay >= 23500;
+    toNight = currentlyDay;
+  }
+
+  const targetMod = toNight ? 14000 : 1000;
+  let forwardDelta = ((targetMod - timeOfDay) % 24000 + 24000) % 24000;
+  if (forwardDelta < 600) {
+    forwardDelta += 24000;
+  }
+
+  const durationTicks = Math.max(1, getConfig("sky_spin_ticks"));
+  activeSkySpin = {
+    casterId: player.id,
+    startTime: timeOfDay,
+    forwardDelta,
+    totalTicks: durationTicks,
+    toNight,
+    elapsed: 0,
+  };
+
+  safePlaySound(dim, "block.enchanting_table.use", player.location, { volume: 0.85, pitch: toNight ? 0.9 : 1.25 });
+  safePlaySound(dim, "chime.amethyst_block", player.location, { volume: 0.8, pitch: toNight ? 0.95 : 1.35 });
+  player.onScreenDisplay.setActionBar(
+    toNight ? "§dTurning Day into Night..." : "§6Turning Night into Day..."
+  );
+
+  const cd = getConfig("time_wand_cooldown");
+  if (cd > 0) setPlayerCooldown(player.id, "sun_moon_wand", cd);
+
+  if (durationTicks === 1) {
+    const spin = activeSkySpin;
+    activeSkySpin = null;
+    stepSkySpin(spin);
+  }
+}
+
+function triggerSunrise(caster) {
+  const dim = caster.dimension;
+  const cx = caster.location.x;
+  const cy = caster.location.y + 1.0;
+  const cz = caster.location.z;
+
+  safePlaySound(dim, "beacon.activate", caster.location, { volume: 0.9, pitch: 1.25 });
+  safePlaySound(dim, "block.bell.hit", caster.location, { volume: 0.75, pitch: 1.35 });
+
+  for (let i = 0; i < 16; i++) {
+    const angle = (Math.PI * 2 * i) / 16;
+    const rx = cx + Math.cos(angle) * 2.4;
+    const rz = cz + Math.sin(angle) * 2.4;
+    const pt = { x: rx, y: cy, z: rz };
+    safeSpawnParticle(dim, "minecraft:endrod", pt);
+    safeSpawnParticle(dim, "minecraft:basic_flame_particle", pt);
+    if (i % 2 === 0) {
+      spawnColorDust(dim, { x: rx, y: cy + 0.2, z: rz }, 1.0, 0.85, 0.23, 0.26, 1, 0.15, 0.15, 0.15);
+    } else {
+      spawnColorDust(dim, { x: rx, y: cy + 0.2, z: rz }, 1.0, 0.62, 0.11, 0.26, 1, 0.15, 0.15, 0.15);
+    }
+  }
+
+  let blasted = 0;
+  const radius = getConfig("sun_blast_radius");
+  if (radius > 0) {
+    try {
+      for (const mob of dim.getEntities({
+        location: caster.location,
+        maxDistance: radius,
+        excludeTypes: NON_COMBAT_TYPES,
+      })) {
+        if (!isValidEntity(mob) || mob instanceof Player) continue;
+        const tf = mob.getComponent(EntityComponentTypes.TypeFamily);
+        const isUndead = tf && (tf.hasTypeFamily("undead") || tf.hasTypeFamily("phantom"));
+        if (!isUndead) continue;
+        try {
+          mob.setOnFire(8, true);
+          mob.applyDamage(6, { cause: EntityDamageCause.fire, damagingEntity: caster });
+        } catch {}
+        const my = mob.location.y + 0.9;
+        spawnParticleBurst(dim, "minecraft:basic_flame_particle", { x: mob.location.x, y: my, z: mob.location.z }, 5, 0.3, 0.4, 0.3);
+        safeSpawnParticle(dim, "minecraft:endrod", { x: mob.location.x, y: my + 0.3, z: mob.location.z });
+        blasted++;
+      }
+    } catch {}
+  }
+
+  caster.onScreenDisplay.setActionBar(
+    blasted > 0 ? `§6☀ SUNRISE! Sunlight blasted ${blasted} undead!` : "§6☀ SUNRISE!"
+  );
+}
+
+function triggerMoonrise(caster) {
+  const dim = caster.dimension;
+  const cx = caster.location.x;
+  const cy = caster.location.y + 1.0;
+  const cz = caster.location.z;
+
+  safePlaySound(dim, "beacon.deactivate", caster.location, { volume: 0.85, pitch: 1.15 });
+  safePlaySound(dim, "chime.amethyst_block", caster.location, { volume: 1.0, pitch: 1.3 });
+
+  for (let i = 0; i < 16; i++) {
+    const angle = (Math.PI * 2 * i) / 16;
+    const rx = cx + Math.cos(angle) * 2.4;
+    const rz = cz + Math.sin(angle) * 2.4;
+    const pt = { x: rx, y: cy, z: rz };
+    safeSpawnParticle(dim, "minecraft:endrod", pt);
+    if (i % 2 === 0) {
+      spawnColorDust(dim, { x: rx, y: cy + 0.2, z: rz }, 0.42, 0.48, 1.0, 0.26, 1, 0.15, 0.15, 0.15);
+    } else {
+      spawnColorDust(dim, { x: rx, y: cy + 0.2, z: rz }, 0.76, 0.53, 1.0, 0.26, 1, 0.15, 0.15, 0.15);
+    }
+  }
+
+  const seconds = getConfig("night_vision_seconds");
+  if (seconds > 0) {
+    for (const p of world.getAllPlayers()) {
+      if (!isValidEntity(p) || p.dimension.id !== dim.id) continue;
+      if (vecLenSq(subVec(p.location, caster.location)) <= 16 * 16) {
+        try {
+          p.addEffect("night_vision", seconds * 20, { amplifier: 0, showParticles: true });
+        } catch {}
+      }
+    }
+  }
+
+  caster.onScreenDisplay.setActionBar(
+    seconds > 0 ? "§b🌙 MOONRISE! Night Vision activated!" : "§b🌙 MOONRISE!"
+  );
+}
+
+function stepSkySpin(spin) {
+  spin.elapsed += 1;
+  const u = Math.min(1.0, spin.elapsed / spin.totalTicks);
+  const eased = u * u * (3.0 - 2.0 * u);
+  const complete = spin.elapsed >= spin.totalTicks;
+  const rawTime = complete
+    ? spin.startTime + spin.forwardDelta
+    : spin.startTime + Math.round(spin.forwardDelta * eased);
+  try {
+    world.setTimeOfDay(((rawTime % 24000) + 24000) % 24000);
+  } catch {}
+
+  const caster = world.getAllPlayers().find((p) => isValidEntity(p) && p.id === spin.casterId);
+  if (caster && caster.dimension.id === "minecraft:overworld") {
+    const dim = caster.dimension;
+    const angle = spin.elapsed * 0.55;
+    const height = 0.3 + 2.1 * u;
+    for (let arm = 0; arm < 2; arm++) {
+      const th = angle + arm * Math.PI;
+      const pt = {
+        x: caster.location.x + Math.cos(th) * 1.15,
+        y: caster.location.y + height,
+        z: caster.location.z + Math.sin(th) * 1.15,
+      };
+      if (spin.toNight) {
+        spawnColorDust(dim, pt, 0.42, 0.48, 1.0, 0.24, 1);
+        spawnColorDust(dim, pt, 0.76, 0.53, 1.0, 0.2, 1);
+      } else {
+        spawnColorDust(dim, pt, 1.0, 0.85, 0.23, 0.24, 1);
+        spawnColorDust(dim, pt, 1.0, 0.62, 0.11, 0.2, 1);
+      }
+      if (arm === 0) {
+        safeSpawnParticle(dim, "minecraft:endrod", pt);
+      }
+    }
+    if (!complete && spin.elapsed % 8 === 0) {
+      safePlaySound(dim, "chime.amethyst_block", caster.location, { volume: 0.65, pitch: 0.85 + 0.85 * u });
+    }
+    if (complete) {
+      if (spin.toNight) triggerMoonrise(caster);
+      else triggerSunrise(caster);
+    }
+  }
+  return complete;
+}
+
+function tickSkySpins() {
+  if (!activeSkySpin) return;
+  if (stepSkySpin(activeSkySpin)) {
+    activeSkySpin = null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fire TNT & Bouncing Fireball Storm
+// ---------------------------------------------------------------------------
+function primeFireTnt(dim, blockLoc, owner, fuseOverride) {
+  const spawnPos = { x: blockLoc.x + 0.5, y: blockLoc.y + 0.01, z: blockLoc.z + 0.5 };
+  let ent = null;
+  try {
+    ent = dim.spawnEntity("weird_mod:primed_fire_tnt", spawnPos);
+  } catch {
+    return;
+  }
+  const fuse = fuseOverride ?? getConfig("fire_tnt_fuse");
+  const ang = Math.random() * Math.PI * 2;
+  try {
+    ent.applyImpulse({ x: -Math.sin(ang) * 0.02, y: 0.2, z: -Math.cos(ang) * 0.02 });
+  } catch {}
+  safePlaySound(dim, "random.fuse", spawnPos, { volume: 1.0, pitch: 1.0 });
+  activePrimedFireTnts.push({
+    entity: ent,
+    dim,
+    owner: isValidEntity(owner) ? owner : undefined,
+    fuse,
+    maxFuse: fuse,
+    lastPos: spawnPos,
+    age: 0,
+  });
+}
+
+function explodeFireTnt(entry) {
+  const dim = entry.dim;
+  const pos = isValidEntity(entry.entity) ? entry.entity.location : entry.lastPos;
+  if (isValidEntity(entry.entity)) {
+    try {
+      entry.entity.remove();
+    } catch {}
+  }
+
+  const power = getConfig("fire_tnt_power");
+  try {
+    dim.createExplosion({ x: pos.x, y: pos.y + 0.0625, z: pos.z }, power, {
+      causesFire: true,
+      breaksBlocks: true,
+      source: isValidEntity(entry.owner) ? entry.owner : undefined,
+    });
+  } catch {}
+
+  const fireRadius = power * 1.8;
+  try {
+    for (const mob of dim.getEntities({
+      location: pos,
+      maxDistance: fireRadius,
+      excludeTypes: NON_COMBAT_TYPES,
+    })) {
+      if (!isValidEntity(mob)) continue;
+      try {
+        mob.setOnFire(6, true);
+      } catch {}
+    }
+  } catch {}
+
+  const count = Math.min(40, Math.max(0, getConfig("fire_tnt_fireballs")));
+  for (let i = 0; i < count; i++) {
+    const baseAngle = (Math.PI * 2 * i) / Math.max(1, count);
+    const angle = baseAngle + (Math.random() - 0.5) * 0.35;
+    const hSpeed = 0.28 + Math.random() * 0.4;
+    const vy = 0.42 + Math.random() * 0.36;
+    const startPos = { x: pos.x, y: pos.y + 0.65, z: pos.z };
+    let fb = null;
+    try {
+      fb = dim.spawnEntity("weird_mod:fire_tnt_fireball", startPos);
+    } catch {}
+    if (fb) {
+      activeFireTntFireballs.push({
+        entity: fb,
+        dim,
+        ownerId: isValidEntity(entry.owner) ? entry.owner.id : "",
+        pos: startPos,
+        vel: { x: Math.cos(angle) * hSpeed, y: vy, z: Math.sin(angle) * hSpeed },
+        bouncesLeft: 2,
+        age: 0,
+      });
+    }
+  }
+
+  spawnParticleBurst(dim, "minecraft:basic_flame_particle", { x: pos.x, y: pos.y + 0.6, z: pos.z }, 24, power * 0.45, 0.9, power * 0.45);
+  spawnParticleBurst(dim, "minecraft:lava_particle", { x: pos.x, y: pos.y + 0.6, z: pos.z }, 14, power * 0.35, 0.7, power * 0.35);
+  spawnParticleBurst(dim, "minecraft:basic_smoke_particle", { x: pos.x, y: pos.y + 0.9, z: pos.z }, 12, power * 0.4, 0.8, power * 0.4);
+  safePlaySound(dim, "mob.blaze.shoot", pos, { volume: 1.4, pitch: 0.65 });
+}
+
+function tickPrimedFireTnts() {
+  for (let i = activePrimedFireTnts.length - 1; i >= 0; i--) {
+    const entry = activePrimedFireTnts[i];
+    if (isValidEntity(entry.entity)) {
+      entry.lastPos = entry.entity.location;
+      const shouldFlash = entry.fuse <= 20 ? entry.age % 4 < 2 : entry.age % 10 < 5;
+      try {
+        entry.entity.setProperty("weird_mod:flash", shouldFlash);
+      } catch {}
+    }
+    entry.fuse -= 1;
+    entry.age += 1;
+
+    if (entry.fuse <= 0) {
+      activePrimedFireTnts.splice(i, 1);
+      explodeFireTnt(entry);
+    } else if (entry.age % 2 === 0) {
+      const p = entry.lastPos;
+      safeSpawnParticle(entry.dim, "minecraft:basic_flame_particle", {
+        x: p.x + randJitter(0.2),
+        y: p.y + 1.05,
+        z: p.z + randJitter(0.2),
+      });
+      safeSpawnParticle(entry.dim, "minecraft:basic_smoke_particle", {
+        x: p.x,
+        y: p.y + 1.05,
+        z: p.z,
+      });
+      if (entry.age % 4 === 0) {
+        safeSpawnParticle(entry.dim, "minecraft:lava_particle", { x: p.x, y: p.y + 1.05, z: p.z });
+      }
+    }
+  }
+}
+
+function tryPlaceFireAt(dim, loc) {
+  try {
+    const b = dim.getBlock({ x: Math.floor(loc.x), y: Math.floor(loc.y), z: Math.floor(loc.z) });
+    if (b && b.isAir) {
+      b.setType("minecraft:fire");
+    }
+  } catch {}
+}
+
+function tickFireTntFireballs() {
+  for (let i = activeFireTntFireballs.length - 1; i >= 0; i--) {
+    const fb = activeFireTntFireballs[i];
+    fb.age += 1;
+    if (!isValidEntity(fb.entity) || fb.age > 120) {
+      if (isValidEntity(fb.entity)) {
+        try {
+          fb.entity.remove();
+        } catch {}
+      }
+      activeFireTntFireballs.splice(i, 1);
+      continue;
+    }
+
+    fb.vel.y -= 0.045;
+    const stepLen = Math.hypot(fb.vel.x, fb.vel.y, fb.vel.z);
+    const dir = stepLen > 1e-4 ? { x: fb.vel.x / stepLen, y: fb.vel.y / stepLen, z: fb.vel.z / stepLen } : { x: 0, y: -1, z: 0 };
+    const nextPos = { x: fb.pos.x + fb.vel.x, y: fb.pos.y + fb.vel.y, z: fb.pos.z + fb.vel.z };
+
+    // Entity hit check
+    let hitEntity = false;
+    try {
+      for (const victim of fb.dim.getEntities({
+        location: nextPos,
+        maxDistance: 0.9,
+        excludeTypes: NON_COMBAT_TYPES,
+      })) {
+        if (!isValidEntity(victim) || victim.id === fb.ownerId) continue;
+        if (victim.typeId === "weird_mod:primed_fire_tnt" || victim.typeId === "weird_mod:fire_tnt_fireball") continue;
+        if (victim.getComponent(EntityComponentTypes.Health) === undefined) continue;
+        try {
+          victim.setOnFire(5, true);
+          victim.applyDamage(6, { cause: EntityDamageCause.fire });
+        } catch {}
+        const my = victim.location.y + 0.9;
+        spawnParticleBurst(fb.dim, "minecraft:basic_flame_particle", { x: victim.location.x, y: my, z: victim.location.z }, 8, 0.3, 0.35, 0.3);
+        spawnParticleBurst(fb.dim, "minecraft:lava_particle", { x: victim.location.x, y: my, z: victim.location.z }, 4, 0.2, 0.25, 0.2);
+        hitEntity = true;
+        break;
+      }
+    } catch {}
+    if (hitEntity) {
+      try {
+        fb.entity.remove();
+      } catch {}
+      activeFireTntFireballs.splice(i, 1);
+      continue;
+    }
+
+    // Block collision & bounce check
+    let blockHit = null;
+    try {
+      if (stepLen > 0.01) {
+        blockHit = fb.dim.getBlockFromRay(fb.pos, dir, {
+          maxDistance: stepLen + 0.22,
+          includePassableBlocks: false,
+          includeLiquidBlocks: false,
+        });
+      }
+    } catch {}
+
+    if (blockHit) {
+      const hitLoc = {
+        x: blockHit.block.location.x + blockHit.faceLocation.x,
+        y: blockHit.block.location.y + blockHit.faceLocation.y,
+        z: blockHit.block.location.z + blockHit.faceLocation.z,
+      };
+      const face = blockHit.face;
+      let nx = 0, ny = 0, nz = 0;
+      if (face === "Up") ny = 1;
+      else if (face === "Down") ny = -1;
+      else if (face === "East") nx = 1;
+      else if (face === "West") nx = -1;
+      else if (face === "South") nz = 1;
+      else if (face === "North") nz = -1;
+
+      tryPlaceFireAt(fb.dim, { x: hitLoc.x + nx * 0.4, y: hitLoc.y + ny * 0.4, z: hitLoc.z + nz * 0.4 });
+
+      if (fb.bouncesLeft > 0) {
+        fb.bouncesLeft -= 1;
+        if (nx !== 0) fb.vel.x = -fb.vel.x;
+        if (ny !== 0) fb.vel.y = -fb.vel.y;
+        if (nz !== 0) fb.vel.z = -fb.vel.z;
+        fb.vel.x *= 0.65;
+        fb.vel.y *= 0.65;
+        fb.vel.z *= 0.65;
+        if (ny === 1) fb.vel.y = Math.max(fb.vel.y, 0.36);
+        fb.pos = { x: hitLoc.x + nx * 0.22, y: hitLoc.y + ny * 0.22, z: hitLoc.z + nz * 0.22 };
+        try {
+          fb.entity.teleport(fb.pos);
+        } catch {}
+        safePlaySound(fb.dim, "mob.ghast.fireball", hitLoc, { volume: 0.45, pitch: 1.35 });
+        spawnParticleBurst(fb.dim, "minecraft:basic_flame_particle", hitLoc, 6, 0.2, 0.2, 0.2);
+        spawnParticleBurst(fb.dim, "minecraft:lava_particle", hitLoc, 3, 0.15, 0.15, 0.15);
+      } else {
+        try {
+          fb.dim.createExplosion(hitLoc, 1.4, { causesFire: true, breaksBlocks: true });
+        } catch {}
+        spawnParticleBurst(fb.dim, "minecraft:basic_flame_particle", hitLoc, 10, 0.3, 0.3, 0.3);
+        spawnParticleBurst(fb.dim, "minecraft:lava_particle", hitLoc, 5, 0.2, 0.2, 0.2);
+        try {
+          fb.entity.remove();
+        } catch {}
+        activeFireTntFireballs.splice(i, 1);
+      }
+      continue;
+    }
+
+    fb.pos = nextPos;
+    try {
+      fb.entity.teleport(fb.pos);
+    } catch {}
+    if (fb.age % 2 === 0) {
+      safeSpawnParticle(fb.dim, "minecraft:basic_flame_particle", fb.pos);
+      safeSpawnParticle(fb.dim, "minecraft:basic_smoke_particle", fb.pos);
+    }
+    if (fb.age % 4 === 0) {
+      safeSpawnParticle(fb.dim, "minecraft:lava_particle", fb.pos);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Hyper Creeper (Transforming Orange-Red Nether Lava-Swimming Swordsman)
 // ---------------------------------------------------------------------------
 function getHyperState(creeper) {
@@ -3216,6 +3686,55 @@ system.beforeEvents.startup.subscribe((init) => {
     onUse(event) {
       if (event.source instanceof Player) {
         startWardenCharge(event.source);
+      }
+    },
+  });
+
+  items.registerCustomComponent("weird_mod:sun_moon_wand_use", {
+    onUse(event) {
+      if (event.source instanceof Player) {
+        handleSunMoonWandUse(event.source);
+      }
+    },
+  });
+
+  const blocks = init.blockComponentRegistry;
+  blocks.registerCustomComponent("weird_mod:fire_tnt_block", {
+    onPlayerInteract(event) {
+      const { player, block, dimension } = event;
+      if (!(player instanceof Player) || !isValidEntity(player)) return;
+      const held = getMainHandItem(player);
+      const id = held?.typeId;
+      if (id !== "minecraft:flint_and_steel" && id !== "minecraft:fire_charge") return;
+      const loc = { x: block.location.x, y: block.location.y, z: block.location.z };
+      try {
+        block.setType("minecraft:air");
+      } catch {}
+      primeFireTnt(dimension, loc, player);
+      if (player.getGameMode() !== GameMode.Creative) {
+        const eq = player.getComponent(EntityComponentTypes.Equippable);
+        const slot = eq?.getEquipmentSlot(EquipmentSlot.Mainhand);
+        const cur = slot?.getItem();
+        if (cur && cur.typeId === id) {
+          if (id === "minecraft:fire_charge") {
+            if (cur.amount > 1) {
+              cur.amount -= 1;
+              slot.setItem(cur);
+            } else {
+              slot.setItem(undefined);
+            }
+          } else if (id === "minecraft:flint_and_steel") {
+            const dur = cur.getComponent(EntityComponentTypes.Durability);
+            if (dur) {
+              if (dur.damage + 1 >= dur.maxDurability) {
+                slot.setItem(undefined);
+              } else {
+                dur.damage += 1;
+                slot.setItem(cur);
+              }
+            }
+          }
+        }
       }
     },
   });
@@ -3624,21 +4143,132 @@ world.afterEvents.projectileHitEntity.subscribe((event) => {
 
 world.afterEvents.projectileHitBlock.subscribe((event) => {
   const { projectile, location } = event;
-  if (!isValidEntity(projectile) || projectile.typeId !== "weird_mod:nerf_dart") return;
-
-  const info = activeDarts.get(projectile.id);
-  if (info && info.inGroundTick < 0) {
-    info.inGroundTick = system.currentTick;
+  if (isValidEntity(projectile) && projectile.typeId === "weird_mod:nerf_dart") {
+    const info = activeDarts.get(projectile.id);
+    if (info && info.inGroundTick < 0) {
+      info.inGroundTick = system.currentTick;
+    }
+    spawnColorBurst(projectile.dimension, location, 1.0, 0.42, 0.0, 0.06, 2, 0.1);
+    spawnColorBurst(projectile.dimension, location, 0.12, 0.53, 1.0, 0.06, 1, 0.1);
+    return;
   }
-  spawnColorBurst(projectile.dimension, location, 1.0, 0.42, 0.0, 0.06, 2, 0.1);
-  spawnColorBurst(projectile.dimension, location, 0.12, 0.53, 1.0, 0.06, 1, 0.1);
+
+  // Flaming arrows / fireballs ignite Fire TNT!
+  const hitBlock = event.getBlockHit()?.block;
+  if (hitBlock && hitBlock.typeId === "weird_mod:fire_tnt") {
+    let isFlaming = false;
+    try {
+      const pType = projectile?.typeId ?? "";
+      if (pType === "minecraft:small_fireball" || pType === "minecraft:fireball") {
+        isFlaming = true;
+      } else if (isValidEntity(projectile) && projectile.getComponent(EntityComponentTypes.OnFire)) {
+        isFlaming = true;
+      }
+    } catch {}
+    if (isFlaming) {
+      const dim = hitBlock.dimension;
+      const loc = { x: hitBlock.location.x, y: hitBlock.location.y, z: hitBlock.location.z };
+      const owner = isValidEntity(event.source) ? event.source : undefined;
+      try {
+        hitBlock.setType("minecraft:air");
+      } catch {}
+      primeFireTnt(dim, loc, owner);
+    }
+  }
 });
 
 world.afterEvents.playerPlaceBlock.subscribe((event) => {
   const typeId = event.block.typeId;
   if (typeId === "minecraft:carved_pumpkin" || typeId === "minecraft:lit_pumpkin") {
     trySummonWeirdGolem(event.block);
+    return;
   }
+  if (typeId === "weird_mod:fire_tnt") {
+    try {
+      if ((event.block.getRedstonePower?.() ?? 0) > 0) {
+        const loc = { x: event.block.location.x, y: event.block.location.y, z: event.block.location.z };
+        event.block.setType("minecraft:air");
+        primeFireTnt(event.block.dimension, loc, event.player);
+      }
+    } catch {}
+  }
+});
+
+// Chain-reaction Fire TNT explosions!
+world.beforeEvents.explosion.subscribe((event) => {
+  const impacted = event.getImpactedBlocks();
+  const toPrime = [];
+  const keep = [];
+  for (const b of impacted) {
+    if (b.typeId === "weird_mod:fire_tnt") {
+      toPrime.push({ dim: event.dimension, loc: { x: b.location.x, y: b.location.y, z: b.location.z } });
+    } else {
+      keep.push(b);
+    }
+  }
+  if (toPrime.length > 0) {
+    event.setImpactedBlocks(keep);
+    system.run(() => {
+      const base = getConfig("fire_tnt_fuse");
+      for (const t of toPrime) {
+        try {
+          const blk = t.dim.getBlock(t.loc);
+          if (blk && blk.typeId === "weird_mod:fire_tnt") {
+            blk.setType("minecraft:air");
+            const shortFuse = Math.max(5, Math.min(28, Math.floor(base / 4))) + Math.floor(Math.random() * Math.max(1, Math.floor(base / 8)));
+            primeFireTnt(t.dim, t.loc, undefined, shortFuse);
+          }
+        } catch {}
+      }
+    });
+  }
+});
+
+function igniteAdjacentFireTnt(block, source) {
+  if (!block) return;
+  const dim = block.dimension;
+  const { x, y, z } = block.location;
+  const offsets = [
+    [1, 0, 0], [-1, 0, 0],
+    [0, 1, 0], [0, -1, 0],
+    [0, 0, 1], [0, 0, -1],
+  ];
+  for (const [dx, dy, dz] of offsets) {
+    try {
+      const n = dim.getBlock({ x: x + dx, y: y + dy, z: z + dz });
+      if (n && n.typeId === "weird_mod:fire_tnt") {
+        const loc = { x: n.location.x, y: n.location.y, z: n.location.z };
+        n.setType("minecraft:air");
+        primeFireTnt(dim, loc, source instanceof Player ? source : undefined);
+      }
+    } catch {}
+  }
+}
+
+world.afterEvents.leverAction.subscribe((event) => {
+  if (event.isPowered) igniteAdjacentFireTnt(event.block, event.player);
+});
+world.afterEvents.buttonPush.subscribe((event) => {
+  igniteAdjacentFireTnt(event.block, event.source);
+});
+world.afterEvents.pressurePlatePush.subscribe((event) => {
+  igniteAdjacentFireTnt(event.block, event.source);
+});
+
+// Hyper Creeper drops 2-4 Fiery Gunpowder on death!
+world.afterEvents.entityDie.subscribe((event) => {
+  const dead = event.deadEntity;
+  if (!dead || dead.typeId !== "weird_mod:hyper_creeper") return;
+  try {
+    const dim = dead.dimension;
+    const pos = dead.location;
+    const count = 2 + Math.floor(Math.random() * 3);
+    dim.spawnItem(new ItemStack("weird_mod:fiery_gunpowder", count), {
+      x: pos.x,
+      y: pos.y + 0.5,
+      z: pos.z,
+    });
+  } catch {}
 });
 
 // ---------------------------------------------------------------------------
@@ -3740,6 +4370,9 @@ system.runInterval(() => {
   tickRapidShooters();
   tickPendingGunSync();
   tickWardenChargers();
+  tickSkySpins();
+  tickPrimedFireTnts();
+  tickFireTntFireballs();
   tickMechLasers();
   tickActiveDarts(onlinePlayerInfos);
   tickWeirdGolems(onlinePlayerInfos, activeDimensions);

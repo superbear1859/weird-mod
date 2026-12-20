@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "weird_mod:fire_tnt_fireball",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/fire_tnt_fireball"
+      },
+      "geometry": {
+        "default": "geometry.weird_mod.fire_tnt_fireball"
+      },
+      "render_controllers": [
+        "controller.render.weird_mod.fire_tnt_fireball"
+      ]
+    }
+  }
+}

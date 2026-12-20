@@ -1,0 +1,40 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "weird_mod:fire_tnt",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:display_name": "Fire TNT",
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "up": {
+          "texture": "weird_mod_fire_tnt_top",
+          "render_method": "opaque"
+        },
+        "down": {
+          "texture": "weird_mod_fire_tnt_bottom",
+          "render_method": "opaque"
+        },
+        "*": {
+          "texture": "weird_mod_fire_tnt_side",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.0
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 0
+      },
+      "minecraft:flammable": {
+        "catch_chance_modifier": 15,
+        "destroy_chance_modifier": 100
+      },
+      "weird_mod:fire_tnt_block": {}
+    }
+  }
+}
