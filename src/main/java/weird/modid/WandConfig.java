@@ -40,6 +40,10 @@ public final class WandConfig {
 	public static final int MIN_QUAKE_COOLDOWN = 0;
 	public static final int MAX_QUAKE_COOLDOWN = 200;
 
+	public static final double DEFAULT_QUAKE_BEAM_RANGE = 40.0;
+	public static final double MIN_QUAKE_BEAM_RANGE = 8.0;
+	public static final double MAX_QUAKE_BEAM_RANGE = 128.0;
+
 	public static final int DEFAULT_WEIRD_COOLDOWN = 20;
 	public static final int MIN_WEIRD_COOLDOWN = 0;
 	public static final int MAX_WEIRD_COOLDOWN = 200;
@@ -147,6 +151,7 @@ public final class WandConfig {
 
 	private static volatile double quakeSize = DEFAULT_QUAKE_SIZE;
 	private static volatile int quakeCooldown = DEFAULT_QUAKE_COOLDOWN;
+	private static volatile double quakeBeamRange = DEFAULT_QUAKE_BEAM_RANGE;
 
 	private static volatile int weirdCooldown = DEFAULT_WEIRD_COOLDOWN;
 	private static volatile double weirdPower = DEFAULT_WEIRD_POWER;
@@ -260,6 +265,15 @@ public final class WandConfig {
 	public static int setQuakeCooldown(int value) {
 		quakeCooldown = Math.clamp(value, MIN_QUAKE_COOLDOWN, MAX_QUAKE_COOLDOWN);
 		return quakeCooldown;
+	}
+
+	public static double getQuakeBeamRange() {
+		return quakeBeamRange;
+	}
+
+	public static double setQuakeBeamRange(double value) {
+		quakeBeamRange = Math.clamp(value, MIN_QUAKE_BEAM_RANGE, MAX_QUAKE_BEAM_RANGE);
+		return quakeBeamRange;
 	}
 
 	public static int getWeirdCooldown() {
@@ -488,6 +502,7 @@ public final class WandConfig {
 		dustCooldown = DEFAULT_DUST_COOLDOWN;
 		quakeSize = DEFAULT_QUAKE_SIZE;
 		quakeCooldown = DEFAULT_QUAKE_COOLDOWN;
+		quakeBeamRange = DEFAULT_QUAKE_BEAM_RANGE;
 		weirdCooldown = DEFAULT_WEIRD_COOLDOWN;
 		weirdPower = DEFAULT_WEIRD_POWER;
 		golemPower = DEFAULT_GOLEM_POWER;

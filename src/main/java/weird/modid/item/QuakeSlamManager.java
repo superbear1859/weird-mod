@@ -5,11 +5,14 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -127,6 +130,209 @@ public final class QuakeSlamManager {
 		}
 	}
 
+	public static boolean triggerBeam(ServerPlayer player, ItemStack stack) {
+		if (!player.isAlive() || player.isSpectator() || !stack.is(ModItems.INFINITY_QUAKE_SWORD)) {
+			return false;
+		}
+		if (player.getCooldowns().isOnCooldown(stack)) {
+			return false;
+		}
+
+		ServerLevel level = player.level();
+		if (player.getHealth() < player.getMaxHealth() * 0.5F) {
+			level.playSound(
+					null,
+					player.getX(),
+					player.getY(),
+					player.getZ(),
+					SoundEvents.AMETHYST_BLOCK_CHIME,
+					SoundSource.PLAYERS,
+					0.7F,
+					0.55F
+			);
+			player.sendOverlayMessage(
+					Component.literal("Need at least half health to shoot the Cosmic Quake Beam!")
+							.withStyle(ChatFormatting.RED)
+			);
+			return false;
+		}
+
+		Vec3 eyePos = player.getEyePosition();
+		Vec3 look = player.getLookAngle();
+		Vec3 dir = look.lengthSqr() > 1.0E-6 ? look.normalize() : new Vec3(0.0, 0.0, 1.0);
+		double maxRange = WandConfig.getQuakeBeamRange();
+		Vec3 maxEnd = eyePos.add(dir.scale(maxRange));
+
+		BlockHitResult blockHit = level.clip(
+				new ClipContext(eyePos, maxEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)
+		);
+		Vec3 clipEnd = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : maxEnd;
+
+		LivingEntity hitTarget = findClosestTargetOnBeam(level, player, eyePos, clipEnd);
+		Vec3 impactPos = hitTarget != null ? hitTarget.getBoundingBox().getCenter() : clipEnd;
+
+		Vec3 handStart = eyePos.add(dir.scale(0.85)).add(0.0, -0.2, 0.0);
+		spawnCosmicBeam(level, handStart, impactPos, dir);
+
+		level.playSound(
+				null,
+				player.getX(),
+				player.getY(),
+				player.getZ(),
+				SoundEvents.WARDEN_SONIC_BOOM,
+				SoundSource.PLAYERS,
+				1.1F,
+				1.35F
+		);
+		level.playSound(
+				null,
+				player.getX(),
+				player.getY(),
+				player.getZ(),
+				SoundEvents.BEACON_ACTIVATE,
+				SoundSource.PLAYERS,
+				0.75F,
+				1.6F
+		);
+
+		DamageSource boomSource = level.damageSources().sonicBoom(player);
+		AABB corridor = new AABB(eyePos, impactPos).inflate(1.25);
+		List<LivingEntity> beamTargets = level.getEntitiesOfClass(LivingEntity.class, corridor, LivingEntity::isAlive);
+		for (LivingEntity target : beamTargets) {
+			if (target.getUUID().equals(player.getUUID())) {
+				continue;
+			}
+			if (target instanceof Player otherPlayer && (otherPlayer.isCreative() || otherPlayer.isSpectator())) {
+				continue;
+			}
+			Vec3 center = target.getBoundingBox().getCenter();
+			if (distanceSqPointToSegment(center, eyePos, impactPos) <= 1.0) {
+				obliterateTarget(level, target, boomSource);
+			}
+		}
+
+		PendingSlam beamShockwave = new PendingSlam(
+				player.getUUID(),
+				eyePos,
+				impactPos,
+				WandConfig.getQuakeSize()
+		);
+		beamShockwave.age = WINDUP_TICKS;
+		stepSlam(level, beamShockwave);
+		if (beamShockwave.age < WINDUP_TICKS + WAVE_TICKS) {
+			List<PendingSlam> slams = ACTIVE_SLAMS.computeIfAbsent(level.dimension(), k -> new ArrayList<>());
+			if (slams.size() >= MAX_ACTIVE_PER_LEVEL) {
+				slams.removeFirst();
+			}
+			slams.add(beamShockwave);
+		}
+
+		int cooldown = WandConfig.getQuakeCooldown();
+		if (cooldown > 0) {
+			player.getCooldowns().addCooldown(stack, cooldown);
+		}
+		return true;
+	}
+
+	private static LivingEntity findClosestTargetOnBeam(
+			ServerLevel level,
+			ServerPlayer attacker,
+			Vec3 start,
+			Vec3 end
+	) {
+		AABB searchBox = new AABB(start, end).inflate(1.0);
+		List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, searchBox, LivingEntity::isAlive);
+
+		LivingEntity closest = null;
+		double bestDistSq = Double.MAX_VALUE;
+		for (LivingEntity candidate : candidates) {
+			if (candidate.getUUID().equals(attacker.getUUID())) {
+				continue;
+			}
+			if (candidate instanceof Player otherPlayer && (otherPlayer.isCreative() || otherPlayer.isSpectator())) {
+				continue;
+			}
+			AABB padded = candidate.getBoundingBox().inflate(0.65);
+			double distSq;
+			if (padded.contains(start)) {
+				distSq = 0.0;
+			} else {
+				Optional<Vec3> hit = padded.clip(start, end);
+				if (hit.isEmpty()) {
+					continue;
+				}
+				distSq = start.distanceToSqr(hit.get());
+			}
+			if (distSq < bestDistSq) {
+				bestDistSq = distSq;
+				closest = candidate;
+			}
+		}
+		return closest;
+	}
+
+	private static void spawnCosmicBeam(ServerLevel level, Vec3 start, Vec3 end, Vec3 dir) {
+		Vec3 delta = end.subtract(start);
+		double dist = delta.length();
+		if (dist < 0.05) {
+			return;
+		}
+		Vec3 ref = Math.abs(dir.y) > 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+		Vec3 right = dir.cross(ref).normalize();
+		Vec3 up = right.cross(dir).normalize();
+
+		int steps = Math.min(200, Math.max(8, (int) Math.ceil(dist / 0.45)));
+		double nextRing = 5.0;
+		for (int i = 0; i <= steps; i++) {
+			double t = (double) i / steps;
+			double d = dist * t;
+			Vec3 point = start.add(delta.scale(t));
+			double theta = i * 0.55;
+			Vec3 offset = right.scale(Math.cos(theta) * 0.28).add(up.scale(Math.sin(theta) * 0.28));
+
+			Vec3 s1 = point.add(offset);
+			Vec3 s2 = point.subtract(offset);
+			level.sendParticles(COSMIC_PURPLE, s1.x, s1.y, s1.z, 1, 0.04, 0.04, 0.04, 0.0);
+			level.sendParticles(COSMIC_BLUE, s2.x, s2.y, s2.z, 1, 0.04, 0.04, 0.04, 0.0);
+			level.sendParticles(ParticleTypes.END_ROD, point.x, point.y, point.z, 1, 0.03, 0.03, 0.03, 0.01);
+			if (i % 2 == 0) {
+				level.sendParticles(COSMIC_VIOLET, point.x, point.y, point.z, 1, 0.06, 0.06, 0.06, 0.0);
+				level.sendParticles(ParticleTypes.REVERSE_PORTAL, point.x, point.y, point.z, 1, 0.08, 0.08, 0.08, 0.04);
+			}
+			if (d >= nextRing) {
+				level.sendParticles(ParticleTypes.SONIC_BOOM, point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0);
+				nextRing += 5.0;
+			}
+		}
+	}
+
+	private static double distanceSqPointToSegment(Vec3 p, Vec3 a, Vec3 b) {
+		Vec3 ab = b.subtract(a);
+		double lenSq = ab.lengthSqr();
+		if (lenSq < 1.0E-8) {
+			return p.distanceToSqr(a);
+		}
+		double proj = Math.clamp(p.subtract(a).dot(ab) / lenSq, 0.0, 1.0);
+		return p.distanceToSqr(a.add(ab.scale(proj)));
+	}
+
+	private static void obliterateTarget(ServerLevel level, LivingEntity target, DamageSource boomSource) {
+		double midY = target.getY() + target.getBbHeight() * 0.5;
+		target.setInvulnerableTime(0);
+		target.hurtServer(level, boomSource, 1_000_000.0F);
+		if (target.isAlive()) {
+			target.setInvulnerableTime(0);
+			target.hurtServer(level, level.damageSources().genericKill(), 1_000_000.0F);
+		}
+		if (target.isAlive()) {
+			target.kill(level);
+		}
+
+		level.sendParticles(ParticleTypes.SONIC_BOOM, target.getX(), midY, target.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+		level.sendParticles(COSMIC_PURPLE, target.getX(), midY, target.getZ(), 14, 0.4, 0.5, 0.4, 0.08);
+		level.sendParticles(COSMIC_BLUE, target.getX(), midY, target.getZ(), 14, 0.4, 0.5, 0.4, 0.08);
+	}
+
 	private static void tickLevel(ServerLevel level) {
 		List<PendingSlam> slams = ACTIVE_SLAMS.get(level.dimension());
 		if (slams == null || slams.isEmpty()) {
@@ -225,20 +431,7 @@ public final class QuakeSlamManager {
 				continue;
 			}
 
-			double midY = target.getY() + target.getBbHeight() * 0.5;
-			target.setInvulnerableTime(0);
-			target.hurtServer(level, boomSource, 1_000_000.0F);
-			if (target.isAlive()) {
-				target.setInvulnerableTime(0);
-				target.hurtServer(level, level.damageSources().genericKill(), 1_000_000.0F);
-			}
-			if (target.isAlive()) {
-				target.kill(level);
-			}
-
-			level.sendParticles(ParticleTypes.SONIC_BOOM, target.getX(), midY, target.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-			level.sendParticles(COSMIC_PURPLE, target.getX(), midY, target.getZ(), 14, 0.4, 0.5, 0.4, 0.08);
-			level.sendParticles(COSMIC_BLUE, target.getX(), midY, target.getZ(), 14, 0.4, 0.5, 0.4, 0.08);
+			obliterateTarget(level, target, boomSource);
 		}
 	}
 

@@ -170,6 +170,22 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("quake_beam_range")
+												.then(Commands.argument(
+														"blocks",
+														DoubleArgumentType.doubleArg(WandConfig.MIN_QUAKE_BEAM_RANGE, WandConfig.MAX_QUAKE_BEAM_RANGE)
+												).executes(ctx -> {
+													double blocks = WandConfig.setQuakeBeamRange(
+															DoubleArgumentType.getDouble(ctx, "blocks")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Cosmic Quake Beam range set to " + blocks + " blocks!")
+																	.withStyle(ChatFormatting.LIGHT_PURPLE),
+															true
+													);
+													return 1;
+												}))
+										)
 										.then(Commands.literal("weird_cooldown")
 												.then(Commands.argument(
 														"ticks",
@@ -666,7 +682,9 @@ public final class WeirdModCommands {
 																	+ WandConfig.getQuakeSize()
 																	+ ", quake_cooldown: "
 																	+ WandConfig.getQuakeCooldown()
-																	+ " ticks, weird_cooldown: "
+																	+ " ticks, quake_beam_range: "
+																	+ WandConfig.getQuakeBeamRange()
+																	+ " blocks, weird_cooldown: "
 																	+ WandConfig.getWeirdCooldown()
 																	+ " ticks, weird_power: "
 																	+ WandConfig.getWeirdPower()
