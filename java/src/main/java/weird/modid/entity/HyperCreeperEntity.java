@@ -58,6 +58,7 @@ import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
 import weird.modid.mixin.CreeperAccessor;
+import weird.modid.mixin.EntityAccessor;
 import weird.modid.polymer.HyperCreeperPolymerVisuals;
 import weird.modid.polymer.WeirdModPolymer;
 
@@ -132,9 +133,15 @@ public class HyperCreeperEntity extends Monster implements PolymerEntity {
 		boolean hasSwell = initial;
 		boolean hasPowered = initial;
 		boolean hasIgnited = initial;
+		EntityDataAccessor<Byte> flagsKey = EntityAccessor.weirdMod$getDataSharedFlagsId();
+		boolean sawFlags = false;
 		for (int i = data.size() - 1; i >= 0; i--) {
-			int id = data.get(i).id();
-			if (id == DATA_SWELL_DIR.id()) {
+			SynchedEntityData.DataValue<?> entry = data.get(i);
+			int id = entry.id();
+			if (id == flagsKey.id() && entry.value() instanceof Byte flags) {
+				data.set(i, SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
+				sawFlags = true;
+			} else if (id == DATA_SWELL_DIR.id()) {
 				hasSwell = true;
 				data.remove(i);
 			} else if (id == DATA_CHARGED.id()) {
@@ -149,6 +156,10 @@ public class HyperCreeperEntity extends Monster implements PolymerEntity {
 					|| id == DATA_CHARGE_HITS.id()) {
 				data.remove(i);
 			}
+		}
+		if (initial && !sawFlags) {
+			byte flags = this.entityData.get(flagsKey);
+			data.add(SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
 		}
 		if (hasSwell) {
 			data.add(SynchedEntityData.DataValue.create(CreeperAccessor.weirdMod$getDataSwellDir(), this.getSwellDir()));

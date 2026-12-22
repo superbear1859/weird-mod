@@ -62,6 +62,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
+import weird.modid.mixin.EntityAccessor;
 import weird.modid.polymer.WeirdGolemPolymerVisuals;
 import weird.modid.polymer.WeirdModPolymer;
 
@@ -120,6 +121,20 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 			return;
 		}
 		data.removeIf(entry -> entry.id() == DATA_EXCITED_TICKS.id() || entry.id() == DATA_CHAOS_ANIM_TYPE.id());
+		// Hide the underlying vanilla Iron Golem mesh so only the full custom 3D Weird Golem model renders.
+		EntityDataAccessor<Byte> flagsKey = EntityAccessor.weirdMod$getDataSharedFlagsId();
+		boolean sawFlags = false;
+		for (int i = 0; i < data.size(); i++) {
+			SynchedEntityData.DataValue<?> entry = data.get(i);
+			if (entry.id() == flagsKey.id() && entry.value() instanceof Byte flags) {
+				data.set(i, SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
+				sawFlags = true;
+			}
+		}
+		if (initial && !sawFlags) {
+			byte flags = this.entityData.get(flagsKey);
+			data.add(SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
+		}
 	}
 
 	@Override
@@ -253,8 +268,15 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 			if (this.pilotLaserCooldownTicks > 0) {
 				this.pilotLaserCooldownTicks--;
 			}
-			if (this.isVehicle() && this.getTarget() != null) {
-				this.setTarget(null);
+			boolean ridden = this.isVehicle();
+			this.goalSelector.setControlFlag(Goal.Flag.MOVE, !ridden);
+			this.goalSelector.setControlFlag(Goal.Flag.LOOK, !ridden);
+			this.goalSelector.setControlFlag(Goal.Flag.JUMP, !ridden);
+			if (ridden) {
+				this.getNavigation().stop();
+				if (this.getTarget() != null) {
+					this.setTarget(null);
+				}
 			}
 		}
 	}
@@ -485,6 +507,11 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 	@Override
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+		// Vanilla clients see an IRON_GOLEM (height 2.7), so match its seat height on the server
+		// to keep pilot crosshair aiming and reach 100% aligned while giving an unobstructed view over the head.
+		if (passenger instanceof ServerPlayer sp && !WeirdModPolymer.isSingleplayer(sp)) {
+			return new Vec3(0.0, 2.7 * scale, 0.0);
+		}
 		float rad = this.yBodyRot * ((float) Math.PI / 180.0F);
 		double forward = 0.22 * scale;
 		return new Vec3(-Mth.sin(rad) * forward, 0.76 * scale, Mth.cos(rad) * forward);

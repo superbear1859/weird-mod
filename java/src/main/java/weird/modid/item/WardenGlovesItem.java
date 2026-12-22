@@ -294,8 +294,8 @@ public class WardenGlovesItem extends Item implements WeirdPolymerItem {
 		// Fun gentle sonic recoil!
 		player.push(-dir.x * 0.25, 0.08, -dir.z * 0.25);
 		player.syncVelocity = true;
-
 		if (player instanceof ServerPlayer serverPlayer) {
+			serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(serverPlayer));
 			String msg = hits > 0 ? "SONIC BOOM! Hit " + hits + "!" : "SONIC BOOM!";
 			serverPlayer.sendOverlayMessage(Component.literal(msg).withStyle(ChatFormatting.AQUA));
 		}

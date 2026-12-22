@@ -163,6 +163,7 @@ public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 		if (this.level() instanceof ServerLevel serverLevel) {
 			if (this.isInGround()) {
 				this.setNoGravity(true);
+				this.setDeltaMovement(Vec3.ZERO);
 				this.syncVelocity = true;
 			}
 			Vec3 hit = hitResult.getLocation();

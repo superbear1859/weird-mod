@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
+import weird.modid.SkinConfig;
 import weird.modid.polymer.WeirdPolymerItem;
 
 /**
@@ -67,6 +69,14 @@ public class WeirdGuyMaskItem extends Item implements WeirdPolymerItem {
 			if (level instanceof ServerLevel) {
 				boolean nextExcited = !isExcited(stack);
 				setExcited(stack, nextExcited);
+				if (player instanceof ServerPlayer serverPlayer) {
+					WeirdGuyMaskManager.setFaceMode(
+							serverPlayer,
+							nextExcited ? SkinConfig.FaceMode.EXCITED : SkinConfig.FaceMode.RESTING
+					);
+					serverPlayer.getInventory().setChanged();
+					serverPlayer.containerMenu.sendAllDataToRemote();
+				}
 				level.playSound(
 						null,
 						player.getX(),
@@ -80,8 +90,8 @@ public class WeirdGuyMaskItem extends Item implements WeirdPolymerItem {
 				player.sendOverlayMessage(
 						Component.literal(
 								nextExcited
-										? "Weird Guy Mask: EXCITED face!"
-										: "Weird Guy Mask: RESTING face!"
+										? "Weird Guy Mask: EXCITED face! (/weird-mod face auto for jump-reactive)"
+										: "Weird Guy Mask: RESTING face! (/weird-mod face auto for jump-reactive)"
 						).withStyle(nextExcited ? ChatFormatting.YELLOW : ChatFormatting.GREEN)
 				);
 			}

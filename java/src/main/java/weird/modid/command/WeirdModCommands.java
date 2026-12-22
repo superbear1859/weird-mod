@@ -7,13 +7,19 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 import weird.modid.SkinConfig;
 import weird.modid.WandConfig;
+import weird.modid.item.InvisibleArmorHelper;
 import weird.modid.item.ModItems;
+import weird.modid.item.WeirdGuyMaskManager;
 import weird.modid.polymer.WeirdModPolymer;
 
 /**
@@ -783,9 +789,10 @@ public final class WeirdModCommands {
 													SkinConfig.setWeirdGuySkinEnabled(true);
 													ServerPlayer player = ctx.getSource().getPlayer();
 													if (player != null && !WeirdModPolymer.isSingleplayer(player)) {
+														WeirdGuyMaskManager.equipMask(player);
 														ctx.getSource().sendSuccess(
-																() -> Component.literal("Vanilla multiplayer tip: run /weird-mod mask to grab and wear the 3D Weird Guy Mask!")
-																		.withStyle(ChatFormatting.AQUA),
+																() -> Component.literal("You are now wearing the 3D Weird Guy Mask! Press F5 to check yourself out — jump or fly for EXCITED face, or run /weird-mod face auto|resting|excited!")
+																		.withStyle(ChatFormatting.GREEN),
 																false
 														);
 													} else {
@@ -801,11 +808,24 @@ public final class WeirdModCommands {
 										.then(Commands.literal("normal")
 												.executes(ctx -> {
 													SkinConfig.setWeirdGuySkinEnabled(false);
-													ctx.getSource().sendSuccess(
-															() -> Component.literal("Switched back to your normal Minecraft skin!")
-																	.withStyle(ChatFormatting.YELLOW),
-															true
-													);
+													ServerPlayer player = ctx.getSource().getPlayer();
+													if (player != null && !WeirdModPolymer.isSingleplayer(player)) {
+														boolean removed = WeirdGuyMaskManager.unequipMask(player);
+														ctx.getSource().sendSuccess(
+																() -> Component.literal(
+																		removed
+																				? "Took off your Weird Guy Mask — back to your normal Minecraft skin!"
+																				: "Switched back to your normal Minecraft skin!"
+																).withStyle(ChatFormatting.YELLOW),
+																false
+														);
+													} else {
+														ctx.getSource().sendSuccess(
+																() -> Component.literal("Switched back to your normal Minecraft skin!")
+																		.withStyle(ChatFormatting.YELLOW),
+																true
+														);
+													}
 													return 1;
 												})
 										)
@@ -818,8 +838,101 @@ public final class WeirdModCommands {
 												player.drop(mask, false, Prediction.SERVER_ONLY);
 											}
 											ctx.getSource().sendSuccess(
-													() -> Component.literal("Equipped your inventory with the 3D Weird Guy Mask! Right-click to wear, sneak + right-click to switch faces!")
+													() -> Component.literal("Gave you the 3D Weird Guy Mask! Right-click to wear, sneak + right-click to switch faces, or run /weird-mod face auto!")
 															.withStyle(ChatFormatting.GOLD),
+													false
+											);
+											return 1;
+										})
+								)
+								.then(Commands.literal("cloak")
+										.executes(ctx -> {
+											ServerPlayer player = ctx.getSource().getPlayerOrException();
+											ItemStack held = player.getMainHandItem();
+											if (InvisibleArmorHelper.isValidArmor(held) || InvisibleArmorHelper.isParticleCloakableGauntlet(held)) {
+												boolean nowHidden;
+												if (!InvisibleArmorHelper.hasGlassCloak(held)) {
+													InvisibleArmorHelper.setGlassCloak(held, true);
+													nowHidden = true;
+												} else {
+													nowHidden = InvisibleArmorHelper.toggleArmorHidden(held);
+												}
+												player.getInventory().setChanged();
+												player.containerMenu.sendAllDataToRemote();
+												if (player.level() instanceof ServerLevel serverLevel) {
+													serverLevel.playSound(
+															null,
+															player.getX(),
+															player.getY(),
+															player.getZ(),
+															SoundEvents.AMETHYST_BLOCK_CHIME,
+															SoundSource.PLAYERS,
+															0.85F,
+															nowHidden ? 1.45F : 0.85F
+													);
+												}
+												boolean gauntlet = InvisibleArmorHelper.isParticleCloakableGauntlet(held);
+												ctx.getSource().sendSuccess(
+														() -> Component.literal(
+																gauntlet
+																		? (nowHidden ? "Glass Cloak ON: Gauntlet particles HIDDEN! (Sneak + Right-Click or /weird-mod cloak to toggle)" : "Glass Cloak OFF: Gauntlet particles VISIBLE!")
+																		: (nowHidden ? "Glass Cloak ON: Held armor is now INVISIBLE when worn! (Sneak + Right-Click or /weird-mod cloak to toggle)" : "Glass Cloak OFF: Held armor is now VISIBLE!")
+														).withStyle(nowHidden ? ChatFormatting.AQUA : ChatFormatting.GREEN),
+														false
+												);
+												return 1;
+											}
+											EquipmentSlot[] armorSlots = {
+													EquipmentSlot.HEAD,
+													EquipmentSlot.CHEST,
+													EquipmentSlot.LEGS,
+													EquipmentSlot.FEET
+											};
+											boolean anyVisible = false;
+											int eligible = 0;
+											for (EquipmentSlot slot : armorSlots) {
+												ItemStack worn = player.getItemBySlot(slot);
+												if (InvisibleArmorHelper.isValidArmor(worn)) {
+													eligible++;
+													if (!InvisibleArmorHelper.isArmorHidden(worn)) {
+														anyVisible = true;
+													}
+												}
+											}
+											if (eligible == 0) {
+												ctx.getSource().sendFailure(
+														Component.literal("Hold or wear any armor piece, Jetpack, Warden Gloves, or Blaze Gauntlets to apply/toggle Glass Cloak!")
+												);
+												return 0;
+											}
+											boolean targetHidden = anyVisible;
+											for (EquipmentSlot slot : armorSlots) {
+												ItemStack worn = player.getItemBySlot(slot);
+												if (InvisibleArmorHelper.isValidArmor(worn)) {
+													InvisibleArmorHelper.setGlassCloak(worn, targetHidden);
+												}
+											}
+											player.getInventory().setChanged();
+											player.containerMenu.sendAllDataToRemote();
+											if (player.level() instanceof ServerLevel serverLevel) {
+												serverLevel.playSound(
+														null,
+														player.getX(),
+														player.getY(),
+														player.getZ(),
+														SoundEvents.AMETHYST_BLOCK_CHIME,
+														SoundSource.PLAYERS,
+														0.85F,
+														targetHidden ? 1.45F : 0.85F
+												);
+											}
+											final int count = eligible;
+											ctx.getSource().sendSuccess(
+													() -> Component.literal(
+															targetHidden
+																	? "Glass Cloak ON: " + count + " worn armor piece(s) are now INVISIBLE! (Full protection kept!)"
+																	: "Glass Cloak OFF: " + count + " worn armor piece(s) are now VISIBLE!"
+													).withStyle(targetHidden ? ChatFormatting.AQUA : ChatFormatting.GREEN),
 													false
 											);
 											return 1;
@@ -829,8 +942,12 @@ public final class WeirdModCommands {
 										.then(Commands.literal("auto")
 												.executes(ctx -> {
 													SkinConfig.setFaceMode(SkinConfig.FaceMode.AUTO);
+													ServerPlayer player = ctx.getSource().getPlayer();
+													if (player != null) {
+														WeirdGuyMaskManager.setFaceMode(player, SkinConfig.FaceMode.AUTO);
+													}
 													ctx.getSource().sendSuccess(
-															() -> Component.literal("Weird Guy face set to AUTO! Jump to see his mouth and tongue get HUGE!")
+															() -> Component.literal("Weird Guy face set to AUTO! Jump or fly to see his mouth and tongue get HUGE!")
 																	.withStyle(ChatFormatting.GREEN),
 															true
 													);
@@ -840,6 +957,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("resting")
 												.executes(ctx -> {
 													SkinConfig.setFaceMode(SkinConfig.FaceMode.RESTING);
+													ServerPlayer player = ctx.getSource().getPlayer();
+													if (player != null) {
+														WeirdGuyMaskManager.setFaceMode(player, SkinConfig.FaceMode.RESTING);
+													}
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Weird Guy face locked to RESTING oval mouth!")
 																	.withStyle(ChatFormatting.GREEN),
@@ -851,6 +972,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("excited")
 												.executes(ctx -> {
 													SkinConfig.setFaceMode(SkinConfig.FaceMode.EXCITED);
+													ServerPlayer player = ctx.getSource().getPlayer();
+													if (player != null) {
+														WeirdGuyMaskManager.setFaceMode(player, SkinConfig.FaceMode.EXCITED);
+													}
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Weird Guy face locked to EXCITED giant mouth & tongue!")
 																	.withStyle(ChatFormatting.GREEN),
@@ -1004,6 +1129,9 @@ public final class WeirdModCommands {
 											);
 											return 1;
 										})
+								)
+								.then(Commands.literal("selftest")
+										.executes(ctx -> WeirdModSelfTest.run(ctx.getSource()))
 								)
 				)
 		);

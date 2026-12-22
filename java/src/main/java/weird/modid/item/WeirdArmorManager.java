@@ -81,14 +81,26 @@ public final class WeirdArmorManager {
 			state.peakYInAir = Math.max(state.peakYInAir, player.getY());
 		}
 
-		boolean startedCrouching = player.isShiftKeyDown() && !state.wasCrouching;
-		boolean startedJump = !player.onGround()
+		net.minecraft.world.entity.player.Input keys = player.getLastClientInput();
+		boolean crouchingNow = player.isShiftKeyDown() || keys.shift();
+		boolean sprintingNow = player.isSprinting() || keys.sprint();
+		boolean flyingNow = player.getAbilities().flying;
+
+		boolean startedCrouching = crouchingNow && !state.wasCrouching;
+		boolean startedJumpKey = keys.jump()
+				&& !state.wasJumpKey
+				&& !player.isInWater()
+				&& !player.isPassenger()
+				&& !flyingNow;
+		boolean startedJumpMotion = !player.onGround()
 				&& state.wasOnGround
-				&& dy > 0.08
+				&& dy > 0.04
 				&& !player.isInWater()
 				&& !player.isPassenger()
 				&& !player.isFallFlying();
-		boolean startedSprinting = player.isSprinting() && !state.wasSprinting;
+		boolean startedJump = startedJumpKey || startedJumpMotion;
+		boolean startedSprinting = sprintingNow && !state.wasSprinting;
+		boolean startedFlying = flyingNow && !state.wasFlying;
 		boolean enteredWater = player.isInWater() && !state.wasInWater;
 		boolean startedSwimming = player.isSwimming() && !state.wasSwimming;
 		boolean landedHard = player.onGround()
@@ -102,6 +114,7 @@ public final class WeirdArmorManager {
 		boolean triggered = startedCrouching
 				|| startedJump
 				|| startedSprinting
+				|| startedFlying
 				|| enteredWater
 				|| startedSwimming
 				|| landedHard
@@ -400,7 +413,9 @@ public final class WeirdArmorManager {
 		final ResourceKey<Level> dimension;
 		boolean wasCrouching;
 		boolean wasOnGround;
+		boolean wasJumpKey;
 		boolean wasSprinting;
+		boolean wasFlying;
 		boolean wasInWater;
 		boolean wasSwimming;
 		boolean wasPassenger;
@@ -417,9 +432,12 @@ public final class WeirdArmorManager {
 		}
 
 		void capture(ServerPlayer player) {
-			this.wasCrouching = player.isShiftKeyDown();
+			net.minecraft.world.entity.player.Input keys = player.getLastClientInput();
+			this.wasCrouching = player.isShiftKeyDown() || keys.shift();
 			this.wasOnGround = player.onGround();
-			this.wasSprinting = player.isSprinting();
+			this.wasJumpKey = keys.jump();
+			this.wasSprinting = player.isSprinting() || keys.sprint();
+			this.wasFlying = player.getAbilities().flying;
 			this.wasInWater = player.isInWater();
 			this.wasSwimming = player.isSwimming();
 			this.wasPassenger = player.isPassenger();

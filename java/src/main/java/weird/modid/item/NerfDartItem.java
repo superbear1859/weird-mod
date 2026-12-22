@@ -83,6 +83,10 @@ public class NerfDartItem extends Item implements WeirdPolymerItem {
 			if (loaded <= 0) {
 				return InteractionResult.FAIL;
 			}
+			player.getInventory().setChanged();
+			if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+				serverPlayer.inventoryMenu.broadcastChanges();
+			}
 			int nextAmmo = NerfGunItem.getLoadedAmmo(gunStack);
 			NerfGunItem.playReloadSounds(level, player);
 			player.sendOverlayMessage(

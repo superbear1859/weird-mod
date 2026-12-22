@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,6 +28,7 @@ import weird.modid.polymer.WeirdModPolymer;
  * physics for 100% vanilla clients via {@link ServerPlayer#getLastClientInput()}.
  */
 public final class JetpackManager {
+	private static final float DEFAULT_VANILLA_FLYING_SPEED = 0.05F;
 	private static final DustParticleOptions FLAME_ORANGE = new DustParticleOptions(0xFF7B1A, 1.35F);
 	private static final DustParticleOptions PLASMA_CYAN = new DustParticleOptions(0x2CEEFF, 1.55F);
 	private static final Map<UUID, PlayerJetState> STATES = new HashMap<>();
@@ -36,11 +38,17 @@ public final class JetpackManager {
 
 	public static void register() {
 		ServerTickEvents.END_LEVEL_TICK.register(JetpackManager::tickLevel);
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			ServerPlayer player = handler.getPlayer();
+			PlayerJetState state = STATES.remove(player.getUUID());
+			restoreFlyingSpeed(player, state);
+		});
 	}
 
 	public static void updateInput(ServerPlayer player, boolean thrusting, boolean turbo) {
 		if (!player.isAlive() || player.isSpectator() || !JetpackItem.isWearingJetpack(player)) {
-			STATES.remove(player.getUUID());
+			PlayerJetState removed = STATES.remove(player.getUUID());
+			restoreFlyingSpeed(player, removed);
 			return;
 		}
 		PlayerJetState state = STATES.computeIfAbsent(
@@ -52,12 +60,23 @@ public final class JetpackManager {
 		state.lastModdedInputTick = player.level().getGameTime();
 	}
 
+	private static void restoreFlyingSpeed(ServerPlayer player, PlayerJetState state) {
+		if (state != null && state.modifiedFlyingSpeed) {
+			state.modifiedFlyingSpeed = false;
+			if (Math.abs(player.getAbilities().getFlyingSpeed() - DEFAULT_VANILLA_FLYING_SPEED) > 1.0E-4F) {
+				player.getAbilities().setFlyingSpeed(DEFAULT_VANILLA_FLYING_SPEED);
+				player.onUpdateAbilities();
+			}
+		}
+	}
+
 	private static void tickLevel(ServerLevel level) {
 		long gameTime = level.getGameTime();
 		for (ServerPlayer player : level.players()) {
 			UUID id = player.getUUID();
 			if (!player.isAlive() || player.isSpectator() || !JetpackItem.isWearingJetpack(player)) {
-				STATES.remove(id);
+				PlayerJetState removed = STATES.remove(id);
+				restoreFlyingSpeed(player, removed);
 				continue;
 			}
 
@@ -76,6 +95,8 @@ public final class JetpackManager {
 					&& (gameTime - state.lastModdedInputTick) > 30L;
 			if (useVanillaServerFlight) {
 				tickVanillaFlight(player, state);
+			} else {
+				restoreFlyingSpeed(player, state);
 			}
 
 			if (state.thrusting) {
@@ -108,7 +129,9 @@ public final class JetpackManager {
 			state.thrusting = false;
 			state.turbo = false;
 			state.airborneJetpack = false;
+			state.airborneTicks = 0;
 			state.vanillaVel = Vec3.ZERO;
+			restoreFlyingSpeed(player, state);
 			return;
 		}
 
@@ -138,32 +161,33 @@ public final class JetpackManager {
 		double maxHorizSpeed = Math.min(baseSpeed * turboMult, 3.6);
 		Vec3 currentVel = state.vanillaVel;
 
+		// In Creative/allowFlying flight, vanilla LocalPlayer ignores ClientboundSetEntityMotionPacket horizontal
+		// speed, so we scale Abilities.flyingSpeed directly and restore 0.05F when stopping or unequipping!
 		if (player.getAbilities().flying) {
-			if (hasMove || keys.jump() || keys.shift()) {
-				Vec3 horizTarget = horizDir.scale(Math.min(baseSpeed * 0.85 * turboMult, 3.2));
-				double targetY = 0.0;
-				if (keys.jump()) {
-					targetY = Math.min(climbSpeed * 0.85 * (wantTurbo ? 1.35 : 1.0), 1.5);
-				} else if (keys.shift()) {
-					targetY = -Math.min(climbSpeed * 0.85, 1.2);
-				}
-				Vec3 nextVel = new Vec3(
-						Mth.lerp(0.32, currentVel.x, horizTarget.x),
-						targetY == 0.0 ? 0.0 : Mth.lerp(0.35, currentVel.y, targetY),
-						Mth.lerp(0.32, currentVel.z, horizTarget.z)
-				);
-				state.vanillaVel = nextVel;
-				state.thrusting = true;
-				state.turbo = wantTurbo;
-				if (wantTurbo) {
-					pushVanillaVelocity(player, nextVel);
-				}
-			} else {
-				state.thrusting = false;
-				state.turbo = false;
-				state.vanillaVel = Vec3.ZERO;
+			state.airborneJetpack = false;
+			state.airborneTicks = 0;
+			float baseFly = (float) Math.clamp(DEFAULT_VANILLA_FLYING_SPEED * (baseSpeed / 0.85) * 2.4, 0.10, 0.30);
+			float desiredFly = wantTurbo
+					? (float) Math.clamp(baseFly * WandConfig.getJetpackTurbo() * 0.95, 0.22, 0.45)
+					: baseFly;
+			if (!state.modifiedFlyingSpeed || Math.abs(player.getAbilities().getFlyingSpeed() - desiredFly) > 0.005F) {
+				player.getAbilities().setFlyingSpeed(desiredFly);
+				player.onUpdateAbilities();
+				state.modifiedFlyingSpeed = true;
 			}
+			boolean movingInCreative = hasMove || keys.jump() || keys.shift();
+			state.thrusting = movingInCreative;
+			state.turbo = movingInCreative && wantTurbo;
+			state.vanillaVel = Vec3.ZERO;
 			return;
+		}
+
+		restoreFlyingSpeed(player, state);
+
+		if (player.onGround()) {
+			state.airborneTicks = 0;
+		} else {
+			state.airborneTicks++;
 		}
 
 		boolean activeThrust = false;
@@ -171,21 +195,33 @@ public final class JetpackManager {
 			activeThrust = true;
 			state.airborneJetpack = true;
 			Vec3 horizTarget = horizDir.scale(maxHorizSpeed);
-			double targetY;
-			if (!hasMove) {
-				targetY = Math.min(climbSpeed * (wantTurbo ? 1.35 : 1.0), 1.6);
-			} else if (look.y > 0.12) {
-				targetY = Math.min(climbSpeed * 1.4, Math.max(0.22, look.y * baseSpeed * 0.72 * turboMult));
+			double nextY;
+			if (player.onGround() || state.airborneTicks < 3) {
+				// Crisp liftoff impulse so pressing Space (even while moving forward) breaks free from ground immediately.
+				double takeoff = Math.clamp(climbSpeed * 0.85, 0.46, 0.95);
+				nextY = Math.max(takeoff, currentVel.y);
 			} else {
-				// Slightly positive vertical velocity counters vanilla client gravity (-0.08/tick) for level flight.
-				targetY = 0.12;
+				double targetY;
+				if (!hasMove) {
+					targetY = Math.min(climbSpeed * (wantTurbo ? 1.35 : 1.0), 1.6);
+				} else if (look.y > 0.12) {
+					targetY = Math.min(climbSpeed * 1.4, Math.max(0.26, look.y * baseSpeed * 0.78 * turboMult));
+				} else if (look.y < -0.35) {
+					targetY = Math.max(-0.45, look.y * 0.72);
+				} else {
+					// Comfortably overcomes vanilla gravity (-0.08/tick) + air drag + latency for true level flight.
+					targetY = 0.18;
+				}
+				double baseY = targetY >= 0.0 ? Math.max(0.0, currentVel.y) : currentVel.y;
+				nextY = Mth.lerp(0.40, baseY, targetY);
+				if (targetY > 0.0) {
+					nextY = Math.max(0.16, nextY);
+				}
 			}
-			double baseY = Math.max(0.0, currentVel.y);
-			double nextY = Math.max(0.08, Mth.lerp(0.35, baseY, targetY));
 			Vec3 nextVel = new Vec3(
-					Mth.lerp(0.30, currentVel.x, horizTarget.x),
+					Mth.lerp(0.32, currentVel.x, horizTarget.x),
 					nextY,
-					Mth.lerp(0.30, currentVel.z, horizTarget.z)
+					Mth.lerp(0.32, currentVel.z, horizTarget.z)
 			);
 			state.vanillaVel = nextVel;
 			pushVanillaVelocity(player, nextVel);
@@ -195,20 +231,20 @@ public final class JetpackManager {
 			state.airborneJetpack = true;
 			Vec3 horizTarget = horizDir.scale(maxHorizSpeed);
 			Vec3 nextVel = new Vec3(
-					Mth.lerp(0.30, currentVel.x, horizTarget.x),
-					0.10,
-					Mth.lerp(0.30, currentVel.z, horizTarget.z)
+					Mth.lerp(0.32, currentVel.x, horizTarget.x),
+					0.14,
+					Mth.lerp(0.32, currentVel.z, horizTarget.z)
 			);
 			state.vanillaVel = nextVel;
 			pushVanillaVelocity(player, nextVel);
 		} else if (!player.onGround() && state.airborneJetpack) {
 			// Smooth hover-brake glide when Space is released in mid-air.
-			double nextY = keys.shift() ? Math.max(currentVel.y - 0.14, -0.95) : -0.14;
-			Vec3 steer = horizDir.scale(0.24);
+			double nextY = keys.shift() ? Math.max(currentVel.y - 0.16, -0.85) : -0.10;
+			Vec3 steer = horizDir.scale(0.26);
 			Vec3 nextVel = new Vec3(
-					currentVel.x * 0.88 + steer.x,
+					currentVel.x * 0.86 + steer.x,
 					nextY,
-					currentVel.z * 0.88 + steer.z
+					currentVel.z * 0.86 + steer.z
 			);
 			state.vanillaVel = nextVel;
 			pushVanillaVelocity(player, nextVel);
@@ -311,6 +347,8 @@ public final class JetpackManager {
 		boolean wasThrusting;
 		boolean wasTurbo;
 		boolean airborneJetpack;
+		boolean modifiedFlyingSpeed;
+		int airborneTicks;
 		int activeTicks;
 		long lastModdedInputTick = Long.MIN_VALUE / 4;
 		Vec3 lastPos;

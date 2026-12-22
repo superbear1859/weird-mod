@@ -2,61 +2,101 @@ package weird.modid.polymer;
 
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.Brightness;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import weird.modid.WeirdMod;
 import weird.modid.entity.WeirdGolemEntity;
-import weird.modid.item.ModItems;
-import weird.modid.item.WeirdGuyMaskItem;
 
 /**
- * Polymer Virtual Entity display attachments that dress the vanilla-disguised Weird Golem
- * with Copper Bulb shoulders, a Lightning Rod antenna, and The Weird Guy's reactive comic face.
- * Skipped automatically for singleplayer clients that render the full custom 3D model.
+ * Full custom articulated 3D Weird Golem model rendered via Polymer Display Entities
+ * for 100% vanilla clients (while the underlying disguised Iron Golem mesh is hidden).
+ * Matches {@code WeirdGolemModel} part-for-part: giant Weird Guy comic head with angry
+ * 3D V-eyebrows & crooked copper antenna bulb, chunky lopsided copper-bulb torso with
+ * glowing cockpit window, huge copper hulk right arm, tiny flappy left stick arm,
+ * thick stompy right copper leg, and zig-zag skinny left leg with white sneaker.
  */
 public final class WeirdGolemPolymerVisuals extends ElementHolder {
+	private static final float PIXEL = 1.0F / 16.0F;
+
 	private final WeirdGolemEntity golem;
-	private final ItemDisplayElement facePlate;
-	private final ItemDisplayElement leftShoulder;
-	private final ItemDisplayElement rightShoulder;
-	private final ItemDisplayElement antenna;
-	private final ItemStack restingMask;
-	private final ItemStack excitedMask;
+
+	private final ItemStack headResting = mobPart("weird_golem_head");
+	private final ItemStack headExcited = mobPart("weird_golem_head_excited");
+	private final ItemStack bodyResting = mobPart("weird_golem_body");
+	private final ItemStack bodyExcited = mobPart("weird_golem_body_excited");
+	private final ItemStack bodyPilotedResting = mobPart("weird_golem_body_piloted");
+	private final ItemStack bodyPilotedExcited = mobPart("weird_golem_body_piloted_excited");
+	private final ItemStack rightArmResting = mobPart("weird_golem_right_arm");
+	private final ItemStack rightArmExcited = mobPart("weird_golem_right_arm_excited");
+	private final ItemStack rightLegResting = mobPart("weird_golem_right_leg");
+	private final ItemStack rightLegExcited = mobPart("weird_golem_right_leg_excited");
+
+	private final ItemDisplayElement head;
+	private final ItemDisplayElement body;
+	private final ItemDisplayElement rightArm;
+	private final ItemDisplayElement leftArm;
+	private final ItemDisplayElement rightLeg;
+	private final ItemDisplayElement leftLeg;
+
 	private boolean lastExcited;
+	private boolean lastPiloted;
+	private double lastX;
+	private double lastZ;
+	private float walkPos;
+	private float walkSpeed;
 
 	public WeirdGolemPolymerVisuals(WeirdGolemEntity golem) {
 		this.golem = golem;
-		this.restingMask = new ItemStack(ModItems.WEIRD_GUY_MASK);
-		this.excitedMask = new ItemStack(ModItems.WEIRD_GUY_MASK);
-		WeirdGuyMaskItem.setExcited(this.excitedMask, true);
+		this.lastX = golem.getX();
+		this.lastZ = golem.getZ();
 
-		this.facePlate = createPart(this.restingMask, 0.95F);
-		this.facePlate.setItemDisplayContext(ItemDisplayContext.HEAD);
+		this.head = createPart(this.headResting);
+		this.body = createPart(this.bodyResting);
+		this.body.setShadowRadius(0.75F);
+		this.body.setShadowStrength(0.85F);
+		this.rightArm = createPart(this.rightArmResting);
+		this.leftArm = createPart(mobPart("weird_golem_left_arm"));
+		this.rightLeg = createPart(this.rightLegResting);
+		this.leftLeg = createPart(mobPart("weird_golem_left_leg"));
 
-		this.leftShoulder = createPart(new ItemStack(Items.COPPER_BULB.weathering().unaffected()), 0.72F);
-		this.rightShoulder = createPart(new ItemStack(Items.COPPER_BULB.weathering().unaffected()), 0.72F);
-		this.antenna = createPart(new ItemStack(Items.LIGHTNING_ROD.weathering().unaffected()), 0.65F);
-
-		this.addElement(this.facePlate);
-		this.addElement(this.leftShoulder);
-		this.addElement(this.rightShoulder);
-		this.addElement(this.antenna);
+		this.addElement(this.head);
+		this.addElement(this.body);
+		this.addElement(this.rightArm);
+		this.addElement(this.leftArm);
+		this.addElement(this.rightLeg);
+		this.addElement(this.leftLeg);
 		syncTransforms(true);
 	}
 
-	private static ItemDisplayElement createPart(ItemStack stack, float scale) {
+	private static ItemStack mobPart(String name) {
+		ItemStack stack = new ItemStack(Items.PAPER);
+		stack.set(DataComponents.ITEM_MODEL, WeirdMod.id("mob/" + name));
+		return stack;
+	}
+
+	private static ItemDisplayElement createPart(ItemStack stack) {
 		ItemDisplayElement el = new ItemDisplayElement(stack);
-		el.setItemDisplayContext(ItemDisplayContext.FIXED);
-		el.setScale(new Vector3f(scale, scale, scale));
+		el.setItemDisplayContext(ItemDisplayContext.NONE);
 		el.setTeleportDuration(2);
 		el.setInterpolationDuration(2);
+		el.setViewRange(1.5F);
 		return el;
+	}
+
+	private static Vector3f modelPivot(float px, float py, float pz) {
+		return new Vector3f(px * PIXEL, (24.0F - py) * PIXEL, -pz * PIXEL);
+	}
+
+	private static Quaternionf modelRot(float xRot, float yRot, float zRot) {
+		return new Quaternionf().rotateZ(-zRot).rotateY(-yRot).rotateX(xRot);
 	}
 
 	@Override
@@ -78,35 +118,114 @@ public final class WeirdGolemPolymerVisuals extends ElementHolder {
 	}
 
 	private void syncTransforms(boolean force) {
-		boolean excited = this.golem.getExcitedTicks() > 0;
-		if (force || excited != this.lastExcited) {
+		double dx = this.golem.getX() - this.lastX;
+		double dz = this.golem.getZ() - this.lastZ;
+		this.lastX = this.golem.getX();
+		this.lastZ = this.golem.getZ();
+		float horizDist = (float) Math.sqrt(dx * dx + dz * dz);
+		float targetSpeed = Math.min(1.0F, horizDist * 4.0F);
+		this.walkSpeed = Mth.lerp(0.4F, this.walkSpeed, targetSpeed);
+		this.walkPos += horizDist * 4.0F;
+
+		int excitedTicks = this.golem.getExcitedTicks();
+		boolean excited = excitedTicks > 0;
+		boolean piloted = this.golem.isVehicle();
+
+		if (force || excited != this.lastExcited || piloted != this.lastPiloted) {
 			this.lastExcited = excited;
-			this.facePlate.setItem(excited ? this.excitedMask : this.restingMask);
+			this.lastPiloted = piloted;
+			this.head.setItem(excited ? this.headExcited : this.headResting);
+			if (piloted) {
+				this.body.setItem(excited ? this.bodyPilotedExcited : this.bodyPilotedResting);
+			} else {
+				this.body.setItem(excited ? this.bodyExcited : this.bodyResting);
+			}
+			this.rightArm.setItem(excited ? this.rightArmExcited : this.rightArmResting);
+			this.rightLeg.setItem(excited ? this.rightLegExcited : this.rightLegResting);
 			Brightness glow = excited ? Brightness.FULL_BRIGHT : null;
-			this.leftShoulder.setBrightness(glow);
-			this.rightShoulder.setBrightness(glow);
-			float shoulderScale = excited ? 0.80F : 0.72F;
-			this.leftShoulder.setScale(new Vector3f(shoulderScale, shoulderScale, shoulderScale));
-			this.rightShoulder.setScale(new Vector3f(shoulderScale, shoulderScale, shoulderScale));
+			this.rightArm.setBrightness(glow);
 		}
 
+		float age = this.golem.tickCount;
 		float bodyYaw = this.golem.yBodyRot;
-		float rad = bodyYaw * ((float) Math.PI / 180.0F);
-		double fwdX = -Mth.sin(rad);
-		double fwdZ = Mth.cos(rad);
-		double rightX = -Mth.cos(rad);
-		double rightZ = -Mth.sin(rad);
+		float headYawRel = Mth.wrapDegrees(this.golem.yHeadRot - bodyYaw) * Mth.DEG_TO_RAD;
+		float headPitch = this.golem.getXRot() * Mth.DEG_TO_RAD;
 
-		this.facePlate.setYaw(bodyYaw);
-		this.facePlate.setOffset(new Vec3(fwdX * 0.20, 2.28, fwdZ * 0.20));
+		float headZRot = 0.07F * Mth.sin(age * 0.12F) + (excited ? 0.14F * Mth.sin(age * 0.65F) : 0.0F);
 
-		this.leftShoulder.setYaw(bodyYaw);
-		this.leftShoulder.setOffset(new Vec3(-rightX * 0.68, 2.02, -rightZ * 0.68));
+		float rightLegX = Mth.cos(this.walkPos * 0.6F) * 1.15F * this.walkSpeed;
+		float leftLegX = Mth.cos(this.walkPos * 0.6F + (float) Math.PI) * 1.45F * this.walkSpeed;
 
-		this.rightShoulder.setYaw(bodyYaw);
-		this.rightShoulder.setOffset(new Vec3(rightX * 0.68, 2.02, rightZ * 0.68));
+		float bodyXRot = 0.0F;
+		float bodyYRot = 0.0F;
+		float bodyZRot = 0.06F * Mth.sin(this.walkPos * 0.6F) * this.walkSpeed + 0.04F;
 
-		this.antenna.setYaw(bodyYaw);
-		this.antenna.setOffset(new Vec3(0.0, 2.86, 0.0));
+		float leftArmX = Mth.cos(this.walkPos * 0.6F) * 1.6F * this.walkSpeed - 0.15F;
+		float leftArmZ = -0.35F - 0.12F * Mth.sin(age * (excited ? 0.65F : 0.14F));
+
+		float rightArmX = Mth.cos(this.walkPos * 0.6F + (float) Math.PI) * 1.1F * this.walkSpeed;
+		float rightArmY = 0.0F;
+		float rightArmZ = 0.14F + 0.04F * Mth.cos(age * 0.1F);
+		float rightArmZOff = 0.0F;
+
+		if (excited) {
+			int animType = this.golem.getChaosAnimType();
+			float progress = 1.0F - Math.min(1.0F, excitedTicks / 28.0F);
+			if (animType == WeirdGolemEntity.CHAOS_PUNCH) {
+				float p = 1.0F - Math.min(1.0F, excitedTicks / 12.0F);
+				if (p < 0.20F) {
+					float t = p / 0.20F;
+					rightArmX = Mth.lerp(t, 0.0F, 0.65F);
+					rightArmZ = Mth.lerp(t, 0.14F, 0.35F);
+					bodyYRot = Mth.lerp(t, 0.0F, 0.20F);
+				} else if (p < 0.55F) {
+					float t = (p - 0.20F) / 0.35F;
+					rightArmX = Mth.lerp(t, 0.65F, -1.35F);
+					rightArmY = Mth.lerp(t, 0.0F, -0.32F);
+					rightArmZ = Mth.lerp(t, 0.35F, -0.18F);
+					rightArmZOff = Mth.lerp(t, 0.0F, -4.2F);
+					bodyYRot = Mth.lerp(t, 0.20F, -0.28F);
+				} else {
+					float t = (p - 0.55F) / 0.45F;
+					rightArmX = Mth.lerp(t, -1.35F, 0.0F);
+					rightArmY = Mth.lerp(t, -0.32F, 0.0F);
+					rightArmZ = Mth.lerp(t, -0.18F, 0.14F);
+					rightArmZOff = Mth.lerp(t, -4.2F, 0.0F);
+					bodyYRot = Mth.lerp(t, -0.28F, 0.0F);
+				}
+			} else if (animType == WeirdGolemEntity.CHAOS_SNEEZE) {
+				rightArmX = progress < 0.35F
+						? Mth.lerp(progress / 0.35F, 0.0F, -2.5F)
+						: Mth.lerp((progress - 0.35F) / 0.65F, -2.5F, 0.65F);
+				bodyXRot = progress > 0.35F ? 0.25F * (1.0F - progress) : -0.15F;
+			} else if (animType == WeirdGolemEntity.CHAOS_LASER) {
+				rightArmX = -1.55F + 0.15F * Mth.sin(age * 0.8F);
+				rightArmZ = -0.15F;
+			} else {
+				rightArmX = -2.2F + 0.45F * Mth.sin(age * 0.7F);
+				leftArmX = -2.4F + 0.55F * Mth.cos(age * 0.7F);
+				rightArmZ = 0.45F;
+				leftArmZ = -0.55F;
+			}
+		}
+
+		updatePart(this.head, bodyYaw, modelPivot(0.0F, -11.0F, -1.0F), modelRot(headPitch, headYawRel, headZRot));
+		updatePart(this.body, bodyYaw, modelPivot(0.0F, -11.0F, 0.0F), modelRot(bodyXRot, bodyYRot, bodyZRot));
+		updatePart(this.rightArm, bodyYaw, modelPivot(-10.5F, -10.0F, rightArmZOff), modelRot(rightArmX, rightArmY, rightArmZ));
+		updatePart(this.leftArm, bodyYaw, modelPivot(8.0F, -7.0F, 0.0F), modelRot(leftArmX, 0.0F, leftArmZ));
+		updatePart(this.rightLeg, bodyYaw, modelPivot(-4.0F, 8.0F, 0.0F), modelRot(rightLegX, 0.0F, 0.0F));
+		updatePart(this.leftLeg, bodyYaw, modelPivot(3.5F, 8.0F, 0.0F), modelRot(leftLegX, 0.0F, -0.22F));
+	}
+
+	private static void updatePart(
+			ItemDisplayElement el,
+			float bodyYaw,
+			Vector3f translation,
+			Quaternionf rotation
+	) {
+		el.setYaw(bodyYaw);
+		el.setTranslation(translation);
+		el.setLeftRotation(rotation);
+		el.startInterpolationIfDirty();
 	}
 }

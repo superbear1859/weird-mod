@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.SlotAccess;
@@ -60,6 +61,17 @@ public abstract class ItemStackMixin {
 						0.85F,
 						nowHidden ? 1.45F : 0.85F
 				);
+				if (player instanceof ServerPlayer serverPlayer) {
+					boolean gauntlet = InvisibleArmorHelper.isParticleCloakableGauntlet(self);
+					serverPlayer.sendOverlayMessage(
+							Component.literal(
+									gauntlet
+											? (nowHidden ? "Glass Cloak: Gauntlet Particles HIDDEN" : "Glass Cloak: Gauntlet Particles VISIBLE")
+											: (nowHidden ? "Glass Cloak: Armor INVISIBLE" : "Glass Cloak: Armor VISIBLE")
+							).withStyle(nowHidden ? ChatFormatting.AQUA : ChatFormatting.GREEN, ChatFormatting.BOLD)
+					);
+					serverPlayer.containerMenu.sendAllDataToRemote();
+				}
 			} else {
 				player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.85F, nowHidden ? 1.45F : 0.85F);
 			}

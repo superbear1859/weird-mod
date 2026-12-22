@@ -5,13 +5,16 @@
 	"mixins": [
 		"CarvedPumpkinBlockMixin",
 		"CreeperAccessor",
+		"EntityAccessor",
 		"ExampleMixin",
 		"ItemStackMixin",
+		"LivingEntityMixin",
 		"MobMixin",
 		"PlayerMixin",
 		"PrimedTntAccessor",
 		"ServerCommonPacketListenerImplAccessor",
 		"ServerGamePacketListenerImplMixin",
+		"SynchedEntityDataAccessor",
 		"ThrowableItemProjectileAccessor"
 	],
 	"client": [

@@ -62,7 +62,11 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 			PacketContext context,
 			HolderLookup.Provider lookup
 	) {
-		out.set(DataComponents.CONSUMABLE, WeirdModPolymer.HOLD_NONE_CONSUMABLE);
+		if (getLoadedAmmo(stack) > 0) {
+			out.set(DataComponents.CONSUMABLE, WeirdModPolymer.HOLD_NONE_CONSUMABLE);
+		} else {
+			out.remove(DataComponents.CONSUMABLE);
+		}
 	}
 
 	public static int getLoadedAmmo(ItemStack stack) {
@@ -117,6 +121,35 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 			dartSource.shrink(desired);
 		}
 		return desired;
+	}
+
+	/**
+	 * Loads up to {@code requestedCount} Foam Darts from the player's offhand or main inventory into
+	 * {@code gunStack}, returning how many darts were loaded.
+	 */
+	public static int loadDartsFromInventory(Player player, ItemStack gunStack, int requestedCount) {
+		int totalLoaded = 0;
+		boolean infinite = player.hasInfiniteMaterials();
+		ItemStack offhand = player.getOffhandItem();
+		if (offhand.is(ModItems.NERF_DART)) {
+			int loaded = loadDartsIntoGun(gunStack, offhand, requestedCount, infinite);
+			totalLoaded += loaded;
+			if (totalLoaded >= requestedCount || infinite) {
+				return totalLoaded;
+			}
+		}
+		int size = player.getInventory().getContainerSize();
+		for (int i = 0; i < size && totalLoaded < requestedCount; i++) {
+			ItemStack candidate = player.getInventory().getItem(i);
+			if (candidate.is(ModItems.NERF_DART)) {
+				int loaded = loadDartsIntoGun(gunStack, candidate, requestedCount - totalLoaded, infinite);
+				totalLoaded += loaded;
+				if (infinite && loaded > 0) {
+					break;
+				}
+			}
+		}
+		return totalLoaded;
 	}
 
 	public static void playReloadSounds(Level level, Player player) {
@@ -218,9 +251,27 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 			int loaded = loadDartsIntoGun(self, other, 1, player.hasInfiniteMaterials());
 			if (loaded > 0) {
 				slot.setChanged();
-				player.playSound(SoundEvents.WOODEN_BUTTON_CLICK_ON, 0.85F, 1.45F);
+				if (player.level() instanceof ServerLevel) {
+					playReloadSounds(player.level(), player);
+				} else {
+					player.playSound(SoundEvents.WOODEN_BUTTON_CLICK_ON, 0.85F, 1.45F);
+				}
+			} else if (player.level() instanceof ServerLevel) {
+				player.level().playSound(
+						null,
+						player.getX(),
+						player.getY(),
+						player.getZ(),
+						SoundEvents.DISPENSER_FAIL,
+						SoundSource.PLAYERS,
+						0.8F,
+						1.35F
+				);
 			} else {
 				player.playSound(SoundEvents.DISPENSER_FAIL, 0.8F, 1.35F);
+			}
+			if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+				serverPlayer.containerMenu.sendAllDataToRemote();
 			}
 			return true;
 		}
@@ -230,17 +281,39 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (getLoadedAmmo(stack) <= 0) {
+		boolean wantReload = player.isShiftKeyDown() || getLoadedAmmo(stack) <= 0;
+		if (wantReload) {
 			if (level instanceof ServerLevel) {
-				notifyEmpty(level, player);
+				int requested = player.isShiftKeyDown() ? 10 : 10;
+				int loaded = loadDartsFromInventory(player, stack, requested);
+				if (loaded > 0) {
+					player.getInventory().setChanged();
+					if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+						serverPlayer.inventoryMenu.broadcastChanges();
+					}
+					int nextAmmo = getLoadedAmmo(stack);
+					playReloadSounds(level, player);
+					player.sendOverlayMessage(
+							Component.literal("Reloaded +" + loaded + "! Nerf Gun: " + nextAmmo + (nextAmmo == 1 ? " dart" : " darts"))
+									.withStyle(ChatFormatting.GREEN)
+					);
+					return InteractionResult.SUCCESS;
+				}
+				if (getLoadedAmmo(stack) <= 0) {
+					notifyEmpty(level, player);
+					return InteractionResult.FAIL;
+				}
+			} else if (getLoadedAmmo(stack) <= 0) {
+				return InteractionResult.FAIL;
 			}
-			return InteractionResult.FAIL;
 		}
 
 		if (level instanceof ServerLevel serverLevel) {
 			fireSingleDart(serverLevel, player, hand, stack, false);
 		}
-		player.startUsingItem(hand);
+		if (getLoadedAmmo(stack) > 0) {
+			player.startUsingItem(hand);
+		}
 		return InteractionResult.CONSUME;
 	}
 

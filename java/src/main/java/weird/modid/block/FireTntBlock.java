@@ -6,10 +6,12 @@ import eu.pb4.polymer.blocks.api.PolymerBlockResourceUtils;
 import eu.pb4.polymer.blocks.api.PolymerTexturedBlock;
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,6 +31,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import weird.modid.WandConfig;
 import weird.modid.WeirdMod;
 import weird.modid.entity.PrimedFireTntEntity;
+import weird.modid.item.ModItems;
 import weird.modid.polymer.WeirdModPolymer;
 
 /**
@@ -89,7 +92,7 @@ public class FireTntBlock extends Block implements PolymerTexturedBlock {
 		return !WeirdModPolymer.isSingleplayer(player);
 	}
 
-	public static void prime(Level level, BlockPos pos, LivingEntity igniter) {
+	public static PrimedFireTntEntity prime(Level level, BlockPos pos, LivingEntity igniter) {
 		if (!level.isClientSide()) {
 			PrimedFireTntEntity primed = new PrimedFireTntEntity(
 					level,
@@ -110,12 +113,27 @@ public class FireTntBlock extends Block implements PolymerTexturedBlock {
 					1.0F
 			);
 			level.gameEvent(igniter, GameEvent.PRIME_FUSE, pos);
+			return primed;
 		}
+		return null;
+	}
+
+	private static boolean hasAdjacentFireOrLava(Level level, BlockPos pos) {
+		for (Direction dir : Direction.values()) {
+			BlockPos neighbor = pos.relative(dir);
+			BlockState neighborState = level.getBlockState(neighbor);
+			if (neighborState.is(Blocks.FIRE)
+					|| neighborState.is(Blocks.SOUL_FIRE)
+					|| level.getFluidState(neighbor).is(FluidTags.LAVA)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
-		if (!oldState.is(state.getBlock()) && level.hasNeighborSignal(pos)) {
+		if (!oldState.is(state.getBlock()) && (level.hasNeighborSignal(pos) || hasAdjacentFireOrLava(level, pos))) {
 			prime(level, pos, null);
 			level.removeBlock(pos, false);
 		}
@@ -130,7 +148,7 @@ public class FireTntBlock extends Block implements PolymerTexturedBlock {
 			Orientation orientation,
 			boolean movedByPiston
 	) {
-		if (level.hasNeighborSignal(pos)) {
+		if (level.hasNeighborSignal(pos) || hasAdjacentFireOrLava(level, pos)) {
 			prime(level, pos, null);
 			level.removeBlock(pos, false);
 		}
@@ -161,13 +179,15 @@ public class FireTntBlock extends Block implements PolymerTexturedBlock {
 			InteractionHand hand,
 			BlockHitResult hit
 	) {
-		if (stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE)) {
+		if (stack.is(Items.FLINT_AND_STEEL)
+				|| stack.is(Items.FIRE_CHARGE)
+				|| stack.is(ModItems.BLAZE_GAUNTLETS)) {
 			prime(level, pos, player);
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11);
 			if (!player.level().isClientSide()) {
 				if (stack.is(Items.FLINT_AND_STEEL)) {
 					stack.hurtAndBreak(1, player, hand);
-				} else {
+				} else if (stack.is(Items.FIRE_CHARGE)) {
 					stack.consume(1, player);
 				}
 			}
