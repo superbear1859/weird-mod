@@ -285,6 +285,9 @@ jobs:
               for n in to_remove:
                   rcon("deop", n)
               print(f"OPs synced: +{len(to_add)} added, -{len(to_remove)} removed ({len(desired)} total)")
+
+          rcon("gamerule", "keep_inventory", "true")
+          print("GameRule synced: keep_inventory = true")
           '
 
           REMOTE_B64="$(printf '%s' "$REMOTE_PY" | base64 -w0)"
