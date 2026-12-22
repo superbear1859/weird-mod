@@ -9,8 +9,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
+import eu.pb4.polymer.virtualentity.api.data.DisplayEntityData;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
@@ -23,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
 
 import weird.modid.SkinConfig;
 import weird.modid.entity.WeirdGolemEntity;
@@ -39,11 +42,18 @@ import weird.modid.polymer.WeirdModPolymer;
  * <p>Does NOT touch the player's helmet slot and does NOT apply any {@code INVISIBILITY} potion
  * status effect: the underlying vanilla Steve/Alex mesh is hidden purely via outbound entity-flag
  * packets ({@code FLAG_INVISIBLE = 0x20}) so inventory effects, mob AI, milk, and real Invisibility
- * potions all behave 100% natively.
+ * potions all behave 100% natively. Outbound item-display metadata packets for a player's own 6
+ * Weird Guy parts are tagged with tint {@code 0xFEFEFD} so {@code core/item.{vsh,fsh}} discards
+ * them cleanly in first-person while leaving them 100% visible in F5 and for all other players.
  */
 public final class WeirdGuyMaskManager {
+	/** Marker RGB tint ({@code rgb(254, 254, 253)}) recognized by {@code core/item.{vsh,fsh}} for self-only FP clipping. */
+	private static final CustomModelData SELF_AVATAR_FP_CLIP_CMD =
+			new CustomModelData(List.of(), List.of(), List.of(), List.of(0xFEFEFD));
+
 	private static final Map<UUID, PlayerMaskState> STATES = new HashMap<>();
 	private static final Set<Integer> HIDDEN_VANILLA_BODY_ENTITY_IDS = ConcurrentHashMap.newKeySet();
+	private static final Map<Integer, UUID> OWNER_BY_AVATAR_PART_ENTITY_ID = new ConcurrentHashMap<>();
 
 	private WeirdGuyMaskManager() {
 	}
@@ -63,7 +73,7 @@ public final class WeirdGuyMaskManager {
 	}
 
 	public static boolean hasAnyHiddenVanillaPlayers() {
-		return !HIDDEN_VANILLA_BODY_ENTITY_IDS.isEmpty();
+		return !HIDDEN_VANILLA_BODY_ENTITY_IDS.isEmpty() || !OWNER_BY_AVATAR_PART_ENTITY_ID.isEmpty();
 	}
 
 	public static boolean isFullBodyActive(ServerPlayer player) {
@@ -84,15 +94,19 @@ public final class WeirdGuyMaskManager {
 
 	/**
 	 * Rewrites outbound {@link ClientboundSetEntityDataPacket} (standalone or inside a
-	 * {@link ClientboundBundlePacket}) to set {@code FLAG_INVISIBLE} ({@code 0x20}) for players
-	 * currently using the Weird Guy skin on vanilla multiplayer clients.
+	 * {@link ClientboundBundlePacket}) for vanilla multiplayer clients:
+	 * <ol>
+	 *   <li>Sets {@code FLAG_INVISIBLE} ({@code 0x20}) on players wearing the Weird Guy skin.</li>
+	 *   <li>Tags {@code recipient}'s own 6 virtual Weird Guy parts with {@code 0xFEFEFD} tint so
+	 *       the core item shader clips them per-pixel in first-person without affecting other players.</li>
+	 * </ol>
 	 */
-	public static Packet<?> rewriteEntityDataPacket(Packet<?> packet) {
-		if (HIDDEN_VANILLA_BODY_ENTITY_IDS.isEmpty()) {
+	public static Packet<?> rewriteEntityDataPacket(ServerPlayer recipient, Packet<?> packet) {
+		if (HIDDEN_VANILLA_BODY_ENTITY_IDS.isEmpty() && OWNER_BY_AVATAR_PART_ENTITY_ID.isEmpty()) {
 			return packet;
 		}
 		if (packet instanceof ClientboundSetEntityDataPacket dataPacket) {
-			return rewriteSingleDataPacket(dataPacket);
+			return rewriteSingleDataPacket(recipient, dataPacket);
 		}
 		if (packet instanceof ClientboundBundlePacket bundle) {
 			boolean modified = false;
@@ -100,8 +114,8 @@ public final class WeirdGuyMaskManager {
 			for (Packet<? super ClientGamePacketListener> sub : bundle.subPackets()) {
 				Packet<? super ClientGamePacketListener> next = sub;
 				if (sub instanceof ClientboundSetEntityDataPacket dataPacket
-						&& HIDDEN_VANILLA_BODY_ENTITY_IDS.contains(dataPacket.id())) {
-					ClientboundSetEntityDataPacket rewritten = rewriteSingleDataPacket(dataPacket);
+						&& needsRewrite(recipient, dataPacket.id())) {
+					ClientboundSetEntityDataPacket rewritten = rewriteSingleDataPacket(recipient, dataPacket);
 					if (rewritten != dataPacket) {
 						next = rewritten;
 						if (!modified) {
@@ -127,21 +141,53 @@ public final class WeirdGuyMaskManager {
 		return packet;
 	}
 
-	private static ClientboundSetEntityDataPacket rewriteSingleDataPacket(ClientboundSetEntityDataPacket packet) {
-		if (!HIDDEN_VANILLA_BODY_ENTITY_IDS.contains(packet.id())) {
+	private static boolean needsRewrite(ServerPlayer recipient, int entityId) {
+		if (HIDDEN_VANILLA_BODY_ENTITY_IDS.contains(entityId)) {
+			return true;
+		}
+		if (recipient != null) {
+			UUID ownerId = OWNER_BY_AVATAR_PART_ENTITY_ID.get(entityId);
+			return ownerId != null && ownerId.equals(recipient.getUUID());
+		}
+		return false;
+	}
+
+	private static ClientboundSetEntityDataPacket rewriteSingleDataPacket(
+			ServerPlayer recipient,
+			ClientboundSetEntityDataPacket packet
+	) {
+		int entityId = packet.id();
+		if (HIDDEN_VANILLA_BODY_ENTITY_IDS.contains(entityId)) {
+			EntityDataAccessor<Byte> flagsKey = EntityAccessor.weirdMod$getDataSharedFlagsId();
+			List<SynchedEntityData.DataValue<?>> items = packet.packedItems();
+			for (int i = 0; i < items.size(); i++) {
+				SynchedEntityData.DataValue<?> entry = items.get(i);
+				if (entry.id() == flagsKey.id() && entry.value() instanceof Byte flags) {
+					if ((flags & 0x20) != 0) {
+						return packet;
+					}
+					List<SynchedEntityData.DataValue<?>> copy = new ArrayList<>(items);
+					copy.set(i, SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
+					return new ClientboundSetEntityDataPacket(entityId, copy);
+				}
+			}
 			return packet;
 		}
-		EntityDataAccessor<Byte> flagsKey = EntityAccessor.weirdMod$getDataSharedFlagsId();
-		List<SynchedEntityData.DataValue<?>> items = packet.packedItems();
-		for (int i = 0; i < items.size(); i++) {
-			SynchedEntityData.DataValue<?> entry = items.get(i);
-			if (entry.id() == flagsKey.id() && entry.value() instanceof Byte flags) {
-				if ((flags & 0x20) != 0) {
-					return packet;
+		if (recipient != null) {
+			UUID ownerId = OWNER_BY_AVATAR_PART_ENTITY_ID.get(entityId);
+			if (ownerId != null && ownerId.equals(recipient.getUUID())) {
+				EntityDataAccessor<ItemStack> itemKey = DisplayEntityData.Item.ITEM;
+				List<SynchedEntityData.DataValue<?>> items = packet.packedItems();
+				for (int i = 0; i < items.size(); i++) {
+					SynchedEntityData.DataValue<?> entry = items.get(i);
+					if (entry.id() == itemKey.id() && entry.value() instanceof ItemStack stack && !stack.isEmpty()) {
+						ItemStack tagged = stack.copy();
+						tagged.set(DataComponents.CUSTOM_MODEL_DATA, SELF_AVATAR_FP_CLIP_CMD);
+						List<SynchedEntityData.DataValue<?>> copy = new ArrayList<>(items);
+						copy.set(i, SynchedEntityData.DataValue.create(itemKey, tagged));
+						return new ClientboundSetEntityDataPacket(entityId, copy);
+					}
 				}
-				List<SynchedEntityData.DataValue<?>> copy = new ArrayList<>(items);
-				copy.set(i, SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
-				return new ClientboundSetEntityDataPacket(packet.id(), copy);
 			}
 		}
 		return packet;
@@ -209,6 +255,9 @@ public final class WeirdGuyMaskManager {
 		if (needsReattach) {
 			destroyAvatarOnly(state);
 			WeirdGuyPolymerAvatar avatar = new WeirdGuyPolymerAvatar(player);
+			for (int partId : avatar.getPartEntityIds()) {
+				OWNER_BY_AVATAR_PART_ENTITY_ID.put(partId, player.getUUID());
+			}
 			state.avatar = avatar;
 			state.avatarAttachment = EntityAttachment.ofTicking(avatar, player);
 			state.avatarOwner = player;
@@ -257,6 +306,11 @@ public final class WeirdGuyMaskManager {
 	}
 
 	private static void destroyAvatarOnly(PlayerMaskState state) {
+		if (state.avatar != null) {
+			for (int partId : state.avatar.getPartEntityIds()) {
+				OWNER_BY_AVATAR_PART_ENTITY_ID.remove(partId);
+			}
+		}
 		if (state.avatarAttachment != null) {
 			state.avatarAttachment.destroy();
 			state.avatarAttachment = null;

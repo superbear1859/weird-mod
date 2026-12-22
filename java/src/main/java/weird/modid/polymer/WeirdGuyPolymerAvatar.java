@@ -34,9 +34,11 @@ import weird.modid.item.ModItems;
  *
  * <p>All 6 parts ride the player as virtual passengers so the client locks their world XYZ
  * position to the player at native 60+ FPS with zero trailing lag even during 64+ bl/s Jetpack
- * Ultra-Turbo flight. The head pivots at exact eye height and the torso/limb top caps are omitted,
- * so every part is 100% backface-culled from the player's own first-person camera at all pitch
- * angles while staying 100% visible in F5 third-person even when looking straight down.
+ * Ultra-Turbo flight. Outbound metadata packets to {@code owner} tag only the player's own 6 parts
+ * with tint marker {@code 0xFEFEFD} so {@code assets/minecraft/shaders/core/item.{vsh,fsh}}
+ * discards them cleanly per-pixel inside the first-person camera cylinder while keeping them 100%
+ * visible in F5 third-person and completely untagged for all other players. Eye-pivoted head +
+ * omitted torso/limb top caps remain in place as a fallback for custom shader packs.
  */
 public final class WeirdGuyPolymerAvatar extends ElementHolder {
 	private static final float ARM_LENGTH = 10.5F / 16.0F;
@@ -84,6 +86,17 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		this.addPassengerElement(this.rightLeg);
 		this.addPassengerElement(this.leftLeg);
 		syncPose();
+	}
+
+	public int[] getPartEntityIds() {
+		return new int[] {
+				this.head.getEntityId(),
+				this.torso.getEntityId(),
+				this.rightArm.getEntityId(),
+				this.leftArm.getEntityId(),
+				this.rightLeg.getEntityId(),
+				this.leftLeg.getEntityId()
+		};
 	}
 
 	public void setExcited(boolean excited) {

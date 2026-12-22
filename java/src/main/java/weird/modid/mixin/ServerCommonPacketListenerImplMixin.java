@@ -29,7 +29,7 @@ public abstract class ServerCommonPacketListenerImplMixin {
 		}
 		if ((Object) this instanceof ServerGamePacketListenerImpl gameListener
 				&& !WeirdModPolymer.isSingleplayer(gameListener.player)) {
-			return WeirdGuyMaskManager.rewriteEntityDataPacket(packet);
+			return WeirdGuyMaskManager.rewriteEntityDataPacket(gameListener.player, packet);
 		}
 		return packet;
 	}
