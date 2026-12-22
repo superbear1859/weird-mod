@@ -191,14 +191,117 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		}
 	}
 
-	private ClientboundUpdateAttributesPacket createClientScalePacket(double clientScale) {
+	private static final java.util.Set<Integer> MODDED_PILOT_ENTITY_IDS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	public static boolean hasAnyModdedPilots() {
+		return !MODDED_PILOT_ENTITY_IDS.isEmpty();
+	}
+
+	/**
+	 * Rewrites outbound {@link ClientboundUpdateAttributesPacket} (standalone or inside a
+	 * {@link net.minecraft.network.protocol.game.ClientboundBundlePacket}) sent to vanilla viewers
+	 * so a modded pilot riding a Weird Golem renders at {@code 0.34x} scale tucked inside the
+	 * circular chest cockpit window on vanilla clients while staying {@code 1.0x} on modded clients.
+	 */
+	public static net.minecraft.network.protocol.Packet<?> rewritePilotScaleAttributePacket(
+			net.minecraft.network.protocol.Packet<?> packet
+	) {
+		if (MODDED_PILOT_ENTITY_IDS.isEmpty()) {
+			return packet;
+		}
+		if (packet instanceof ClientboundUpdateAttributesPacket attrPacket
+				&& MODDED_PILOT_ENTITY_IDS.contains(attrPacket.getEntityId())) {
+			return rewriteSinglePilotAttrPacket(attrPacket);
+		}
+		if (packet instanceof net.minecraft.network.protocol.game.ClientboundBundlePacket bundle) {
+			boolean modified = false;
+			java.util.List<net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>> rebuilt = null;
+			for (var sub : bundle.subPackets()) {
+				var next = sub;
+				if (sub instanceof ClientboundUpdateAttributesPacket attrPacket
+						&& MODDED_PILOT_ENTITY_IDS.contains(attrPacket.getEntityId())) {
+					ClientboundUpdateAttributesPacket rewritten = rewriteSinglePilotAttrPacket(attrPacket);
+					if (rewritten != attrPacket) {
+						next = rewritten;
+						if (!modified) {
+							modified = true;
+							rebuilt = new java.util.ArrayList<>();
+							for (var prev : bundle.subPackets()) {
+								if (prev == sub) {
+									break;
+								}
+								rebuilt.add(prev);
+							}
+						}
+					}
+				}
+				if (modified) {
+					rebuilt.add(next);
+				}
+			}
+			if (modified) {
+				return new net.minecraft.network.protocol.game.ClientboundBundlePacket(rebuilt);
+			}
+		}
+		return packet;
+	}
+
+	private static ClientboundUpdateAttributesPacket rewriteSinglePilotAttrPacket(
+			ClientboundUpdateAttributesPacket packet
+	) {
+		java.util.List<AttributeInstance> instances = new java.util.ArrayList<>();
+		boolean hadScale = false;
+		for (ClientboundUpdateAttributesPacket.AttributeSnapshot snap : packet.getValues()) {
+			AttributeInstance inst = new AttributeInstance(snap.attribute(), ignored -> {});
+			if (snap.attribute().equals(Attributes.SCALE)) {
+				inst.setBaseValue(1.0 + PILOT_SCALE_MODIFIER);
+				hadScale = true;
+			} else {
+				inst.setBaseValue(snap.base());
+				for (AttributeModifier mod : snap.modifiers()) {
+					inst.addTransientModifier(mod);
+				}
+			}
+			instances.add(inst);
+		}
+		if (!hadScale) {
+			AttributeInstance scaleAttr = new AttributeInstance(Attributes.SCALE, ignored -> {});
+			scaleAttr.setBaseValue(1.0 + PILOT_SCALE_MODIFIER);
+			instances.add(scaleAttr);
+		}
+		return new ClientboundUpdateAttributesPacket(packet.getEntityId(), instances);
+	}
+
+	private static ClientboundUpdateAttributesPacket createEntityScalePacket(int entityId, double clientScale) {
 		AttributeInstance scaleAttr = new AttributeInstance(Attributes.SCALE, ignored -> {});
 		scaleAttr.setBaseValue(clientScale);
-		return new ClientboundUpdateAttributesPacket(this.getId(), List.of(scaleAttr));
+		return new ClientboundUpdateAttributesPacket(entityId, List.of(scaleAttr));
+	}
+
+	private ClientboundUpdateAttributesPacket createClientScalePacket(double clientScale) {
+		return createEntityScalePacket(this.getId(), clientScale);
+	}
+
+	private static void broadcastVanillaViewerPilotScale(ServerPlayer pilot, double visualScale) {
+		if (pilot == null || !(pilot.level() instanceof ServerLevel serverLevel)) {
+			return;
+		}
+		ClientboundUpdateAttributesPacket pkt = createEntityScalePacket(pilot.getId(), visualScale);
+		for (ServerPlayer viewer : serverLevel.players()) {
+			if (viewer != pilot && !WeirdModPolymer.hasModdedClient(viewer) && viewer.connection != null) {
+				viewer.connection.send(pkt);
+			}
+		}
 	}
 
 	public static void applyPilotScale(ServerPlayer player) {
-		if (player == null || WeirdModPolymer.hasModdedClient(player)) {
+		if (player == null) {
+			return;
+		}
+		if (WeirdModPolymer.hasModdedClient(player)) {
+			if (MODDED_PILOT_ENTITY_IDS.add(player.getId())) {
+				broadcastVanillaViewerPilotScale(player, 1.0 + PILOT_SCALE_MODIFIER);
+			}
 			return;
 		}
 		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
@@ -223,6 +326,9 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		if (player == null) {
 			return;
 		}
+		if (MODDED_PILOT_ENTITY_IDS.remove(player.getId())) {
+			broadcastVanillaViewerPilotScale(player, player.getScale());
+		}
 		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
 		if (scale != null) {
 			scale.removeModifier(PILOT_COCKPIT_SCALE_ID);
@@ -237,7 +343,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		if (player == null) {
 			return;
 		}
-		if (!WeirdModPolymer.hasModdedClient(player) && player.getVehicle() instanceof WeirdGolemEntity) {
+		if (player.getVehicle() instanceof WeirdGolemEntity) {
 			applyPilotScale(player);
 		} else {
 			clearPilotScale(player);
@@ -247,9 +353,9 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	@Override
 	protected void addPassenger(Entity passenger) {
 		super.addPassenger(passenger);
-		if (passenger instanceof ServerPlayer sp && !WeirdModPolymer.hasModdedClient(sp)) {
+		if (passenger instanceof ServerPlayer sp) {
 			applyPilotScale(sp);
-			if (sp.connection != null) {
+			if (!WeirdModPolymer.hasModdedClient(sp) && sp.connection != null) {
 				sp.connection.send(createClientScalePacket(GOLEM_COCKPIT_SCALE));
 			}
 		}

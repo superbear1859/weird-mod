@@ -8,13 +8,18 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
+import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.item.WeirdGuyMaskManager;
 import weird.modid.polymer.WeirdModPolymer;
 
 /**
- * Sets entity shared flag {@code 0x20} (invisible) ONLY on outbound {@code ClientboundSetEntityDataPacket}
- * packets for vanilla multiplayer players wearing the Weird Guy skin — hiding the underlying Steve/Alex
- * body without ever applying an {@code INVISIBILITY} potion status effect to the player.
+ * Per-viewer outbound packet rewriter for vanilla multiplayer clients:
+ * <ul>
+ *   <li>Hides vanilla Steve/Alex body ({@code FLAG_INVISIBLE = 0x20}) and tags owner-only Weird Guy
+ *       avatar parts without applying any {@code INVISIBILITY} potion effect.</li>
+ *   <li>Scales modded Weird Golem pilots to {@code 0.34x} visually for vanilla watchers so their
+ *       head sits dead-center inside the circular chest cockpit window.</li>
+ * </ul>
  */
 @Mixin(ServerCommonPacketListenerImpl.class)
 public abstract class ServerCommonPacketListenerImplMixin {
@@ -24,12 +29,21 @@ public abstract class ServerCommonPacketListenerImplMixin {
 			argsOnly = true
 	)
 	private Packet<?> weirdMod$hideWeirdGuyVanillaBodyOnWire(Packet<?> packet) {
-		if (!WeirdGuyMaskManager.hasAnyHiddenVanillaPlayers()) {
+		boolean checkWeirdGuy = WeirdGuyMaskManager.hasAnyHiddenVanillaPlayers();
+		boolean checkModdedPilots = WeirdGolemEntity.hasAnyModdedPilots();
+		if (!checkWeirdGuy && !checkModdedPilots) {
 			return packet;
 		}
 		if ((Object) this instanceof ServerGamePacketListenerImpl gameListener
 				&& !WeirdModPolymer.hasModdedClient(gameListener.player)) {
-			return WeirdGuyMaskManager.rewriteEntityDataPacket(gameListener.player, packet);
+			Packet<?> out = packet;
+			if (checkWeirdGuy) {
+				out = WeirdGuyMaskManager.rewriteEntityDataPacket(gameListener.player, out);
+			}
+			if (checkModdedPilots) {
+				out = WeirdGolemEntity.rewritePilotScaleAttributePacket(out);
+			}
+			return out;
 		}
 		return packet;
 	}

@@ -209,7 +209,10 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 			this.lastHeadScale = targetHeadScale;
 			this.head.setScale(new Vector3f(targetHeadScale, targetHeadScale, targetHeadScale));
 		}
-		float headLocalY = this.owner.getEyeHeight() - riderBaseY;
+		float ownerScale = Math.max(0.05F, this.owner.getScale());
+		float headLocalY = pilotingGolem
+				? (this.owner.getEyeHeight() - riderBaseY) * (0.34F / ownerScale)
+				: (this.owner.getEyeHeight() - riderBaseY);
 		Quaternionf headRot = new Quaternionf()
 				.rotateY(-this.owner.getYHeadRot() * Mth.DEG_TO_RAD)
 				.rotateX(this.owner.getXRot() * Mth.DEG_TO_RAD);
