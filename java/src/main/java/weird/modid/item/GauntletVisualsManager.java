@@ -7,6 +7,7 @@ import java.util.UUID;
 import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -37,7 +38,10 @@ public final class GauntletVisualsManager {
 	private static void tickLevel(ServerLevel level) {
 		for (ServerPlayer player : level.players()) {
 			UUID id = player.getUUID();
-			if (WeirdModPolymer.isSingleplayer(player) || !player.isAlive() || player.isSpectator()) {
+			if (WeirdModPolymer.isSingleplayer(player)
+					|| !player.isAlive()
+					|| player.isSpectator()
+					|| WeirdGuyMaskManager.hasRealInvisibility(player)) {
 				cleanup(id);
 				continue;
 			}
@@ -66,6 +70,11 @@ public final class GauntletVisualsManager {
 				cleanup(id);
 				GauntletOffhandPolymerVisuals holder = new GauntletOffhandPolymerVisuals(player, isBlaze);
 				EntityAttachment attachment = EntityAttachment.ofTicking(holder, player);
+				// Nearby watchers start watching inside setAttachment() before polymerVE$addHolder() finishes,
+				// so rebroadcast passengers now that the attachment is registered on `player`.
+				if (!holder.getWatchingPlayers().isEmpty()) {
+					holder.sendPacket(new ClientboundSetPassengersPacket(player));
+				}
 				if (player.connection != null && player.getXRot() <= 36.0F) {
 					holder.startWatching(player.connection);
 				}

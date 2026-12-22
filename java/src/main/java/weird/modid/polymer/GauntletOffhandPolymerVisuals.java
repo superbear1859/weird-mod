@@ -1,8 +1,13 @@
 package weird.modid.polymer;
 
+import java.util.function.Consumer;
+
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.Mth;
@@ -20,12 +25,12 @@ import weird.modid.item.WeirdGuyMaskManager;
 
 /**
  * Renders the companion 3D Warden Glove or Blaze Gauntlet on the player's empty offhand arm
- * in third person (both F5 self-view and multiplayer viewers) so gauntlets always appear on
- * BOTH hands on 100% vanilla clients.
+ * in third person (both F5 self-view and multiplayer viewers) as a client-locked virtual passenger
+ * so gauntlets stay glued to BOTH hands even during ultra-speed Jetpack flight.
  */
 public final class GauntletOffhandPolymerVisuals extends ElementHolder {
-	private static final ItemStack WARDEN_STACK = createModelStack("mob/warden_gloves_offhand");
-	private static final ItemStack BLAZE_STACK = createModelStack("mob/blaze_gauntlets_offhand");
+	private static ItemStack wardenStack;
+	private static ItemStack blazeStack;
 
 	private final ServerPlayer owner;
 	private final ItemDisplayElement glove;
@@ -40,13 +45,28 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 		this.owner = owner;
 		this.isBlaze = isBlaze;
 		this.lastPos = owner.position();
-		this.glove = new ItemDisplayElement(isBlaze ? BLAZE_STACK : WARDEN_STACK);
+		this.glove = new ItemDisplayElement(isBlaze ? getBlazeStack() : getWardenStack());
 		this.glove.setItemDisplayContext(ItemDisplayContext.NONE);
-		this.glove.setTeleportDuration(1);
+		this.glove.setSendPositionUpdates(false);
+		this.glove.setTeleportDuration(0);
 		this.glove.setInterpolationDuration(2);
 		this.glove.setViewRange(1.4F);
-		this.addElement(this.glove);
+		this.addPassengerElement(this.glove);
 		syncPose();
+	}
+
+	private static ItemStack getWardenStack() {
+		if (wardenStack == null) {
+			wardenStack = createModelStack("mob/warden_gloves_offhand");
+		}
+		return wardenStack;
+	}
+
+	private static ItemStack getBlazeStack() {
+		if (blazeStack == null) {
+			blazeStack = createModelStack("mob/blaze_gauntlets_offhand");
+		}
+		return blazeStack;
 	}
 
 	private static ItemStack createModelStack(String modelPath) {
@@ -58,7 +78,7 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 	public void setStyle(boolean blaze) {
 		if (this.isBlaze != blaze) {
 			this.isBlaze = blaze;
-			this.glove.setItem(blaze ? BLAZE_STACK : WARDEN_STACK);
+			this.glove.setItem(blaze ? getBlazeStack() : getWardenStack());
 		}
 	}
 
@@ -68,6 +88,15 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 			return false;
 		}
 		return super.startWatching(player);
+	}
+
+	@Override
+	protected void startWatchingExtraPackets(
+			ServerGamePacketListenerImpl player,
+			Consumer<Packet<ClientGamePacketListener>> packetConsumer
+	) {
+		super.startWatchingExtraPackets(player, packetConsumer);
+		packetConsumer.accept(new ClientboundSetPassengersPacket(this.owner));
 	}
 
 	@Override
@@ -117,16 +146,17 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 		boolean weirdGuy = WeirdGuyMaskManager.isFullBodyActive(this.owner);
 		boolean crouching = this.owner.isCrouching();
 		boolean charging = this.owner.isUsingItem() && isGauntlet(this.owner.getUseItem());
+		float riderBaseY = this.owner.getBbHeight();
 
 		float bodyYawRad = -this.owner.yBodyRot * Mth.DEG_TO_RAD;
 		Quaternionf bodyRot = new Quaternionf().rotateY(bodyYawRad);
 
-		// Shoulder pivot in entity-local space (+Z forward, +Y up, +X left, -X right)
+		// Shoulder pivot in passenger-local space (+Z forward, +Y up, +X left, -X right)
 		float shoulderX = (isLeftArm ? 1.0F : -1.0F) * (weirdGuy ? 0.18F : 0.375F);
-		float shoulderY = weirdGuy
-				? (crouching ? 1.06F : 1.26F)
-				: (crouching ? 1.12F : 1.375F);
-		float sleeveDrop = weirdGuy ? -0.45F : -0.45F;
+		float shoulderY = (weirdGuy
+				? (crouching ? 1.04F : 1.24F)
+				: (crouching ? 1.12F : 1.375F)) - riderBaseY;
+		float sleeveDrop = -0.45F;
 
 		float limbSwing = Mth.sin(this.walkPhase) * 1.15F * this.walkIntensity;
 		float armPitch;

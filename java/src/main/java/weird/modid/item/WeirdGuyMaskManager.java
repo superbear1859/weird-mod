@@ -7,6 +7,7 @@ import java.util.UUID;
 import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
@@ -50,6 +51,30 @@ public final class WeirdGuyMaskManager {
 		}
 		PlayerMaskState state = STATES.get(player.getUUID());
 		return state != null && state.avatarAttachment != null;
+	}
+
+	/**
+	 * Returns true if the player has a real Invisibility potion or {@code /effect} active
+	 * (as opposed to our own silent 30-tick ambient body-hide effect used by the Weird Guy avatar).
+	 */
+	public static boolean hasRealInvisibility(ServerPlayer player) {
+		if (player == null) {
+			return false;
+		}
+		MobEffectInstance inv = player.getEffect(MobEffects.INVISIBILITY);
+		if (inv == null) {
+			return false;
+		}
+		PlayerMaskState state = STATES.get(player.getUUID());
+		if (state == null || !state.appliedInvisibility) {
+			return true;
+		}
+		return inv.isInfiniteDuration()
+				|| inv.getDuration() > 35
+				|| inv.isVisible()
+				|| inv.showIcon()
+				|| inv.getAmplifier() > 0
+				|| !inv.isAmbient();
 	}
 
 	public static SkinConfig.FaceMode getFaceMode(ServerPlayer player) {
@@ -132,39 +157,53 @@ public final class WeirdGuyMaskManager {
 		if (WeirdModPolymer.isSingleplayer(player) || !player.isAlive() || player.isSpectator()) {
 			return;
 		}
+		// If the player has real Invisibility (potion / effect), hide the virtual body too and keep their effect intact!
+		if (hasRealInvisibility(player)) {
+			destroyAvatarOnly(state);
+			state.appliedInvisibility = false;
+			return;
+		}
 		// Keep vanilla Steve/Alex mesh hidden silently (no particles, no HUD icon) while Weird Guy body is shown.
 		MobEffectInstance existing = player.getEffect(MobEffects.INVISIBILITY);
-		if (existing == null || existing.getDuration() < 25) {
-			player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, true, false, false));
+		if (existing == null || existing.getDuration() < 15) {
+			player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
 			state.appliedInvisibility = true;
 		}
 		boolean needsReattach = state.avatarAttachment == null
 				|| state.avatarOwner != player
 				|| state.avatarLevel != player.level();
 		if (needsReattach) {
-			if (state.avatarAttachment != null) {
-				state.avatarAttachment.destroy();
-			}
+			destroyAvatarOnly(state);
 			WeirdGuyPolymerAvatar avatar = new WeirdGuyPolymerAvatar(player);
 			state.avatarAttachment = EntityAttachment.ofTicking(avatar, player);
 			state.avatarOwner = player;
 			state.avatarLevel = player.level();
+			// Nearby watchers start watching inside setAttachment() before polymerVE$addHolder() finishes,
+			// so rebroadcast passengers now that the attachment is registered on `player`.
+			if (!avatar.getWatchingPlayers().isEmpty()) {
+				avatar.sendPacket(new ClientboundSetPassengersPacket(player));
+			}
 			if (player.connection != null && player.getXRot() <= 36.0F) {
 				avatar.startWatching(player.connection);
 			}
 		}
 	}
 
-	private static void cleanupAvatar(ServerPlayer player, PlayerMaskState state) {
+	private static void destroyAvatarOnly(PlayerMaskState state) {
 		if (state.avatarAttachment != null) {
 			state.avatarAttachment.destroy();
 			state.avatarAttachment = null;
 		}
 		state.avatarOwner = null;
 		state.avatarLevel = null;
+	}
+
+	private static void cleanupAvatar(ServerPlayer player, PlayerMaskState state) {
+		boolean realInvis = hasRealInvisibility(player);
+		destroyAvatarOnly(state);
 		if (state.appliedInvisibility) {
 			state.appliedInvisibility = false;
-			if (player != null && !player.isRemoved()) {
+			if (!realInvis && player != null && !player.isRemoved()) {
 				player.removeEffect(MobEffects.INVISIBILITY);
 			}
 		}

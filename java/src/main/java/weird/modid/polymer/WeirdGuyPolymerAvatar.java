@@ -1,8 +1,13 @@
 package weird.modid.polymer;
 
+import java.util.function.Consumer;
+
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.Mth;
@@ -22,14 +27,14 @@ import weird.modid.item.ModItems;
  * skinny black stick arms + skinny black stick legs) onto vanilla multiplayer players
  * when {@code /weird-mod skin weird-guy} is active.
  *
- * <p>All 5 parts sit below eye level ({@code y <= 1.38}) so first-person camera views stay
- * 100% unobstructed, while the upgraded 3D {@code WEIRD_GUY_MASK} renders the giant comic head
- * and protruding 3D V-eyebrows natively on the head slot.
+ * <p>All 5 parts ride the player as virtual passengers so the client locks their world XYZ
+ * position to the player at native 60+ FPS with zero trailing lag even during 64+ bl/s Jetpack
+ * Ultra-Turbo flight.
  */
 public final class WeirdGuyPolymerAvatar extends ElementHolder {
-	private static final ItemStack TORSO_STACK = createPartStack("mob/weird_guy_torso");
-	private static final ItemStack ARM_STACK = createPartStack("mob/weird_guy_arm");
-	private static final ItemStack LEG_STACK = createPartStack("mob/weird_guy_leg");
+	private static ItemStack torsoStack;
+	private static ItemStack armStack;
+	private static ItemStack legStack;
 
 	private final ServerPlayer owner;
 	private final ItemDisplayElement torso;
@@ -46,18 +51,39 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 	public WeirdGuyPolymerAvatar(ServerPlayer owner) {
 		this.owner = owner;
 		this.lastPos = owner.position();
-		this.torso = createPart(TORSO_STACK);
-		this.rightArm = createPart(ARM_STACK);
-		this.leftArm = createPart(ARM_STACK);
-		this.rightLeg = createPart(LEG_STACK);
-		this.leftLeg = createPart(LEG_STACK);
+		this.torso = createPart(getTorsoStack());
+		this.rightArm = createPart(getArmStack());
+		this.leftArm = createPart(getArmStack());
+		this.rightLeg = createPart(getLegStack());
+		this.leftLeg = createPart(getLegStack());
 
-		this.addElement(this.torso);
-		this.addElement(this.rightArm);
-		this.addElement(this.leftArm);
-		this.addElement(this.rightLeg);
-		this.addElement(this.leftLeg);
+		this.addPassengerElement(this.torso);
+		this.addPassengerElement(this.rightArm);
+		this.addPassengerElement(this.leftArm);
+		this.addPassengerElement(this.rightLeg);
+		this.addPassengerElement(this.leftLeg);
 		syncPose();
+	}
+
+	private static ItemStack getTorsoStack() {
+		if (torsoStack == null) {
+			torsoStack = createPartStack("mob/weird_guy_torso");
+		}
+		return torsoStack;
+	}
+
+	private static ItemStack getArmStack() {
+		if (armStack == null) {
+			armStack = createPartStack("mob/weird_guy_arm");
+		}
+		return armStack;
+	}
+
+	private static ItemStack getLegStack() {
+		if (legStack == null) {
+			legStack = createPartStack("mob/weird_guy_leg");
+		}
+		return legStack;
 	}
 
 	private static ItemStack createPartStack(String modelPath) {
@@ -69,7 +95,8 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 	private static ItemDisplayElement createPart(ItemStack stack) {
 		ItemDisplayElement el = new ItemDisplayElement(stack);
 		el.setItemDisplayContext(ItemDisplayContext.NONE);
-		el.setTeleportDuration(1);
+		el.setSendPositionUpdates(false);
+		el.setTeleportDuration(0);
 		el.setInterpolationDuration(2);
 		el.setViewRange(1.5F);
 		return el;
@@ -81,6 +108,15 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 			return false;
 		}
 		return super.startWatching(player);
+	}
+
+	@Override
+	protected void startWatchingExtraPackets(
+			ServerGamePacketListenerImpl player,
+			Consumer<Packet<ClientGamePacketListener>> packetConsumer
+	) {
+		super.startWatchingExtraPackets(player, packetConsumer);
+		packetConsumer.accept(new ClientboundSetPassengersPacket(this.owner));
 	}
 
 	@Override
@@ -128,6 +164,9 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 
 		boolean crouching = this.owner.isCrouching();
 		boolean sitting = this.owner.isPassenger();
+		// Passenger origin sits at (owner.x, owner.y + owner.getBbHeight(), owner.z) on the client.
+		float riderBaseY = this.owner.getBbHeight();
+
 		float bodyYawDeg = this.owner.yBodyRot;
 		float bodyYawRad = -bodyYawDeg * Mth.DEG_TO_RAD;
 		Quaternionf bodyRot = new Quaternionf().rotateY(bodyYawRad);
@@ -137,7 +176,7 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 
 		// Torso: hangs down from neck pivot at y = 1.32 (1.14 when crouching) cleanly below head mask chin
 		float torsoPitch = crouching ? 0.35F : 0.0F;
-		float torsoY = crouching ? 1.14F : (sitting ? 1.00F : 1.32F);
+		float torsoY = (crouching ? 1.14F : (sitting ? 1.00F : 1.32F)) - riderBaseY;
 		placePart(
 				this.torso,
 				bodyRot,
@@ -191,7 +230,7 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 			leftArmRoll = 0.48F + flicker;
 		}
 
-		float shoulderY = crouching ? 1.04F : (sitting ? 0.88F : 1.24F);
+		float shoulderY = (crouching ? 1.04F : (sitting ? 0.88F : 1.24F)) - riderBaseY;
 		placePart(
 				this.rightArm,
 				bodyRot,
@@ -224,7 +263,7 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 			leftLegPitch = -limbSwing;
 		}
 
-		float hipY = crouching ? 0.65F : (sitting ? 0.45F : 0.75F);
+		float hipY = (crouching ? 0.65F : (sitting ? 0.45F : 0.75F)) - riderBaseY;
 		float hipZ = crouching ? -0.14F : 0.0F;
 		placePart(
 				this.rightLeg,
