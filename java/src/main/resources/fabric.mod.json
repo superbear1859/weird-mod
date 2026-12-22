@@ -3,13 +3,13 @@
 	"id": "weird-mod",
 	"version": "${version}",
 	"name": "Weird Mod",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "Custom wands, Infinity Quake Sword, Nerf Gun, Warden Gloves, Blaze Gauntlets, Twin-Thruster Jetpack, Weird Armor, Weird Golem Mech, Hyper Creeper, Fire TNT, and The Weird Guy!",
 	"authors": [
-		"Me!"
+		"superbear1859"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/superbear1859/weird-mod",
+		"sources": "https://github.com/superbear1859/weird-mod"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/weird-mod/icon.png",

@@ -1,0 +1,105 @@
+name: Deploy to Hosted Minecraft Server
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'java/**'
+      - 'bedrock/**'
+  workflow_dispatch:
+
+jobs:
+  deploy-java-server:
+    name: Deploy Java Mod to Pterodactyl Server
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check deployment secrets
+        id: check
+        env:
+          PANEL_URL: ${{ secrets.PTERODACTYL_PANEL_URL }}
+          API_KEY: ${{ secrets.PTERODACTYL_API_KEY }}
+          SERVER_ID: ${{ secrets.PTERODACTYL_SERVER_ID }}
+        run: |
+          if [ -z "$PANEL_URL" ] || [ -z "$API_KEY" ] || [ -z "$SERVER_ID" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping Java server deploy: add PTERODACTYL_PANEL_URL, PTERODACTYL_API_KEY, and PTERODACTYL_SERVER_ID in GitHub Secrets (see docs/SERVER_HOSTING_PLAN.md)."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+          cache: 'gradle'
+
+      - name: Build Java mod jar
+        if: steps.check.outputs.configured == 'true'
+        working-directory: java
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build --no-daemon
+
+      - name: Upload new jar & restart server via Pterodactyl API
+        if: steps.check.outputs.configured == 'true'
+        env:
+          PANEL_URL: ${{ secrets.PTERODACTYL_PANEL_URL }}
+          API_KEY: ${{ secrets.PTERODACTYL_API_KEY }}
+          SERVER_ID: ${{ secrets.PTERODACTYL_SERVER_ID }}
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, subprocess, sys, urllib.parse, urllib.request
+
+          panel = os.environ["PANEL_URL"].rstrip("/")
+          key = os.environ["API_KEY"]
+          sid = os.environ["SERVER_ID"]
+          headers = {
+              "Authorization": f"Bearer {key}",
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+          }
+
+          jars = [p for p in glob.glob("java/build/libs/weird-mod-*.jar") if not p.endswith("-sources.jar")]
+          if not jars:
+              sys.exit("No compiled weird-mod jar found in java/build/libs/")
+          jar_path = sorted(jars)[-1]
+          print(f"Deploying {jar_path}...")
+
+          def api(method, path, body=None):
+              data = json.dumps(body).encode() if body is not None else None
+              req = urllib.request.Request(f"{panel}{path}", data=data, headers=headers, method=method)
+              with urllib.request.urlopen(req) as resp:
+                  raw = resp.read().decode()
+                  return json.loads(raw) if raw else {}
+
+          # 1. Remove older weird-mod-*.jar files in /mods
+          listing = api("GET", f"/api/client/servers/{sid}/files/list?directory=%2Fmods")
+          old_jars = [
+              item["attributes"]["name"]
+              for item in listing.get("data", [])
+              if item["attributes"]["name"].startswith("weird-mod-") and item["attributes"]["name"].endswith(".jar")
+          ]
+          if old_jars:
+              print(f"Removing old jars: {old_jars}")
+              api("POST", f"/api/client/servers/{sid}/files/delete", {"root": "/mods", "files": old_jars})
+
+          # 2. Request signed upload URL and upload the new jar
+          upload_info = api("GET", f"/api/client/servers/{sid}/files/upload")
+          upload_url = upload_info["attributes"]["url"] + "&directory=%2Fmods"
+          subprocess.run(
+              ["curl", "-fsS", "-X", "POST", "-F", f"files=@{jar_path}", upload_url],
+              check=True,
+          )
+          print("Uploaded new jar to /mods/")
+
+          # 3. Restart the Minecraft server
+          api("POST", f"/api/client/servers/{sid}/power", {"signal": "restart"})
+          print("Sent restart signal to Minecraft server!")
+          PY
