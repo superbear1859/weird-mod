@@ -45,7 +45,14 @@ else
 fi
 
 echo "==> Deleting Weird Mod firewall rules..."
-for rule in allow-iap-ssh-weird-mod deny-public-ssh-weird-mod allow-minecraft-java-weird-mod; do
+for rule in \
+  allow-iap-ssh-weird-mod \
+  deny-public-ssh-weird-mod \
+  allow-minecraft-java-weird-mod \
+  deny-all-ingress-weird-mod \
+  allow-https-egress-weird-mod \
+  allow-dns-egress-weird-mod \
+  deny-all-egress-weird-mod; do
   if gcloud compute firewall-rules describe "$rule" --project="$PROJECT_ID" >/dev/null 2>&1; then
     gcloud compute firewall-rules delete "$rule" --project="$PROJECT_ID" --quiet
   fi

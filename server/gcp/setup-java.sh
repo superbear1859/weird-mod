@@ -161,8 +161,8 @@ gcloud iam service-accounts add-iam-policy-binding "$SA_EMAIL" \
   --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/attribute.repository/${GITHUB_REPO}" \
   --quiet >/dev/null
 
-# --- 4. Firewall Rules (Port 22 closed publicly, IAP-only; TCP 25565 open for Java) ---
-echo "[4/7] Configuring VPC firewall rules (public port 22 blocked, IAP-only SSH, TCP 25565)..."
+# --- 4. Firewall Rules (Ingress: IAP SSH + TCP 25565 only; Egress: HTTPS 443 + Google DNS only) ---
+echo "[4/7] Configuring VPC firewall rules (IAP-only SSH, TCP 25565, deny-by-default ingress & egress)..."
 if ! gcloud compute firewall-rules describe allow-iap-ssh-weird-mod --project="$PROJECT_ID" >/dev/null 2>&1; then
   gcloud compute firewall-rules create allow-iap-ssh-weird-mod \
     --project="$PROJECT_ID" \
@@ -196,6 +196,54 @@ if ! gcloud compute firewall-rules describe allow-minecraft-java-weird-mod --pro
     --action=ALLOW \
     --rules=tcp:25565 \
     --source-ranges="0.0.0.0/0" \
+    --target-tags="$VM_TAG"
+fi
+
+if ! gcloud compute firewall-rules describe deny-all-ingress-weird-mod --project="$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud compute firewall-rules create deny-all-ingress-weird-mod \
+    --project="$PROJECT_ID" \
+    --direction=INGRESS \
+    --priority=1100 \
+    --network=default \
+    --action=DENY \
+    --rules=all \
+    --source-ranges="0.0.0.0/0" \
+    --target-tags="$VM_TAG"
+fi
+
+if ! gcloud compute firewall-rules describe allow-https-egress-weird-mod --project="$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud compute firewall-rules create allow-https-egress-weird-mod \
+    --project="$PROJECT_ID" \
+    --direction=EGRESS \
+    --priority=900 \
+    --network=default \
+    --action=ALLOW \
+    --rules=tcp:443 \
+    --destination-ranges="0.0.0.0/0" \
+    --target-tags="$VM_TAG"
+fi
+
+if ! gcloud compute firewall-rules describe allow-dns-egress-weird-mod --project="$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud compute firewall-rules create allow-dns-egress-weird-mod \
+    --project="$PROJECT_ID" \
+    --direction=EGRESS \
+    --priority=900 \
+    --network=default \
+    --action=ALLOW \
+    --rules=udp:53,tcp:53 \
+    --destination-ranges="8.8.8.8/32,8.8.4.4/32" \
+    --target-tags="$VM_TAG"
+fi
+
+if ! gcloud compute firewall-rules describe deny-all-egress-weird-mod --project="$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud compute firewall-rules create deny-all-egress-weird-mod \
+    --project="$PROJECT_ID" \
+    --direction=EGRESS \
+    --priority=1000 \
+    --network=default \
+    --action=DENY \
+    --rules=all \
+    --destination-ranges="0.0.0.0/0" \
     --target-tags="$VM_TAG"
 fi
 
