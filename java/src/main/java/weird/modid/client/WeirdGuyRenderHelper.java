@@ -32,7 +32,12 @@ public final class WeirdGuyRenderHelper {
 	}
 
 	public static boolean shouldShowExcitedFace(LocalPlayer player) {
-		return switch (SkinConfig.getFaceMode()) {
+		return shouldShowExcitedFace(player, SkinConfig.getFaceMode());
+	}
+
+	public static boolean shouldShowExcitedFace(LocalPlayer player, SkinConfig.FaceMode mode) {
+		SkinConfig.FaceMode effective = mode != null ? mode : SkinConfig.FaceMode.AUTO;
+		return switch (effective) {
 			case EXCITED -> true;
 			case RESTING -> false;
 			case AUTO -> !player.onGround()
@@ -46,6 +51,10 @@ public final class WeirdGuyRenderHelper {
 
 	public static ClientAsset.Texture getTextureForPlayer(LocalPlayer player) {
 		return shouldShowExcitedFace(player) ? EXCITED_ASSET : RESTING_ASSET;
+	}
+
+	public static ClientAsset.Texture getTextureForPlayer(LocalPlayer player, SkinConfig.FaceMode mode) {
+		return shouldShowExcitedFace(player, mode) ? EXCITED_ASSET : RESTING_ASSET;
 	}
 
 	public static boolean isWeirdGuyTexture(Identifier texture) {

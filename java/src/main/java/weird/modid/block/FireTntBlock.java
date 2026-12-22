@@ -55,12 +55,12 @@ public class FireTntBlock extends Block implements PolymerTexturedBlock {
 
 	@Override
 	public boolean canSyncRawToClient(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context);
+		return WeirdModPolymer.hasModdedClient(context);
 	}
 
 	@Override
 	public BlockState getPolymerBlockState(BlockState state, PacketContext context) {
-		if (WeirdModPolymer.isSingleplayer(context)) {
+		if (WeirdModPolymer.hasModdedClient(context)) {
 			return state;
 		}
 		return this.polymerBlockState;
@@ -68,7 +68,7 @@ public class FireTntBlock extends Block implements PolymerTexturedBlock {
 
 	@Override
 	public BlockState getPolymerBreakEventBlockState(BlockState state, PacketContext context) {
-		if (WeirdModPolymer.isSingleplayer(context)) {
+		if (WeirdModPolymer.hasModdedClient(context)) {
 			return state;
 		}
 		return Blocks.TNT.defaultBlockState();
@@ -89,7 +89,7 @@ public class FireTntBlock extends Block implements PolymerTexturedBlock {
 			BlockHitResult blockHitResult,
 			InteractionResult actionResult
 	) {
-		return !WeirdModPolymer.isSingleplayer(player);
+		return !WeirdModPolymer.hasModdedClient(player);
 	}
 
 	public static PrimedFireTntEntity prime(Level level, BlockPos pos, LivingEntity igniter) {

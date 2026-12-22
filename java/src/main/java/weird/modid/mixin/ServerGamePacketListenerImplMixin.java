@@ -150,7 +150,7 @@ public abstract class ServerGamePacketListenerImplMixin {
 				&& player.getVehicle() instanceof WeirdGolemEntity golem
 				&& golem.isAlive()
 				&& golem.getControllingPassenger() == player
-				&& !WeirdModPolymer.isSingleplayer(player)) {
+				&& !WeirdModPolymer.hasModdedClient(player)) {
 			golem.firePilotRangedAttack(player);
 			ci.cancel();
 		}

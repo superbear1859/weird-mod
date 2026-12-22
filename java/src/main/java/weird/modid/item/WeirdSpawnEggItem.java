@@ -19,7 +19,7 @@ public class WeirdSpawnEggItem extends PolymerSpawnEggItem {
 
 	@Override
 	public boolean canSyncRawToClient(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context);
+		return WeirdModPolymer.hasModdedClient(context);
 	}
 
 	@Override
@@ -29,7 +29,7 @@ public class WeirdSpawnEggItem extends PolymerSpawnEggItem {
 			PacketContext context,
 			HolderLookup.Provider lookup
 	) {
-		if (WeirdModPolymer.isSingleplayer(context)) {
+		if (WeirdModPolymer.hasModdedClient(context)) {
 			return itemStack;
 		}
 		return super.getPolymerItemStack(itemStack, tooltipType, context, lookup);

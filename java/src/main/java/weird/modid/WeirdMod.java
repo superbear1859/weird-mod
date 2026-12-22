@@ -27,6 +27,7 @@ import weird.modid.item.WeirdGuyMaskManager;
 import weird.modid.network.JetpackInputPayload;
 import weird.modid.network.WeirdGolemFirePayload;
 import weird.modid.network.WeirdGolemPunchPayload;
+import weird.modid.network.WeirdGuySkinSyncPayload;
 import weird.modid.polymer.WeirdModPolymer;
 
 public class WeirdMod implements ModInitializer {
@@ -58,6 +59,10 @@ public class WeirdMod implements ModInitializer {
 		WeirdCatalogManager.register();
 		WeirdModCommands.register();
 
+		PayloadTypeRegistry.clientboundPlay().register(
+				WeirdGuySkinSyncPayload.TYPE,
+				WeirdGuySkinSyncPayload.STREAM_CODEC
+		);
 		PayloadTypeRegistry.serverboundPlay().register(
 				WeirdGolemFirePayload.TYPE,
 				WeirdGolemFirePayload.STREAM_CODEC

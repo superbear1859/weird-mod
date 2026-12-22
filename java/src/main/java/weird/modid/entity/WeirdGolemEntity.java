@@ -128,7 +128,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 	@Override
 	public EntityType<?> getPolymerEntityType(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.IRON_GOLEM;
+		return WeirdModPolymer.hasModdedClient(context) ? this.getType() : EntityTypes.IRON_GOLEM;
 	}
 
 	@Override
@@ -137,7 +137,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 			ServerPlayer player,
 			boolean initial
 	) {
-		if (WeirdModPolymer.isSingleplayer(player)) {
+		if (WeirdModPolymer.hasModdedClient(player)) {
 			return;
 		}
 		data.removeIf(entry -> entry.id() == DATA_EXCITED_TICKS.id() || entry.id() == DATA_CHAOS_ANIM_TYPE.id());
@@ -163,7 +163,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 			ServerPlayer player,
 			boolean initial
 	) {
-		if (WeirdModPolymer.isSingleplayer(player)) {
+		if (WeirdModPolymer.hasModdedClient(player)) {
 			return;
 		}
 		if (this.isVehicle()) {
@@ -184,7 +184,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 			ClientboundUpdateAttributesPacket scalePacket = createClientScalePacket(piloted ? GOLEM_COCKPIT_SCALE : 1.0);
 			for (ServerPlayerConnection conn : listeners) {
 				ServerPlayer viewer = conn.getPlayer();
-				if (!WeirdModPolymer.isSingleplayer(viewer)) {
+				if (!WeirdModPolymer.hasModdedClient(viewer)) {
 					viewer.connection.send(scalePacket);
 				}
 			}
@@ -198,7 +198,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	}
 
 	public static void applyPilotScale(ServerPlayer player) {
-		if (player == null || WeirdModPolymer.isSingleplayer(player)) {
+		if (player == null || WeirdModPolymer.hasModdedClient(player)) {
 			return;
 		}
 		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
@@ -237,7 +237,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		if (player == null) {
 			return;
 		}
-		if (!WeirdModPolymer.isSingleplayer(player) && player.getVehicle() instanceof WeirdGolemEntity) {
+		if (!WeirdModPolymer.hasModdedClient(player) && player.getVehicle() instanceof WeirdGolemEntity) {
 			applyPilotScale(player);
 		} else {
 			clearPilotScale(player);
@@ -247,7 +247,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	@Override
 	protected void addPassenger(Entity passenger) {
 		super.addPassenger(passenger);
-		if (passenger instanceof ServerPlayer sp && !WeirdModPolymer.isSingleplayer(sp)) {
+		if (passenger instanceof ServerPlayer sp && !WeirdModPolymer.hasModdedClient(sp)) {
 			applyPilotScale(sp);
 			if (sp.connection != null) {
 				sp.connection.send(createClientScalePacket(GOLEM_COCKPIT_SCALE));
@@ -260,7 +260,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		super.removePassenger(passenger);
 		if (passenger instanceof ServerPlayer sp) {
 			clearPilotScale(sp);
-			if (!WeirdModPolymer.isSingleplayer(sp) && sp.connection != null) {
+			if (!WeirdModPolymer.hasModdedClient(sp) && sp.connection != null) {
 				sp.connection.send(createClientScalePacket(1.0));
 			}
 		}
@@ -274,7 +274,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 			ServerLevel world,
 			InteractionResult actionResult
 	) {
-		return !WeirdModPolymer.isSingleplayer(player);
+		return !WeirdModPolymer.hasModdedClient(player);
 	}
 
 	@Override
@@ -650,7 +650,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
 		// Vanilla clients scale the disguised IRON_GOLEM to GOLEM_COCKPIT_SCALE while ridden and shrink the
 		// pilot to 0.48x so the pilot's head and eyes sit dead-center inside the circular chest cockpit window.
-		if (passenger instanceof ServerPlayer sp && !WeirdModPolymer.isSingleplayer(sp)) {
+		if (passenger instanceof ServerPlayer sp && !WeirdModPolymer.hasModdedClient(sp)) {
 			return new Vec3(0.0, GOLEM_COCKPIT_SEAT_Y * scale, 0.0);
 		}
 		float rad = this.yBodyRot * ((float) Math.PI / 180.0F);
@@ -666,7 +666,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	@Override
 	public boolean isClientAuthoritative() {
 		if (this.getControllingPassenger() instanceof ServerPlayer serverPlayer
-				&& !WeirdModPolymer.isSingleplayer(serverPlayer)) {
+				&& !WeirdModPolymer.hasModdedClient(serverPlayer)) {
 			return false;
 		}
 		return super.isClientAuthoritative();
@@ -674,7 +674,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 	@Override
 	protected Vec3 getRiddenInput(Player driver, Vec3 travelVector) {
-		if (driver instanceof ServerPlayer serverPlayer && !WeirdModPolymer.isSingleplayer(serverPlayer)) {
+		if (driver instanceof ServerPlayer serverPlayer && !WeirdModPolymer.hasModdedClient(serverPlayer)) {
 			Input keys = serverPlayer.getLastClientInput();
 			float rawStrafe = (keys.left() ? 1.0F : 0.0F) - (keys.right() ? 1.0F : 0.0F);
 			float rawForward = (keys.forward() ? 1.0F : 0.0F) - (keys.backward() ? 1.0F : 0.0F);
@@ -698,7 +698,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		this.setRot(driver.getYRot(), driver.getXRot() * 0.5F);
 		this.yRotO = this.yBodyRot = this.yHeadRot = this.getYRot();
 
-		boolean vanillaPilot = driver instanceof ServerPlayer sp && !WeirdModPolymer.isSingleplayer(sp);
+		boolean vanillaPilot = driver instanceof ServerPlayer sp && !WeirdModPolymer.hasModdedClient(sp);
 		boolean jumping = vanillaPilot
 				? ((ServerPlayer) driver).getLastClientInput().jump()
 				: driver.isJumping();
@@ -949,7 +949,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		}
 
 		if (player.getVehicle() == this) {
-			if (player instanceof ServerPlayer serverPlayer && !WeirdModPolymer.isSingleplayer(serverPlayer)) {
+			if (player instanceof ServerPlayer serverPlayer && !WeirdModPolymer.hasModdedClient(serverPlayer)) {
 				this.firePilotRangedAttack(serverPlayer);
 				return InteractionResult.SUCCESS;
 			}
@@ -970,7 +970,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 					}
 				}
 				if (player instanceof ServerPlayer serverPlayer) {
-					String controlsHint = WeirdModPolymer.isSingleplayer(serverPlayer)
+					String controlsHint = WeirdModPolymer.hasModdedClient(serverPlayer)
 							? "MECH MODE! WASD to move, Space to jump, HOLD Middle-Click for INFINITE BEAMS!"
 							: "MECH MODE! WASD to move, Space to jump, HOLD CTRL or press F for INFINITE BEAMS!";
 					serverPlayer.sendOverlayMessage(

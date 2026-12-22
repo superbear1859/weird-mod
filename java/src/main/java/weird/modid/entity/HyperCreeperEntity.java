@@ -118,7 +118,7 @@ public class HyperCreeperEntity extends Monster implements PolymerEntity {
 
 	@Override
 	public EntityType<?> getPolymerEntityType(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.CREEPER;
+		return WeirdModPolymer.hasModdedClient(context) ? this.getType() : EntityTypes.CREEPER;
 	}
 
 	@Override
@@ -127,7 +127,7 @@ public class HyperCreeperEntity extends Monster implements PolymerEntity {
 			ServerPlayer player,
 			boolean initial
 	) {
-		if (WeirdModPolymer.isSingleplayer(player)) {
+		if (WeirdModPolymer.hasModdedClient(player)) {
 			return;
 		}
 		boolean hasSwell = initial;
@@ -180,7 +180,7 @@ public class HyperCreeperEntity extends Monster implements PolymerEntity {
 			ServerLevel world,
 			InteractionResult actionResult
 	) {
-		return !WeirdModPolymer.isSingleplayer(player);
+		return !WeirdModPolymer.hasModdedClient(player);
 	}
 
 	@Override

@@ -20,7 +20,7 @@ public class WeirdBlockItem extends PolymerBlockItem {
 
 	@Override
 	public boolean canSyncRawToClient(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context);
+		return WeirdModPolymer.hasModdedClient(context);
 	}
 
 	@Override
@@ -30,7 +30,7 @@ public class WeirdBlockItem extends PolymerBlockItem {
 			PacketContext context,
 			HolderLookup.Provider lookup
 	) {
-		if (WeirdModPolymer.isSingleplayer(context)) {
+		if (WeirdModPolymer.hasModdedClient(context)) {
 			return itemStack;
 		}
 		return super.getPolymerItemStack(itemStack, tooltipType, context, lookup);

@@ -159,7 +159,7 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 
 	@Override
 	public boolean startWatching(ServerGamePacketListenerImpl player) {
-		if (WeirdModPolymer.isSingleplayer(player)) {
+		if (WeirdModPolymer.hasModdedClient(player)) {
 			return false;
 		}
 		return super.startWatching(player);
@@ -179,9 +179,8 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		if (this.owner.isRemoved() || !this.owner.isAlive()) {
 			return;
 		}
-		// Keep owner always watching so F5 third-person shows the full Weird Guy body at ALL pitch angles
-		// (first-person downward view stays unobstructed via eye-pivoted head & omitted top-cap backface culling).
-		if (!WeirdModPolymer.isSingleplayer(this.owner)
+		// Keep vanilla owners watching so F5 third-person shows the full Weird Guy body at ALL pitch angles.
+		if (!WeirdModPolymer.hasModdedClient(this.owner)
 				&& this.owner.connection != null
 				&& !this.getWatchingPlayers().contains(this.owner.connection)) {
 			this.startWatching(this.owner.connection);

@@ -324,9 +324,9 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 		if (level instanceof ServerLevel serverLevel) {
 			fireSingleDart(serverLevel, player, hand, stack, false);
 		}
-		boolean singleplayer = !(player instanceof net.minecraft.server.level.ServerPlayer sp)
-				|| WeirdModPolymer.isSingleplayer(sp);
-		if (singleplayer && getLoadedAmmo(stack) > 0) {
+		boolean nativeClient = !(player instanceof net.minecraft.server.level.ServerPlayer sp)
+				|| WeirdModPolymer.hasModdedClient(sp);
+		if (nativeClient && getLoadedAmmo(stack) > 0) {
 			player.startUsingItem(hand);
 		}
 		return InteractionResult.CONSUME;

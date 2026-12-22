@@ -11,26 +11,42 @@ import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 import weird.modid.SkinConfig;
+import weird.modid.client.ClientSkinSyncCache;
 import weird.modid.client.JetpackClientController;
 import weird.modid.client.WeirdGuyRenderHelper;
 
 /**
- * Applies The Weird Guy character skin (animated between happy and shocked faces) to the local player,
+ * Applies The Weird Guy character skin (animated between happy and shocked faces) to the local player
+ * in singleplayer and to every synced Weird Guy player in multiplayer (including the E inventory view),
  * and adds a dynamic speed-rush FOV kick during ultra-speed Jetpack flight.
  */
 @Mixin(AbstractClientPlayer.class)
 public abstract class AbstractClientPlayerMixin {
 	@Inject(method = "getSkin", at = @At("RETURN"), cancellable = true)
 	private void weirdMod$useWeirdGuySkin(CallbackInfoReturnable<PlayerSkin> cir) {
-		if (!SkinConfig.isWeirdGuySkinEnabled()) {
-			return;
-		}
-		if (!((Object) this instanceof LocalPlayer localPlayer)) {
-			return;
+		AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
+		net.minecraft.core.ClientAsset.Texture weirdTexture = null;
+		if (ClientSkinSyncCache.isServerSynced()) {
+			ClientSkinSyncCache.SyncedSkinState synced = ClientSkinSyncCache.get(self.getUUID());
+			if (synced == null || !synced.skinEnabled()) {
+				return;
+			}
+			if (self instanceof LocalPlayer localPlayer) {
+				weirdTexture = WeirdGuyRenderHelper.getTextureForPlayer(localPlayer, synced.faceMode());
+			} else {
+				weirdTexture = synced.excited()
+						? WeirdGuyRenderHelper.EXCITED_ASSET
+						: WeirdGuyRenderHelper.RESTING_ASSET;
+			}
+		} else {
+			if (!SkinConfig.isWeirdGuySkinEnabled() || !(self instanceof LocalPlayer localPlayer)) {
+				return;
+			}
+			weirdTexture = WeirdGuyRenderHelper.getTextureForPlayer(localPlayer);
 		}
 		PlayerSkin original = cir.getReturnValue();
 		cir.setReturnValue(new PlayerSkin(
-				WeirdGuyRenderHelper.getTextureForPlayer(localPlayer),
+				weirdTexture,
 				original != null ? original.cape() : null,
 				original != null ? original.elytra() : null,
 				PlayerModelType.SLIM,

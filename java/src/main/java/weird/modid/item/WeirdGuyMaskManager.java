@@ -12,6 +12,7 @@ import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
 import eu.pb4.polymer.virtualentity.api.data.DisplayEntityData;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -30,21 +31,21 @@ import net.minecraft.world.item.component.CustomModelData;
 import weird.modid.SkinConfig;
 import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.mixin.EntityAccessor;
+import weird.modid.network.WeirdGuySkinSyncPayload;
 import weird.modid.polymer.WeirdGuyPolymerAvatar;
 import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Drives the full 6-part 3D Weird Guy skin on vanilla multiplayer clients — giant 3D comic head
  * with V-eyebrows (reactive Resting/Excited expressions) plus articulated stick-figure torso,
- * arms, and legs ({@link WeirdGuyPolymerAvatar}) — honoring {@code /weird-mod skin weird-guy|normal}
+ * arms, and legs ({@link WeirdGuyPolymerAvatar}) — and synchronizes native per-player Weird Guy
+ * skin state to modded Fabric multiplayer clients, honoring {@code /weird-mod skin weird-guy|normal}
  * and {@code /weird-mod face auto|resting|excited}.
  *
  * <p>Does NOT touch the player's helmet slot and does NOT apply any {@code INVISIBILITY} potion
  * status effect: the underlying vanilla Steve/Alex mesh is hidden purely via outbound entity-flag
- * packets ({@code FLAG_INVISIBLE = 0x20}) so inventory effects, mob AI, milk, and real Invisibility
- * potions all behave 100% natively. Outbound item-display metadata packets for a player's own 6
- * Weird Guy parts are tagged with tint {@code 0xFEFEFD} so {@code core/item.{vsh,fsh}} discards
- * them cleanly in first-person while leaving them 100% visible in F5 and for all other players.
+ * packets ({@code FLAG_INVISIBLE = 0x20}) sent only to vanilla clients so inventory effects, mob AI,
+ * milk, and real Invisibility potions all behave 100% natively.
  */
 public final class WeirdGuyMaskManager {
 	/** Marker RGB tint ({@code rgb(254, 254, 253)}) recognized by {@code core/item.{vsh,fsh}} for self-only FP clipping. */
@@ -60,6 +61,12 @@ public final class WeirdGuyMaskManager {
 
 	public static void register() {
 		ServerTickEvents.END_LEVEL_TICK.register(WeirdGuyMaskManager::tickLevel);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			ServerPlayer joining = handler.getPlayer();
+			if (!WeirdModPolymer.isSingleplayer(joining)) {
+				syncAllSkinsToViewer(joining);
+			}
+		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			ServerPlayer player = handler.getPlayer();
 			WeirdGolemEntity.clearPilotScale(player);
@@ -69,6 +76,7 @@ public final class WeirdGuyMaskManager {
 			} else {
 				HIDDEN_VANILLA_BODY_ENTITY_IDS.remove(player.getId());
 			}
+			broadcastSkinSync(player, false, SkinConfig.FaceMode.AUTO, false);
 		});
 	}
 
@@ -219,6 +227,7 @@ public final class WeirdGuyMaskManager {
 		boolean wasEnabled = state.weirdGuySkinEnabled;
 		state.weirdGuySkinEnabled = true;
 		ensureFullBodyActive(player, state);
+		broadcastSkinSync(player, true, state.mode, state.lastSyncedExcited);
 		return !wasEnabled;
 	}
 
@@ -234,6 +243,7 @@ public final class WeirdGuyMaskManager {
 			state.weirdGuySkinEnabled = false;
 			cleanupAvatar(player, state);
 		}
+		broadcastSkinSync(player, false, state != null ? state.mode : SkinConfig.FaceMode.AUTO, false);
 		return wasActive;
 	}
 
@@ -267,7 +277,7 @@ public final class WeirdGuyMaskManager {
 			if (!avatar.getWatchingPlayers().isEmpty()) {
 				avatar.sendPacket(new ClientboundSetPassengersPacket(player));
 			}
-			if (player.connection != null) {
+			if (player.connection != null && !WeirdModPolymer.hasModdedClient(player)) {
 				avatar.startWatching(player.connection);
 			}
 		}
@@ -339,6 +349,8 @@ public final class WeirdGuyMaskManager {
 		if (state.avatar != null) {
 			state.avatar.setExcited(desired);
 		}
+		state.lastSyncedExcited = desired;
+		broadcastSkinSync(player, state.weirdGuySkinEnabled, mode, desired);
 		boolean changed = false;
 		ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
 		if (head.is(ModItems.WEIRD_GUY_MASK) && WeirdGuyMaskItem.isExcited(head) != desired) {
@@ -356,6 +368,54 @@ public final class WeirdGuyMaskManager {
 		if (changed) {
 			player.getInventory().setChanged();
 			player.inventoryMenu.broadcastChanges();
+		}
+	}
+
+	private static void syncAllSkinsToViewer(ServerPlayer viewer) {
+		if (viewer == null || WeirdModPolymer.isSingleplayer(viewer)
+				|| !ServerPlayNetworking.canSend(viewer, WeirdGuySkinSyncPayload.TYPE)) {
+			return;
+		}
+		var server = viewer.level().getServer();
+		if (server == null) {
+			return;
+		}
+		for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+			PlayerMaskState st = STATES.get(online.getUUID());
+			boolean enabled = st != null && st.weirdGuySkinEnabled;
+			SkinConfig.FaceMode mode = st != null ? st.mode : SkinConfig.FaceMode.AUTO;
+			boolean excited = st != null && st.lastSyncedExcited;
+			ServerPlayNetworking.send(
+					viewer,
+					new WeirdGuySkinSyncPayload(online.getUUID(), enabled, (byte) mode.ordinal(), excited)
+			);
+		}
+	}
+
+	private static void broadcastSkinSync(
+			ServerPlayer subject,
+			boolean enabled,
+			SkinConfig.FaceMode mode,
+			boolean excited
+	) {
+		if (subject == null || WeirdModPolymer.isSingleplayer(subject)) {
+			return;
+		}
+		var server = subject.level().getServer();
+		if (server == null) {
+			return;
+		}
+		WeirdGuySkinSyncPayload payload = new WeirdGuySkinSyncPayload(
+				subject.getUUID(),
+				enabled,
+				(byte) (mode != null ? mode.ordinal() : 0),
+				excited
+		);
+		for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+			if (!WeirdModPolymer.isSingleplayer(viewer)
+					&& ServerPlayNetworking.canSend(viewer, WeirdGuySkinSyncPayload.TYPE)) {
+				ServerPlayNetworking.send(viewer, payload);
+			}
 		}
 	}
 
@@ -399,6 +459,10 @@ public final class WeirdGuyMaskManager {
 			if (state.avatar != null) {
 				state.avatar.setExcited(desiredExcited);
 			}
+			if (skinActive && state.lastSyncedExcited != desiredExcited) {
+				state.lastSyncedExcited = desiredExcited;
+				broadcastSkinSync(player, true, state.mode, desiredExcited);
+			}
 			if (wearingMask && WeirdGuyMaskItem.isExcited(head) != desiredExcited) {
 				WeirdGuyMaskItem.setExcited(head, desiredExcited);
 				player.getInventory().setChanged();
@@ -422,6 +486,7 @@ public final class WeirdGuyMaskManager {
 		SkinConfig.FaceMode mode = SkinConfig.getFaceMode();
 		int excitedHoldTicks;
 		boolean weirdGuySkinEnabled;
+		boolean lastSyncedExcited;
 		int hiddenEntityId = -1;
 		WeirdGuyPolymerAvatar avatar;
 		EntityAttachment avatarAttachment;

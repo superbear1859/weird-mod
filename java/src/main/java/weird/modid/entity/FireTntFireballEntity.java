@@ -43,7 +43,7 @@ public class FireTntFireballEntity extends ThrowableItemProjectile implements Po
 
 	@Override
 	public EntityType<?> getPolymerEntityType(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.SNOWBALL;
+		return WeirdModPolymer.hasModdedClient(context) ? this.getType() : EntityTypes.SNOWBALL;
 	}
 
 	@Override

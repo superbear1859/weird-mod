@@ -19,7 +19,8 @@ import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.ByteTag;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -36,6 +37,7 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.block.Block;
 
 import weird.modid.WeirdMod;
 import weird.modid.item.InvisibleArmorHelper;
@@ -44,7 +46,8 @@ import weird.modid.mixin.ServerCommonPacketListenerImplAccessor;
 
 /**
  * Coordinates Polymer server-side compatibility so 100% vanilla Minecraft 26.4.1 clients can join
- * dedicated servers while local singleplayer sessions keep native modded rendering and controls.
+ * dedicated servers while local singleplayer sessions and matching modded Fabric clients keep
+ * native modded rendering, items, entities, and controls.
  */
 public final class WeirdModPolymer {
 	public static final Identifier CLIENT_SYNC_METADATA = WeirdMod.id("client_present");
@@ -90,13 +93,92 @@ public final class WeirdModPolymer {
 
 	private static boolean registered;
 	private static CreativeModeTab weirdModTab;
+	private static volatile long cachedRegistryFingerprint;
+	private static volatile boolean registryFingerprintComputed;
 
 	private WeirdModPolymer() {
 	}
 
 	/**
-	 * Returns true only for an integrated singleplayer client in the same JVM, where raw modded
-	 * registries and custom client renderers are guaranteed to match identically.
+	 * Computes a deterministic 64-bit FNV-1a fingerprint of every {@code weird-mod:*} item, block,
+	 * block state, and entity type ID registered in this JVM. Modded Fabric clients advertise this
+	 * fingerprint during the Polymer handshake so the server only sends raw modded IDs when the
+	 * client's registry IDs are mathematically guaranteed to match 1:1 (otherwise falling back
+	 * safely to vanilla Polymer mode with zero crashes or kicks).
+	 */
+	public static long computeRegistryFingerprint() {
+		if (registryFingerprintComputed) {
+			return cachedRegistryFingerprint;
+		}
+		long h = 0xcbf29ce484222325L;
+		h = mixString(h, "weird-mod-native-v1");
+		List<Identifier> itemIds = new ArrayList<>();
+		for (var entry : BuiltInRegistries.ITEM.entrySet()) {
+			Identifier id = entry.getKey().identifier();
+			if (WeirdMod.MOD_ID.equals(id.getNamespace())) {
+				itemIds.add(id);
+			}
+		}
+		itemIds.sort(java.util.Comparator.comparing(Identifier::getPath));
+		for (Identifier id : itemIds) {
+			h = mixString(h, "i:" + id.getPath());
+			h = mixInt(h, BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.getValue(id)));
+		}
+
+		List<Identifier> blockIds = new ArrayList<>();
+		for (var entry : BuiltInRegistries.BLOCK.entrySet()) {
+			Identifier id = entry.getKey().identifier();
+			if (WeirdMod.MOD_ID.equals(id.getNamespace())) {
+				blockIds.add(id);
+			}
+		}
+		blockIds.sort(java.util.Comparator.comparing(Identifier::getPath));
+		for (Identifier id : blockIds) {
+			Block block = BuiltInRegistries.BLOCK.getValue(id);
+			h = mixString(h, "b:" + id.getPath());
+			h = mixInt(h, BuiltInRegistries.BLOCK.getId(block));
+			h = mixInt(h, Block.getId(block.defaultBlockState()));
+		}
+
+		List<Identifier> entityIds = new ArrayList<>();
+		for (var entry : BuiltInRegistries.ENTITY_TYPE.entrySet()) {
+			Identifier id = entry.getKey().identifier();
+			if (WeirdMod.MOD_ID.equals(id.getNamespace())) {
+				entityIds.add(id);
+			}
+		}
+		entityIds.sort(java.util.Comparator.comparing(Identifier::getPath));
+		for (Identifier id : entityIds) {
+			h = mixString(h, "e:" + id.getPath());
+			h = mixInt(h, BuiltInRegistries.ENTITY_TYPE.getId(BuiltInRegistries.ENTITY_TYPE.getValue(id)));
+		}
+		cachedRegistryFingerprint = h;
+		registryFingerprintComputed = true;
+		return h;
+	}
+
+	private static long mixInt(long hash, int value) {
+		hash ^= (value & 0xffL);
+		hash *= 0x100000001b3L;
+		hash ^= ((value >>> 8) & 0xffL);
+		hash *= 0x100000001b3L;
+		hash ^= ((value >>> 16) & 0xffL);
+		hash *= 0x100000001b3L;
+		hash ^= ((value >>> 24) & 0xffL);
+		hash *= 0x100000001b3L;
+		return hash;
+	}
+
+	private static long mixString(long hash, String s) {
+		for (int i = 0; i < s.length(); i++) {
+			hash ^= s.charAt(i);
+			hash *= 0x100000001b3L;
+		}
+		return hash;
+	}
+
+	/**
+	 * Returns true only for an integrated singleplayer client in the same JVM.
 	 */
 	public static boolean isSingleplayer(PacketContext context) {
 		if (context == null) {
@@ -119,22 +201,50 @@ public final class WeirdModPolymer {
 	}
 
 	/**
-	 * Returns true if the player has Weird Mod installed on their client (either singleplayer or
-	 * a modded multiplayer client that advertised {@link #CLIENT_SYNC_METADATA}).
+	 * Returns true if the remote client is either integrated singleplayer or a modded Fabric
+	 * multiplayer client running Weird Mod with an exact matching registry fingerprint.
 	 */
-	public static boolean hasModdedClient(ServerPlayer player) {
-		if (player == null || player.connection == null) {
+	public static boolean hasModdedClient(PacketContext context) {
+		if (context == null) {
 			return false;
 		}
-		if (isSingleplayer(player)) {
+		Connection connection = context.get(PacketContext.CONNECTION);
+		return hasModdedClient(connection);
+	}
+
+	public static boolean hasModdedClient(Connection connection) {
+		if (connection == null) {
+			return false;
+		}
+		if (connection.isMemoryConnection()) {
 			return true;
 		}
-		ByteTag tag = PolymerServerNetworking.getMetadata(
-				player.connection,
+		LongTag tag = PolymerServerNetworking.getMetadata(
+				connection,
 				CLIENT_SYNC_METADATA,
-				ByteTag.TYPE
+				LongTag.TYPE
 		);
-		return tag != null && tag.byteValue() != 0;
+		return tag != null && tag.longValue() == computeRegistryFingerprint();
+	}
+
+	public static boolean hasModdedClient(ServerGamePacketListenerImpl connection) {
+		if (connection == null) {
+			return false;
+		}
+		Connection net = ((ServerCommonPacketListenerImplAccessor) connection).weirdMod$getConnection();
+		if (net != null && net.isMemoryConnection()) {
+			return true;
+		}
+		LongTag tag = PolymerServerNetworking.getMetadata(
+				connection,
+				CLIENT_SYNC_METADATA,
+				LongTag.TYPE
+		);
+		return tag != null && tag.longValue() == computeRegistryFingerprint();
+	}
+
+	public static boolean hasModdedClient(ServerPlayer player) {
+		return player != null && hasModdedClient(player.connection);
 	}
 
 	/**
@@ -154,14 +264,13 @@ public final class WeirdModPolymer {
 		}
 
 		// Ensure Glass-Cloaked vanilla armor pieces (diamond, netherite, etc.) also flow through Polymer
-		// for both ItemStack and ItemStackTemplate so vanilla clients receive invisible worn armor,
-		// square GUI indicator badges, and Glass Cloak lore tooltips.
+		// for vanilla clients so they receive invisible worn armor, square GUI indicator badges, and lore tooltips.
 		PolymerItemUtils.CONTEXT_ITEM_CHECK.register((itemInstance, context) ->
-				!isSingleplayer(context) && InvisibleArmorHelper.hasGlassCloak(itemInstance)
+				!hasModdedClient(context) && InvisibleArmorHelper.hasGlassCloak(itemInstance)
 		);
 
 		PolymerItemUtils.ITEM_MODIFICATION_EVENT.register((original, client, context) -> {
-			if (isSingleplayer(context) || original.isEmpty() || client.isEmpty()) {
+			if (hasModdedClient(context) || original.isEmpty() || client.isEmpty()) {
 				return client;
 			}
 			if (InvisibleArmorHelper.hasGlassCloak(original)) {

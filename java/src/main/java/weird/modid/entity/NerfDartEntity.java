@@ -66,7 +66,7 @@ public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 
 	@Override
 	public EntityType<?> getPolymerEntityType(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.SNOWBALL;
+		return WeirdModPolymer.hasModdedClient(context) ? this.getType() : EntityTypes.SNOWBALL;
 	}
 
 	@Override
@@ -75,7 +75,7 @@ public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 			ServerPlayer player,
 			boolean initial
 	) {
-		if (WeirdModPolymer.isSingleplayer(player)) {
+		if (WeirdModPolymer.hasModdedClient(player)) {
 			return;
 		}
 		EntityDataAccessor<ItemStack> itemStackKey = ThrowableItemProjectileAccessor.weirdMod$getDataItemStack();

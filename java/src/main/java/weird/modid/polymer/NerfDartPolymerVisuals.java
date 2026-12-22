@@ -46,7 +46,7 @@ public final class NerfDartPolymerVisuals extends ElementHolder {
 
 	@Override
 	public boolean startWatching(ServerGamePacketListenerImpl player) {
-		if (WeirdModPolymer.isSingleplayer(player)) {
+		if (WeirdModPolymer.hasModdedClient(player)) {
 			return false;
 		}
 		return super.startWatching(player);

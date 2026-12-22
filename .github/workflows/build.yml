@@ -378,3 +378,85 @@ jobs:
                 sudo docker compose -f \"\$COMPOSE_FILE\" up -d
               fi"
           echo "Deployed ${JAR_NAME} (Minecraft ${MC_VERSION}) to GCP VM ${VM_NAME}!"
+
+  publish-release:
+    name: Publish Latest GitHub Release (Java + Bedrock)
+    needs: [build-java, build-bedrock]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.sync_allowlist_only))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-release
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download compiled Java mod jar
+        uses: actions/download-artifact@v4
+        with:
+          name: weird-mod-java
+          path: dist-release
+
+      - name: Download packaged Bedrock add-on
+        uses: actions/download-artifact@v4
+        with:
+          name: weird-mod-bedrock
+          path: dist-release
+
+      - name: Update latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          JAR_PATH="$(find dist-release -maxdepth 1 -type f -name 'weird-mod-*.jar' ! -name '*-sources.jar' | head -n 1)"
+          MCADDON_PATH="dist-release/WeirdMod.mcaddon"
+          if [ -z "$JAR_PATH" ] || [ ! -f "$MCADDON_PATH" ]; then
+            echo "Missing release assets in dist-release/" >&2
+            ls -la dist-release/ >&2 || true
+            exit 1
+          fi
+          JAR_NAME="$(basename "$JAR_PATH")"
+          MC_VERSION="$(sed -n 's/^minecraft_version=//p' java/gradle.properties | tr -d '[:space:]')"
+          LOADER_VERSION="$(sed -n 's/^loader_version=//p' java/gradle.properties | tr -d '[:space:]')"
+          FABRIC_API_VERSION="$(sed -n 's/^fabric_api_version=//p' java/gradle.properties | tr -d '[:space:]')"
+          SHORT_SHA="${SHA:0:7}"
+
+          cat > /tmp/release-notes.md <<EOF
+          Latest automated build of **Weird Mod** from \`main\` (\`${SHORT_SHA}\`).
+
+          ### Downloads
+          - **Java Edition (Fabric ${MC_VERSION} — Client & Server universal jar):** \`${JAR_NAME}\` *(Polymer is bundled inside)*
+          - **Bedrock Edition Add-On:** \`WeirdMod.mcaddon\`
+
+          ### Java Client Requirements (Optional for Multiplayer, Required for Singleplayer)
+          - **Minecraft:** \`${MC_VERSION}\`
+          - **Fabric Loader:** \`>=${LOADER_VERSION}\` ([Fabric Installer](https://fabricmc.net/use/installer/))
+          - **Fabric API:** \`${FABRIC_API_VERSION}\` (matching MC \`${MC_VERSION}\`)
+
+          See the [README](https://github.com/${REPO}#readme) for step-by-step installation instructions.
+          EOF
+
+          if gh release view latest --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload latest "$JAR_PATH" "$MCADDON_PATH" --repo "$REPO" --clobber
+            gh release edit latest \
+              --repo "$REPO" \
+              --target main \
+              --title "Weird Mod — Latest (MC ${MC_VERSION})" \
+              --notes-file /tmp/release-notes.md \
+              --latest
+          else
+            gh release create latest "$JAR_PATH" "$MCADDON_PATH" \
+              --repo "$REPO" \
+              --target main \
+              --title "Weird Mod — Latest (MC ${MC_VERSION})" \
+              --notes-file /tmp/release-notes.md \
+              --latest
+          fi
+          echo "Published latest release for ${JAR_NAME} and WeirdMod.mcaddon (${SHORT_SHA})!"
+

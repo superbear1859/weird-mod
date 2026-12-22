@@ -89,7 +89,7 @@ public final class JetpackManager {
 			);
 			double blocksPerSec = state.recordAndComputeSpeed(player.position());
 
-			boolean useVanillaServerFlight = !WeirdModPolymer.isSingleplayer(player)
+			boolean useVanillaServerFlight = !WeirdModPolymer.hasModdedClient(player)
 					&& (gameTime - state.lastModdedInputTick) > 30L;
 			if (useVanillaServerFlight) {
 				tickVanillaFlight(player, state);

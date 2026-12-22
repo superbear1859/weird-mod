@@ -85,7 +85,7 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 
 	@Override
 	public boolean startWatching(ServerGamePacketListenerImpl player) {
-		if (WeirdModPolymer.isSingleplayer(player)) {
+		if (WeirdModPolymer.hasModdedClient(player)) {
 			return false;
 		}
 		return super.startWatching(player);
@@ -105,7 +105,7 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 		if (this.owner.isRemoved() || !this.owner.isAlive()) {
 			return;
 		}
-		if (!WeirdModPolymer.isSingleplayer(this.owner)
+		if (!WeirdModPolymer.hasModdedClient(this.owner)
 				&& this.owner.connection != null
 				&& !this.getWatchingPlayers().contains(this.owner.connection)) {
 			this.startWatching(this.owner.connection);

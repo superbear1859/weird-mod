@@ -59,7 +59,7 @@ public class PrimedFireTntEntity extends PrimedTnt implements PolymerEntity {
 
 	@Override
 	public EntityType<?> getPolymerEntityType(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.TNT;
+		return WeirdModPolymer.hasModdedClient(context) ? this.getType() : EntityTypes.TNT;
 	}
 
 	@Override
@@ -68,7 +68,7 @@ public class PrimedFireTntEntity extends PrimedTnt implements PolymerEntity {
 			ServerPlayer player,
 			boolean initial
 	) {
-		if (WeirdModPolymer.isSingleplayer(player)) {
+		if (WeirdModPolymer.hasModdedClient(player)) {
 			return;
 		}
 		// Render empty AIR in vanilla TntRenderer so our 3D PrimedFireTntPolymerVisuals cube renders cleanly

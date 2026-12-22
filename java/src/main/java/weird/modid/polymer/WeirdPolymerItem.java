@@ -13,7 +13,7 @@ import net.minecraft.world.item.TooltipFlag;
 public interface WeirdPolymerItem extends PolymerItem {
 	@Override
 	default boolean canSyncRawToClient(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context);
+		return WeirdModPolymer.hasModdedClient(context);
 	}
 
 	@Override
@@ -23,7 +23,7 @@ public interface WeirdPolymerItem extends PolymerItem {
 			PacketContext context,
 			HolderLookup.Provider lookup
 	) {
-		if (WeirdModPolymer.isSingleplayer(context)) {
+		if (WeirdModPolymer.hasModdedClient(context)) {
 			return itemStack;
 		}
 		return PolymerItem.super.getPolymerItemStack(itemStack, tooltipType, context, lookup);
