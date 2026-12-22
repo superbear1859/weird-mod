@@ -226,6 +226,14 @@ public final class WeirdModSelfTest {
 			passed++;
 		}
 
+		// Fire TNT item must use a non-block Polymer disguise so vanilla clients never flash normal TNT on placement
+		ItemStack fireTntClient = PolymerItemUtils.getPolymerItemStack(new ItemStack(ModItems.FIRE_TNT), TooltipFlag.NORMAL, vanillaCtx, registries);
+		if (fireTntClient.is(Items.TNT)) {
+			failures.add("Fire TNT item should use a non-block Polymer item instead of Items.TNT");
+		} else {
+			passed++;
+		}
+
 		return passed;
 	}
 
@@ -243,6 +251,7 @@ public final class WeirdModSelfTest {
 				ModItems.WARDEN_GLOVES
 		};
 		for (Item target : cloakTargets) {
+			String itemPath = BuiltInRegistries.ITEM.getKey(target).getPath();
 			List<ItemStack> grid = new ArrayList<>(9);
 			for (int i = 0; i < 9; i++) {
 				grid.add(i == 4 ? new ItemStack(target) : new ItemStack(Items.GLASS));
@@ -258,6 +267,11 @@ public final class WeirdModSelfTest {
 				continue;
 			}
 			ItemStack hiddenClient = PolymerItemUtils.getPolymerItemStack(cloaked, TooltipFlag.NORMAL, vanillaCtx, registries);
+			Identifier hiddenModel = hiddenClient.get(DataComponents.ITEM_MODEL);
+			if (!WeirdMod.id("cloaked/" + itemPath + "_hidden").equals(hiddenModel)) {
+				failures.add("Glass-Cloaked " + itemPath + " missing hidden square badge ITEM_MODEL (got " + hiddenModel + ")");
+				continue;
+			}
 			if (!InvisibleArmorHelper.isParticleCloakableGauntlet(cloaked)) {
 				Equippable eq = hiddenClient.get(DataComponents.EQUIPPABLE);
 				Optional<ResourceKey<EquipmentAsset>> asset = eq != null ? eq.assetId() : Optional.empty();
@@ -269,6 +283,12 @@ public final class WeirdModSelfTest {
 			boolean afterToggle = InvisibleArmorHelper.toggleArmorHidden(cloaked);
 			if (afterToggle) {
 				failures.add("Glass Cloak toggle failed to unhide " + BuiltInRegistries.ITEM.getKey(target));
+				continue;
+			}
+			ItemStack visibleClient = PolymerItemUtils.getPolymerItemStack(cloaked, TooltipFlag.NORMAL, vanillaCtx, registries);
+			Identifier visibleModel = visibleClient.get(DataComponents.ITEM_MODEL);
+			if (!WeirdMod.id("cloaked/" + itemPath + "_visible").equals(visibleModel)) {
+				failures.add("Unhidden Glass-Cloaked " + itemPath + " missing visible square badge ITEM_MODEL (got " + visibleModel + ")");
 				continue;
 			}
 			passed++;
@@ -346,8 +366,8 @@ public final class WeirdModSelfTest {
 				// Run vanilla's own packet receiver assignValues to confirm zero exceptions!
 				vanillaSample.getEntityData().assignValues(packetData);
 
-				// Verify custom 3D model mobs hide their underlying vanilla disguise mesh (FLAG_INVISIBLE 0x20)
-				if (entity instanceof WeirdGolemEntity || entity instanceof HyperCreeperEntity) {
+				// Verify custom 3D model mobs & darts hide their underlying vanilla disguise mesh (FLAG_INVISIBLE 0x20)
+				if (entity instanceof WeirdGolemEntity || entity instanceof HyperCreeperEntity || entity instanceof NerfDartEntity) {
 					EntityDataAccessor<Byte> flagsKey = EntityAccessor.weirdMod$getDataSharedFlagsId();
 					byte vanillaFlags = vanillaSample.getEntityData().get(flagsKey);
 					if ((vanillaFlags & 0x20) == 0) {
@@ -356,12 +376,11 @@ public final class WeirdModSelfTest {
 					}
 				}
 
-				// Verify Primed Fire TNT maps its blockstate to a vanilla blockstate
+				// Verify Primed Fire TNT hides vanilla TntRenderer with Blocks.AIR (so 3D PrimedFireTntPolymerVisuals shows cleanly)
 				if (entity instanceof PrimedFireTntEntity) {
 					BlockState sentState = vanillaSample.getEntityData().get(PrimedTntAccessor.weirdMod$getDataBlockStateId());
-					Identifier blockId = BuiltInRegistries.BLOCK.getKey(sentState.getBlock());
-					if (!"minecraft".equals(blockId.getNamespace())) {
-						failures.add("PrimedFireTntEntity leaked non-vanilla blockstate " + blockId);
+					if (!sentState.is(Blocks.AIR)) {
+						failures.add("PrimedFireTntEntity should send Blocks.AIR to vanilla TntRenderer (got " + BuiltInRegistries.BLOCK.getKey(sentState.getBlock()) + ")");
 						continue;
 					}
 				}

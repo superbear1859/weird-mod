@@ -12,13 +12,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPunchPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Unique;
 
 import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.item.InvisibleArmorHelper;
@@ -37,6 +40,9 @@ import weird.modid.polymer.WeirdModPolymer;
 public abstract class ServerGamePacketListenerImplMixin {
 	@Shadow
 	public ServerPlayer player;
+
+	@Shadow
+	public abstract void ackBlockChangesUpTo(int sequence);
 
 	@Inject(method = "shouldCheckPlayerMovement", at = @At("HEAD"), cancellable = true)
 	private void weirdMod$allowUltraSpeedJetpack(boolean isFallFlying, CallbackInfoReturnable<Boolean> cir) {
@@ -70,15 +76,40 @@ public abstract class ServerGamePacketListenerImplMixin {
 			cancellable = true
 	)
 	private void weirdMod$onSneakToggleGlassCloakInHand(ServerboundUseItemPacket packet, CallbackInfo ci) {
-		if (!player.isAlive() || player.isSpectator() || !player.isShiftKeyDown()) {
-			return;
+		if (weirdMod$trySneakToggleGlassCloak(packet.hand())) {
+			this.ackBlockChangesUpTo(packet.sequence());
+			ci.cancel();
 		}
-		ItemStack held = player.getItemInHand(packet.hand());
+	}
+
+	@Inject(
+			method = "handleUseItemOn",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V",
+					shift = At.Shift.AFTER
+			),
+			cancellable = true
+	)
+	private void weirdMod$onSneakToggleGlassCloakOnBlock(ServerboundUseItemOnPacket packet, CallbackInfo ci) {
+		if (weirdMod$trySneakToggleGlassCloak(packet.hand())) {
+			this.ackBlockChangesUpTo(packet.sequence());
+			ci.cancel();
+		}
+	}
+
+	@Unique
+	private boolean weirdMod$trySneakToggleGlassCloak(InteractionHand hand) {
+		if (!player.isAlive() || player.isSpectator() || !player.isShiftKeyDown()) {
+			return false;
+		}
+		ItemStack held = player.getItemInHand(hand);
 		if (!InvisibleArmorHelper.hasGlassCloak(held)) {
-			return;
+			return false;
 		}
 		boolean nowHidden = InvisibleArmorHelper.toggleArmorHidden(held);
 		player.getInventory().setChanged();
+		player.inventoryMenu.broadcastChanges();
 		player.containerMenu.sendAllDataToRemote();
 		if (player.level() instanceof ServerLevel serverLevel) {
 			serverLevel.playSound(
@@ -100,7 +131,7 @@ public abstract class ServerGamePacketListenerImplMixin {
 								: (nowHidden ? "Glass Cloak: Armor INVISIBLE" : "Glass Cloak: Armor VISIBLE")
 				).withStyle(nowHidden ? ChatFormatting.AQUA : ChatFormatting.GREEN, ChatFormatting.BOLD)
 		);
-		ci.cancel();
+		return true;
 	}
 
 	@Inject(

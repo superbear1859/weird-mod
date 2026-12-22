@@ -113,7 +113,7 @@ public final class ModItems {
 			properties -> new WeirdBlockItem(
 					ModBlocks.FIRE_TNT,
 					properties.useBlockDescriptionPrefix().rarity(Rarity.RARE),
-					Items.TNT
+					Items.TRIAL_KEY
 			)
 	);
 	public static final Item WARDEN_GLOVES = registerItem(

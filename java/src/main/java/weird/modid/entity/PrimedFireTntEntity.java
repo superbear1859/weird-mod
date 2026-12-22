@@ -3,6 +3,7 @@ package weird.modid.entity;
 import java.util.List;
 
 import eu.pb4.polymer.core.api.entity.PolymerEntity;
+import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -16,13 +17,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import weird.modid.WandConfig;
-import weird.modid.block.FireTntBlock;
 import weird.modid.block.ModBlocks;
 import weird.modid.mixin.PrimedTntAccessor;
+import weird.modid.polymer.PrimedFireTntPolymerVisuals;
 import weird.modid.polymer.WeirdModPolymer;
 
 /**
@@ -30,6 +32,7 @@ import weird.modid.polymer.WeirdModPolymer;
  */
 public class PrimedFireTntEntity extends PrimedTnt implements PolymerEntity {
 	private LivingEntity fireOwner;
+	private EntityAttachment polymerAttachment;
 
 	public PrimedFireTntEntity(EntityType<? extends PrimedFireTntEntity> entityType, Level level) {
 		super(entityType, level);
@@ -48,6 +51,12 @@ public class PrimedFireTntEntity extends PrimedTnt implements PolymerEntity {
 		this.fireOwner = owner;
 	}
 
+	public void ensurePolymerVisuals() {
+		if (this.level() instanceof ServerLevel && this.polymerAttachment == null && !this.isRemoved()) {
+			this.polymerAttachment = EntityAttachment.ofTicking(new PrimedFireTntPolymerVisuals(this), this);
+		}
+	}
+
 	@Override
 	public EntityType<?> getPolymerEntityType(PacketContext context) {
 		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.TNT;
@@ -62,20 +71,29 @@ public class PrimedFireTntEntity extends PrimedTnt implements PolymerEntity {
 		if (WeirdModPolymer.isSingleplayer(player)) {
 			return;
 		}
+		// Render empty AIR in vanilla TntRenderer so our 3D PrimedFireTntPolymerVisuals cube renders cleanly
+		// without ever showing Polymer's backing Note Block state.
 		int blockStateDataId = PrimedTntAccessor.weirdMod$getDataBlockStateId().id();
-		BlockState displayState = ModBlocks.FIRE_TNT instanceof FireTntBlock fireTnt
-				? fireTnt.getPolymerDisplayState()
-				: ModBlocks.FIRE_TNT.defaultBlockState();
+		BlockState hiddenState = Blocks.AIR.defaultBlockState();
 		boolean replaced = false;
 		for (int i = 0; i < data.size(); i++) {
 			if (data.get(i).id() == blockStateDataId) {
-				data.set(i, SynchedEntityData.DataValue.create(PrimedTntAccessor.weirdMod$getDataBlockStateId(), displayState));
+				data.set(i, SynchedEntityData.DataValue.create(PrimedTntAccessor.weirdMod$getDataBlockStateId(), hiddenState));
 				replaced = true;
 			}
 		}
 		if (initial && !replaced) {
-			data.add(SynchedEntityData.DataValue.create(PrimedTntAccessor.weirdMod$getDataBlockStateId(), displayState));
+			data.add(SynchedEntityData.DataValue.create(PrimedTntAccessor.weirdMod$getDataBlockStateId(), hiddenState));
 		}
+	}
+
+	@Override
+	public void remove(RemovalReason reason) {
+		if (this.polymerAttachment != null) {
+			this.polymerAttachment.destroy();
+			this.polymerAttachment = null;
+		}
+		super.remove(reason);
 	}
 
 	@Override
@@ -85,6 +103,7 @@ public class PrimedFireTntEntity extends PrimedTnt implements PolymerEntity {
 
 	@Override
 	public void tick() {
+		ensurePolymerVisuals();
 		this.handlePortal();
 		this.applyGravity();
 		this.move(MoverType.SELF, this.getDeltaMovement());

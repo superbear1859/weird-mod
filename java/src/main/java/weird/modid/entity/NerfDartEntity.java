@@ -3,6 +3,7 @@ package weird.modid.entity;
 import java.util.List;
 
 import eu.pb4.polymer.core.api.entity.PolymerEntity;
+import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,7 +26,9 @@ import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
 import weird.modid.item.ModItems;
+import weird.modid.mixin.EntityAccessor;
 import weird.modid.mixin.ThrowableItemProjectileAccessor;
+import weird.modid.polymer.NerfDartPolymerVisuals;
 import weird.modid.polymer.WeirdModPolymer;
 
 /**
@@ -35,6 +38,8 @@ import weird.modid.polymer.WeirdModPolymer;
 public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 	public static final DustParticleOptions BLUE_FOAM_DUST = new DustParticleOptions(0x1E88FF, 1.0F);
 	public static final DustParticleOptions ORANGE_FOAM_DUST = new DustParticleOptions(0xFF6B00, 1.0F);
+
+	private EntityAttachment polymerAttachment;
 
 	public NerfDartEntity(EntityType<? extends NerfDartEntity> entityType, Level level) {
 		super(entityType, level);
@@ -64,10 +69,32 @@ public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 			return;
 		}
 		EntityDataAccessor<ItemStack> itemStackKey = ThrowableItemProjectileAccessor.weirdMod$getDataItemStack();
+		EntityDataAccessor<Byte> flagsKey = EntityAccessor.weirdMod$getDataSharedFlagsId();
 		data.removeIf(entry -> entry.id() >= itemStackKey.id());
+		boolean sawFlags = false;
+		for (int i = 0; i < data.size(); i++) {
+			SynchedEntityData.DataValue<?> entry = data.get(i);
+			if (entry.id() == flagsKey.id() && entry.value() instanceof Byte flags) {
+				data.set(i, SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
+				sawFlags = true;
+			}
+		}
+		if (initial && !sawFlags) {
+			byte flags = this.entityData.get(flagsKey);
+			data.add(SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
+		}
 		if (initial) {
 			data.add(SynchedEntityData.DataValue.create(itemStackKey, new ItemStack(ModItems.NERF_DART)));
 		}
+	}
+
+	@Override
+	public void remove(RemovalReason reason) {
+		if (this.polymerAttachment != null) {
+			this.polymerAttachment.destroy();
+			this.polymerAttachment = null;
+		}
+		super.remove(reason);
 	}
 
 	@Override
@@ -85,8 +112,15 @@ public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 		return SoundEvents.BUBBLE_COLUMN_BUBBLE_POP;
 	}
 
+	public void ensurePolymerVisuals() {
+		if (this.level() instanceof ServerLevel && this.polymerAttachment == null && !this.isRemoved()) {
+			this.polymerAttachment = EntityAttachment.ofTicking(new NerfDartPolymerVisuals(this), this);
+		}
+	}
+
 	@Override
 	public void tick() {
+		ensurePolymerVisuals();
 		super.tick();
 		if (this.level() instanceof ServerLevel serverLevel) {
 			boolean grounded = this.isInGround();

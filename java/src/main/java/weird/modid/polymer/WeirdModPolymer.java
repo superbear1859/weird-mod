@@ -72,6 +72,19 @@ public final class WeirdModPolymer {
 			.hasConsumeParticles(false)
 			.build();
 
+	private static final java.util.Set<String> CLOAKED_BADGE_ITEM_PATHS = java.util.Set.of(
+			"leather_helmet", "leather_chestplate", "leather_leggings", "leather_boots",
+			"chainmail_helmet", "chainmail_chestplate", "chainmail_leggings", "chainmail_boots",
+			"iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots",
+			"golden_helmet", "golden_chestplate", "golden_leggings", "golden_boots",
+			"diamond_helmet", "diamond_chestplate", "diamond_leggings", "diamond_boots",
+			"netherite_helmet", "netherite_chestplate", "netherite_leggings", "netherite_boots",
+			"copper_helmet", "copper_chestplate", "copper_leggings", "copper_boots",
+			"turtle_helmet", "elytra",
+			"weird_helmet", "weird_chestplate", "weird_leggings", "weird_boots",
+			"jetpack", "warden_gloves", "blaze_gauntlets"
+	);
+
 	private static boolean registered;
 
 	private WeirdModPolymer() {
@@ -137,11 +150,10 @@ public final class WeirdModPolymer {
 		}
 
 		// Ensure Glass-Cloaked vanilla armor pieces (diamond, netherite, etc.) also flow through Polymer
-		// so vanilla clients receive both invisible worn armor layers and Glass Cloak lore tooltips.
+		// for both ItemStack and ItemStackTemplate so vanilla clients receive invisible worn armor,
+		// square GUI indicator badges, and Glass Cloak lore tooltips.
 		PolymerItemUtils.CONTEXT_ITEM_CHECK.register((itemInstance, context) ->
-				!isSingleplayer(context)
-						&& itemInstance instanceof ItemStack stack
-						&& InvisibleArmorHelper.hasGlassCloak(stack)
+				!isSingleplayer(context) && InvisibleArmorHelper.hasGlassCloak(itemInstance)
 		);
 
 		PolymerItemUtils.ITEM_MODIFICATION_EVENT.register((original, client, context) -> {
@@ -155,6 +167,13 @@ public final class WeirdModPolymer {
 					if (equippable != null) {
 						client.set(DataComponents.EQUIPPABLE, withAsset(equippable, INVISIBLE_ARMOR_ASSET));
 					}
+				}
+				String itemPath = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(original.getItem()).getPath();
+				if (CLOAKED_BADGE_ITEM_PATHS.contains(itemPath)) {
+					client.set(
+							DataComponents.ITEM_MODEL,
+							WeirdMod.id("cloaked/" + itemPath + (hidden ? "_hidden" : "_visible"))
+					);
 				}
 				if (!(original.getItem() instanceof PolymerItem)) {
 					ItemLore existing = client.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);

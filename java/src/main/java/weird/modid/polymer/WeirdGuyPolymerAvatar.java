@@ -1,0 +1,228 @@
+package weird.modid.polymer;
+
+import eu.pb4.polymer.virtualentity.api.ElementHolder;
+import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import weird.modid.WeirdMod;
+import weird.modid.item.JetpackItem;
+import weird.modid.item.ModItems;
+
+/**
+ * Renders the full articulated 3D stick-figure Weird Guy body (skinny white comic torso +
+ * skinny black stick arms + skinny black stick legs) onto vanilla multiplayer players
+ * when {@code /weird-mod skin weird-guy} is active.
+ *
+ * <p>All 5 parts sit below eye level ({@code y <= 1.38}) so first-person camera views stay
+ * 100% unobstructed, while the upgraded 3D {@code WEIRD_GUY_MASK} renders the giant comic head
+ * and protruding 3D V-eyebrows natively on the head slot.
+ */
+public final class WeirdGuyPolymerAvatar extends ElementHolder {
+	private static final ItemStack TORSO_STACK = createPartStack("mob/weird_guy_torso");
+	private static final ItemStack ARM_STACK = createPartStack("mob/weird_guy_arm");
+	private static final ItemStack LEG_STACK = createPartStack("mob/weird_guy_leg");
+
+	private final ServerPlayer owner;
+	private final ItemDisplayElement torso;
+	private final ItemDisplayElement rightArm;
+	private final ItemDisplayElement leftArm;
+	private final ItemDisplayElement rightLeg;
+	private final ItemDisplayElement leftLeg;
+
+	private Vec3 lastPos;
+	private float walkPhase;
+	private float walkIntensity;
+	private int animTick;
+
+	public WeirdGuyPolymerAvatar(ServerPlayer owner) {
+		this.owner = owner;
+		this.lastPos = owner.position();
+		this.torso = createPart(TORSO_STACK);
+		this.rightArm = createPart(ARM_STACK);
+		this.leftArm = createPart(ARM_STACK);
+		this.rightLeg = createPart(LEG_STACK);
+		this.leftLeg = createPart(LEG_STACK);
+
+		this.addElement(this.torso);
+		this.addElement(this.rightArm);
+		this.addElement(this.leftArm);
+		this.addElement(this.rightLeg);
+		this.addElement(this.leftLeg);
+		syncPose();
+	}
+
+	private static ItemStack createPartStack(String modelPath) {
+		ItemStack stack = new ItemStack(Items.PAPER);
+		stack.set(DataComponents.ITEM_MODEL, WeirdMod.id(modelPath));
+		return stack;
+	}
+
+	private static ItemDisplayElement createPart(ItemStack stack) {
+		ItemDisplayElement el = new ItemDisplayElement(stack);
+		el.setItemDisplayContext(ItemDisplayContext.NONE);
+		el.setTeleportDuration(1);
+		el.setInterpolationDuration(2);
+		el.setViewRange(1.5F);
+		return el;
+	}
+
+	@Override
+	public boolean startWatching(ServerGamePacketListenerImpl player) {
+		if (WeirdModPolymer.isSingleplayer(player)) {
+			return false;
+		}
+		return super.startWatching(player);
+	}
+
+	@Override
+	protected void onTick() {
+		if (this.owner.isRemoved() || !this.owner.isAlive()) {
+			return;
+		}
+		// Ensure the player themselves receives the virtual body elements so F5 third-person shows full Weird Guy!
+		if (!WeirdModPolymer.isSingleplayer(this.owner)
+				&& this.owner.connection != null
+				&& !this.getWatchingPlayers().contains(this.owner.connection)) {
+			this.startWatching(this.owner.connection);
+		}
+		syncPose();
+		super.onTick();
+	}
+
+	private void syncPose() {
+		this.animTick++;
+		Vec3 pos = this.owner.position();
+		double dx = pos.x - this.lastPos.x;
+		double dz = pos.z - this.lastPos.z;
+		this.lastPos = pos;
+
+		double horizSpeed = Math.hypot(dx, dz);
+		boolean inAir = !this.owner.onGround() && !this.owner.isPassenger();
+		boolean jetpackFlying = inAir && JetpackItem.isWearingJetpack(this.owner)
+				&& (this.owner.getAbilities().flying || this.owner.getLastClientInput().jump() || horizSpeed > 0.45);
+
+		if (horizSpeed < 4.0 && !inAir && !this.owner.isPassenger()) {
+			float targetIntensity = (float) Math.clamp(horizSpeed * 4.2, 0.0, 1.0);
+			this.walkIntensity = Mth.lerp(0.35F, this.walkIntensity, targetIntensity);
+			this.walkPhase += (float) Math.min(horizSpeed * 2.4, 1.15);
+		} else {
+			this.walkIntensity = Mth.lerp(0.25F, this.walkIntensity, 0.0F);
+		}
+
+		boolean crouching = this.owner.isCrouching();
+		boolean sitting = this.owner.isPassenger();
+		float bodyYawDeg = this.owner.yBodyRot;
+		float bodyYawRad = -bodyYawDeg * Mth.DEG_TO_RAD;
+		Quaternionf bodyRot = new Quaternionf().rotateY(bodyYawRad);
+
+		float idleSway = 0.03F * Mth.cos(this.animTick * 0.12F);
+		float limbSwing = Mth.sin(this.walkPhase) * 1.15F * this.walkIntensity;
+
+		// Torso: hangs down from neck pivot at y = 1.375 (1.16 when crouching)
+		float torsoPitch = crouching ? 0.35F : 0.0F;
+		float torsoY = crouching ? 1.18F : (sitting ? 1.02F : 1.375F);
+		placePart(
+				this.torso,
+				bodyRot,
+				0.0F,
+				torsoY,
+				0.0F,
+				new Quaternionf().rotateX(torsoPitch)
+		);
+
+		// Right & Left stick arms: hang down (-Y) from shoulder pivot at (±0.18, 1.26, 0).
+		// Note: In entity space facing +Z, player's RIGHT is -X, player's LEFT is +X.
+		// rotateZ(-r) moves -Y outward toward -X (right); rotateX(-p) swings -Y forward toward +Z.
+		float rightArmPitch = -limbSwing;
+		float leftArmPitch = limbSwing;
+		float rightArmRoll = -0.22F - idleSway;
+		float leftArmRoll = 0.22F + idleSway;
+
+		if (this.owner.getMainHandItem().is(ModItems.NERF_GUN)) {
+			rightArmPitch = -1.52F + this.owner.getXRot() * Mth.DEG_TO_RAD;
+			rightArmRoll = -0.04F;
+		} else if (jetpackFlying) {
+			float flicker = Mth.sin(this.animTick * 1.4F) * 0.08F;
+			rightArmPitch = 0.25F;
+			leftArmPitch = 0.25F;
+			rightArmRoll = -0.48F - flicker;
+			leftArmRoll = 0.48F + flicker;
+		}
+
+		float shoulderY = crouching ? 1.06F : (sitting ? 0.90F : 1.26F);
+		placePart(
+				this.rightArm,
+				bodyRot,
+				-0.18F,
+				shoulderY,
+				0.0F,
+				new Quaternionf().rotateZ(rightArmRoll).rotateX(rightArmPitch)
+		);
+		placePart(
+				this.leftArm,
+				bodyRot,
+				0.18F,
+				shoulderY,
+				0.0F,
+				new Quaternionf().rotateZ(leftArmRoll).rotateX(leftArmPitch)
+		);
+
+		// Right & Left stick legs: hang down (-Y) from hip pivot at (±0.085, 0.75, 0)
+		float rightLegPitch;
+		float leftLegPitch;
+		if (sitting) {
+			rightLegPitch = -1.35F;
+			leftLegPitch = -1.35F;
+		} else if (jetpackFlying) {
+			float flicker = Mth.sin(this.animTick * 1.4F) * 0.08F;
+			rightLegPitch = 0.32F + flicker;
+			leftLegPitch = 0.46F - flicker;
+		} else {
+			rightLegPitch = limbSwing;
+			leftLegPitch = -limbSwing;
+		}
+
+		float hipY = crouching ? 0.65F : (sitting ? 0.45F : 0.75F);
+		float hipZ = crouching ? -0.14F : 0.0F;
+		placePart(
+				this.rightLeg,
+				bodyRot,
+				-0.085F,
+				hipY,
+				hipZ,
+				new Quaternionf().rotateZ(-0.08F).rotateX(rightLegPitch)
+		);
+		placePart(
+				this.leftLeg,
+				bodyRot,
+				0.085F,
+				hipY,
+				hipZ,
+				new Quaternionf().rotateZ(0.08F).rotateX(leftLegPitch)
+		);
+	}
+
+	private static void placePart(
+			ItemDisplayElement element,
+			Quaternionf bodyRot,
+			float localX,
+			float localY,
+			float localZ,
+			Quaternionf localRot
+	) {
+		Vector3f worldOffset = new Vector3f(localX, localY, localZ).rotate(bodyRot);
+		Quaternionf worldRot = new Quaternionf(bodyRot).mul(localRot);
+		element.setTranslation(worldOffset);
+		element.setLeftRotation(worldRot);
+		element.startInterpolationIfDirty();
+	}
+}

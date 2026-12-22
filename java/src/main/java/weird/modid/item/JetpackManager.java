@@ -87,9 +87,7 @@ public final class JetpackManager {
 					id,
 					key -> new PlayerJetState(player.position())
 			);
-			Vec3 now = player.position();
-			double blocksPerSec = now.distanceTo(state.lastPos) * 20.0;
-			state.lastPos = now;
+			double blocksPerSec = state.recordAndComputeSpeed(player.position());
 
 			boolean useVanillaServerFlight = !WeirdModPolymer.isSingleplayer(player)
 					&& (gameTime - state.lastModdedInputTick) > 30L;
@@ -128,6 +126,7 @@ public final class JetpackManager {
 		if (player.isPassenger()) {
 			state.thrusting = false;
 			state.turbo = false;
+			state.turboGraceTicks = 0;
 			state.airborneJetpack = false;
 			state.airborneTicks = 0;
 			state.vanillaVel = Vec3.ZERO;
@@ -139,7 +138,15 @@ public final class JetpackManager {
 		double fwdInput = (keys.forward() ? 1.0 : 0.0) - (keys.backward() ? 1.0 : 0.0);
 		double rightInput = (keys.right() ? 1.0 : 0.0) - (keys.left() ? 1.0 : 0.0);
 		boolean hasMove = fwdInput != 0.0 || rightInput != 0.0;
-		boolean wantTurbo = (keys.sprint() || player.isSprinting()) && (hasMove || keys.jump());
+		boolean rawSprint = keys.sprint() || player.isSprinting();
+		if (rawSprint && (hasMove || keys.jump())) {
+			state.turboGraceTicks = 6;
+		} else if (!hasMove && !keys.jump()) {
+			state.turboGraceTicks = 0;
+		} else if (state.turboGraceTicks > 0) {
+			state.turboGraceTicks--;
+		}
+		boolean wantTurbo = state.turboGraceTicks > 0 && (hasMove || keys.jump());
 
 		Vec3 look = player.getLookAngle();
 		if (look.lengthSqr() > 1.0E-6) {
@@ -158,18 +165,20 @@ public final class JetpackManager {
 		double baseSpeed = WandConfig.getJetpackSpeed();
 		double turboMult = wantTurbo ? WandConfig.getJetpackTurbo() : 1.0;
 		double climbSpeed = WandConfig.getJetpackClimb();
-		double maxHorizSpeed = Math.min(baseSpeed * turboMult, 3.6);
+		// Scale Survival Cruise (~29 bl/s default) and Ultra-Turbo (~52 bl/s default) cleanly below chunk-stall speeds.
+		double survivalCruise = Math.clamp(baseSpeed * 0.56, 0.5, 2.2);
+		double maxHorizSpeed = wantTurbo ? Math.min(survivalCruise * turboMult, 3.2) : survivalCruise;
 		Vec3 currentVel = state.vanillaVel;
 
-		// In Creative/allowFlying flight, vanilla LocalPlayer ignores ClientboundSetEntityMotionPacket horizontal
-		// speed, so we scale Abilities.flyingSpeed directly and restore 0.05F when stopping or unequipping!
+		// In Creative/allowFlying flight, vanilla Player.getFlyingSpeed() ALREADY multiplies
+		// abilities.flyingSpeed by 2.0 when sprinting! Keep a single steady speed per mode (no isSprinting ping-pong).
 		if (player.getAbilities().flying) {
 			state.airborneJetpack = false;
 			state.airborneTicks = 0;
-			float baseFly = (float) Math.clamp(DEFAULT_VANILLA_FLYING_SPEED * (baseSpeed / 0.85) * 2.4, 0.10, 0.30);
-			float desiredFly = wantTurbo
-					? (float) Math.clamp(baseFly * WandConfig.getJetpackTurbo() * 0.95, 0.22, 0.45)
-					: baseFly;
+			float speedScale = (float) (baseSpeed / WandConfig.DEFAULT_JETPACK_SPEED);
+			float cruiseFly = Math.clamp(0.12F * speedScale, 0.06F, 0.20F);
+			float turboFactor = (float) Math.clamp(WandConfig.getJetpackTurbo() / 1.5, 0.9, 1.8);
+			float desiredFly = wantTurbo ? Math.clamp(cruiseFly * turboFactor, 0.09F, 0.22F) : cruiseFly;
 			if (!state.modifiedFlyingSpeed || Math.abs(player.getAbilities().getFlyingSpeed() - desiredFly) > 0.005F) {
 				player.getAbilities().setFlyingSpeed(desiredFly);
 				player.onUpdateAbilities();
@@ -203,9 +212,9 @@ public final class JetpackManager {
 			} else {
 				double targetY;
 				if (!hasMove) {
-					targetY = Math.min(climbSpeed * (wantTurbo ? 1.35 : 1.0), 1.6);
+					targetY = Math.min(climbSpeed * (wantTurbo ? 1.30 : 1.0), 1.45);
 				} else if (look.y > 0.12) {
-					targetY = Math.min(climbSpeed * 1.4, Math.max(0.26, look.y * baseSpeed * 0.78 * turboMult));
+					targetY = Math.min(climbSpeed * 1.35, Math.max(0.26, look.y * baseSpeed * 0.72 * turboMult));
 				} else if (look.y < -0.35) {
 					targetY = Math.max(-0.45, look.y * 0.72);
 				} else {
@@ -219,9 +228,9 @@ public final class JetpackManager {
 				}
 			}
 			Vec3 nextVel = new Vec3(
-					Mth.lerp(0.32, currentVel.x, horizTarget.x),
+					Mth.lerp(0.28, currentVel.x, horizTarget.x),
 					nextY,
-					Mth.lerp(0.32, currentVel.z, horizTarget.z)
+					Mth.lerp(0.28, currentVel.z, horizTarget.z)
 			);
 			state.vanillaVel = nextVel;
 			pushVanillaVelocity(player, nextVel);
@@ -231,9 +240,9 @@ public final class JetpackManager {
 			state.airborneJetpack = true;
 			Vec3 horizTarget = horizDir.scale(maxHorizSpeed);
 			Vec3 nextVel = new Vec3(
-					Mth.lerp(0.32, currentVel.x, horizTarget.x),
+					Mth.lerp(0.28, currentVel.x, horizTarget.x),
 					0.14,
-					Mth.lerp(0.32, currentVel.z, horizTarget.z)
+					Mth.lerp(0.28, currentVel.z, horizTarget.z)
 			);
 			state.vanillaVel = nextVel;
 			pushVanillaVelocity(player, nextVel);
@@ -342,20 +351,51 @@ public final class JetpackManager {
 	}
 
 	private static final class PlayerJetState {
+		private static final int SPEED_WINDOW_TICKS = 10;
+
 		boolean thrusting;
 		boolean turbo;
 		boolean wasThrusting;
 		boolean wasTurbo;
 		boolean airborneJetpack;
 		boolean modifiedFlyingSpeed;
+		int turboGraceTicks;
 		int airborneTicks;
 		int activeTicks;
 		long lastModdedInputTick = Long.MIN_VALUE / 4;
-		Vec3 lastPos;
+		final Vec3[] posWindow = new Vec3[SPEED_WINDOW_TICKS];
+		int posCursor;
+		int posCount;
+		double smoothedSpeed;
 		Vec3 vanillaVel = Vec3.ZERO;
 
 		PlayerJetState(Vec3 initialPos) {
-			this.lastPos = initialPos;
+			this.posWindow[0] = initialPos;
+			this.posCount = 1;
+		}
+
+		double recordAndComputeSpeed(Vec3 now) {
+			int prevIdx = this.posCursor;
+			Vec3 oldest = this.posCount < SPEED_WINDOW_TICKS
+					? this.posWindow[0]
+					: this.posWindow[(this.posCursor + 1) % SPEED_WINDOW_TICKS];
+			int spanTicks = Math.max(1, this.posCount);
+			double windowSpeed = now.distanceTo(oldest) * (20.0 / spanTicks);
+			// Reset sliding window cleanly only if player genuinely teleported across a huge distance.
+			if (now.distanceTo(this.posWindow[prevIdx]) > 18.0) {
+				this.posWindow[0] = now;
+				this.posCursor = 0;
+				this.posCount = 1;
+				this.smoothedSpeed = 0.0;
+				return 0.0;
+			}
+			this.posCursor = (this.posCursor + 1) % SPEED_WINDOW_TICKS;
+			this.posWindow[this.posCursor] = now;
+			if (this.posCount < SPEED_WINDOW_TICKS) {
+				this.posCount++;
+			}
+			this.smoothedSpeed = Mth.lerp(0.35, this.smoothedSpeed, windowSpeed);
+			return this.smoothedSpeed;
 		}
 	}
 }

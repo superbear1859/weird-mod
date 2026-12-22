@@ -281,11 +281,10 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		boolean wantReload = player.isShiftKeyDown() || getLoadedAmmo(stack) <= 0;
-		if (wantReload) {
+		// Only reload when explicitly sneaking + right-clicking (never auto-reload on plain right-click at 0 ammo!)
+		if (player.isShiftKeyDown()) {
 			if (level instanceof ServerLevel) {
-				int requested = player.isShiftKeyDown() ? 10 : 10;
-				int loaded = loadDartsFromInventory(player, stack, requested);
+				int loaded = loadDartsFromInventory(player, stack, 10);
 				if (loaded > 0) {
 					player.getInventory().setChanged();
 					if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
@@ -299,13 +298,17 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 					);
 					return InteractionResult.SUCCESS;
 				}
-				if (getLoadedAmmo(stack) <= 0) {
-					notifyEmpty(level, player);
-					return InteractionResult.FAIL;
-				}
-			} else if (getLoadedAmmo(stack) <= 0) {
+				notifyEmpty(level, player);
 				return InteractionResult.FAIL;
 			}
+			return InteractionResult.SUCCESS;
+		}
+
+		if (getLoadedAmmo(stack) <= 0) {
+			if (level instanceof ServerLevel) {
+				notifyEmpty(level, player);
+			}
+			return InteractionResult.FAIL;
 		}
 
 		if (level instanceof ServerLevel serverLevel) {
@@ -352,7 +355,7 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 				1.35F
 		);
 		player.sendOverlayMessage(
-				Component.literal("Nerf Gun empty! Right-click a Foam Dart to load!")
+				Component.literal("Nerf Gun EMPTY! Hold SHIFT + Right-Click (or Right-Click Foam Darts) to reload!")
 						.withStyle(ChatFormatting.GOLD)
 		);
 	}
@@ -366,6 +369,10 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 	) {
 		int remaining = Math.max(0, getLoadedAmmo(blasterStack) - 1);
 		setLoadedAmmo(blasterStack, remaining);
+		player.getInventory().setChanged();
+		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+			serverPlayer.inventoryMenu.broadcastChanges();
+		}
 
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getLookAngle().normalize();
@@ -377,10 +384,10 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 		double handSign = usingRightHand ? 1.0 : -1.0;
 
 		Vec3 barrelPos = eye
-				.add(look.scale(1.05))
-				.add(rightVec.scale(0.32 * handSign))
-				.add(0.0, -0.26, 0.0);
-		Vec3 aimPoint = eye.add(look.scale(24.0));
+				.add(look.scale(0.85))
+				.add(rightVec.scale(0.16 * handSign))
+				.add(0.0, -0.12, 0.0);
+		Vec3 aimPoint = eye.add(look.scale(48.0));
 		Vec3 aimDir = aimPoint.subtract(barrelPos).normalize();
 
 		ItemStack dartPickup = new ItemStack(ModItems.NERF_DART);
@@ -388,10 +395,11 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 		dart.setPos(barrelPos.x, barrelPos.y, barrelPos.z);
 
 		float speed = (float) WandConfig.getNerfSpeed();
-		float spread = rapidFire ? 3.2F : 1.4F;
+		float spread = rapidFire ? 2.2F : 0.8F;
 		dart.shoot(aimDir.x, aimDir.y, aimDir.z, speed, spread);
 		dart.pickup = player.hasInfiniteMaterials() ? AbstractArrow.Pickup.CREATIVE_ONLY : AbstractArrow.Pickup.ALLOWED;
 		level.addFreshEntity(dart);
+		dart.ensurePolymerVisuals();
 
 		float jitter = level.getRandom().nextFloat() * 0.15F;
 		level.playSound(
@@ -425,15 +433,15 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 				1.6F
 		);
 
-		level.sendParticles(NerfDartEntity.BLUE_FOAM_DUST, barrelPos.x, barrelPos.y, barrelPos.z, 2, 0.06, 0.06, 0.06, 0.02);
-		level.sendParticles(NerfDartEntity.ORANGE_FOAM_DUST, barrelPos.x, barrelPos.y, barrelPos.z, 2, 0.06, 0.06, 0.06, 0.02);
+		level.sendParticles(NerfDartEntity.BLUE_FOAM_DUST, barrelPos.x, barrelPos.y, barrelPos.z, 2, 0.05, 0.05, 0.05, 0.02);
+		level.sendParticles(NerfDartEntity.ORANGE_FOAM_DUST, barrelPos.x, barrelPos.y, barrelPos.z, 2, 0.05, 0.05, 0.05, 0.02);
 		level.sendParticles(ParticleTypes.CLOUD, barrelPos.x, barrelPos.y, barrelPos.z, 1, 0.03, 0.03, 0.03, 0.01);
 
 		player.sendOverlayMessage(
 				remaining > 0
 						? Component.literal("Nerf Gun: " + remaining + (remaining == 1 ? " dart" : " darts"))
 								.withStyle(ChatFormatting.AQUA)
-						: Component.literal("Nerf Gun EMPTY! Right-click a Foam Dart to reload!")
+						: Component.literal("Nerf Gun EMPTY! Hold SHIFT + Right-Click or Right-Click Foam Darts to reload!")
 								.withStyle(ChatFormatting.GOLD)
 		);
 	}

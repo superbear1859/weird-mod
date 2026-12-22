@@ -791,7 +791,7 @@ public final class WeirdModCommands {
 													if (player != null && !WeirdModPolymer.isSingleplayer(player)) {
 														WeirdGuyMaskManager.equipMask(player);
 														ctx.getSource().sendSuccess(
-																() -> Component.literal("You are now wearing the 3D Weird Guy Mask! Press F5 to check yourself out — jump or fly for EXCITED face, or run /weird-mod face auto|resting|excited!")
+																() -> Component.literal("You are now The Weird Guy (full 3D stick-figure body + giant comic head)! Press F5 to check yourself out — jump or fly for EXCITED face!")
 																		.withStyle(ChatFormatting.GREEN),
 																false
 														);
@@ -810,13 +810,10 @@ public final class WeirdModCommands {
 													SkinConfig.setWeirdGuySkinEnabled(false);
 													ServerPlayer player = ctx.getSource().getPlayer();
 													if (player != null && !WeirdModPolymer.isSingleplayer(player)) {
-														boolean removed = WeirdGuyMaskManager.unequipMask(player);
+														WeirdGuyMaskManager.unequipMask(player);
 														ctx.getSource().sendSuccess(
-																() -> Component.literal(
-																		removed
-																				? "Took off your Weird Guy Mask — back to your normal Minecraft skin!"
-																				: "Switched back to your normal Minecraft skin!"
-																).withStyle(ChatFormatting.YELLOW),
+																() -> Component.literal("Switched back to your normal Minecraft skin and body!")
+																		.withStyle(ChatFormatting.YELLOW),
 																false
 														);
 													} else {

@@ -102,6 +102,7 @@ public class FireTntBlock extends Block implements PolymerTexturedBlock {
 					igniter
 			);
 			level.addFreshEntity(primed);
+			primed.ensurePolymerVisuals();
 			level.playSound(
 					null,
 					primed.getX(),
@@ -167,6 +168,7 @@ public class FireTntBlock extends Block implements PolymerTexturedBlock {
 		int shortFuse = Math.max(5, Math.min(28, base / 4)) + level.getRandom().nextInt(Math.max(1, base / 8));
 		primed.setFuse(shortFuse);
 		level.addFreshEntity(primed);
+		primed.ensurePolymerVisuals();
 	}
 
 	@Override

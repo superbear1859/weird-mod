@@ -1,5 +1,6 @@
 package weird.modid.item;
 
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -48,12 +49,19 @@ public final class InvisibleArmorHelper {
 		return isParticleCloakableGauntlet(stack) && isArmorHidden(stack);
 	}
 
+	public static boolean hasGlassCloak(DataComponentGetter components) {
+		if (components == null) {
+			return false;
+		}
+		CustomData data = components.get(DataComponents.CUSTOM_DATA);
+		return data != null && !data.isEmpty() && data.copyTag().getBooleanOr(TAG_GLASS_CLOAK, false);
+	}
+
 	public static boolean hasGlassCloak(ItemStack stack) {
 		if (stack.isEmpty()) {
 			return false;
 		}
-		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-		return data != null && !data.isEmpty() && data.copyTag().getBooleanOr(TAG_GLASS_CLOAK, false);
+		return hasGlassCloak((DataComponentGetter) stack);
 	}
 
 	public static boolean isArmorHidden(ItemStack stack) {

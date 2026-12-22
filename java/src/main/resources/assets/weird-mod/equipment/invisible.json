@@ -1,14 +1,3 @@
 {
-  "layers": {
-    "humanoid": [
-      {
-        "texture": "weird-mod:invisible"
-      }
-    ],
-    "humanoid_leggings": [
-      {
-        "texture": "weird-mod:invisible"
-      }
-    ]
-  }
+  "layers": {}
 }
