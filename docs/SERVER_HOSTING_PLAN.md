@@ -109,6 +109,20 @@ If your friends play on **iPad, iPhone, Windows Bedrock, or consoles**, **Bedroc
    - *(Optional for Bedrock)* `BEDROCK_PTERODACTYL_SERVER_ID` — if you also host a Bedrock Dedicated Server on the same panel
 4. **Test it:** Go to **GitHub → Actions → Deploy Server → Run workflow** (or merge any PR to `main`). Within ~60 seconds the server updates and restarts automatically!
 
+### Alternative: Temporary Google Cloud (GCP) Setup (Keyless WIF + IAP, Port 22 Closed)
+
+For short-term hosting (a few days to a week, billed per second with pause/resume):
+
+1. Open **Google Cloud Shell** and run [`server/gcp/setup-java.sh`](../server/gcp/setup-java.sh):
+   ```bash
+   git clone https://github.com/superbear1859/weird-mod.git
+   cd weird-mod
+   bash server/gcp/setup-java.sh
+   ```
+   This provisions a Workload Identity Pool locked to `superbear1859/weird-mod` (`main`), blocks public port `22` (IAP-only SSH), opens TCP `25565` (Minecraft + Polymer AutoHost), creates a Standard-Tier ephemeral-IP VM with OS Login and no attached GCP service account, and starts Docker (`itzg/minecraft-server:java25`, Fabric 26.3, Fabric API, allowlist + `allow-flight` enabled).
+2. Add the 5 printed GitHub Actions Secrets (`GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_PROJECT_ID`, `GCP_ZONE`, `GCP_VM_NAME`) and trigger **Deploy to Hosted Minecraft Server** — the `deploy-java-gcp` job builds the jar and deploys over IAP automatically (and skips gracefully if the VM is stopped).
+3. When finished, run `bash server/gcp/teardown-java.sh` to delete all billable resources.
+
 ---
 
 ## 4. Phased Implementation Roadmap

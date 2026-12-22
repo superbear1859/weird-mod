@@ -9,6 +9,9 @@ on:
       - 'bedrock/**'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   deploy-java-server:
     name: Deploy Java Mod to Pterodactyl Server
@@ -103,3 +106,125 @@ jobs:
           api("POST", f"/api/client/servers/{sid}/power", {"signal": "restart"})
           print("Sent restart signal to Minecraft server!")
           PY
+
+  deploy-java-gcp:
+    name: Deploy Java Mod to GCP VM (WIF + IAP)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check GCP deployment configuration
+        id: check
+        env:
+          WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$SERVICE_ACCOUNT" ] || [ -z "$PROJECT_ID" ] || [ -z "$ZONE" ] || [ -z "$VM_NAME" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping GCP Java server deploy: set GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT, GCP_PROJECT_ID, GCP_ZONE, and GCP_VM_NAME (run server/gcp/setup-java.sh in Cloud Shell)."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Authenticate to Google Cloud (WIF)
+        if: steps.check.outputs.configured == 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud CLI
+        if: steps.check.outputs.configured == 'true'
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+
+      - name: Check GCP VM status
+        id: vm
+        if: steps.check.outputs.configured == 'true'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          STATUS="$(gcloud compute instances describe "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --format='value(status)')"
+          echo "VM ${VM_NAME} status: ${STATUS}"
+          if [ "$STATUS" = "RUNNING" ]; then
+            echo "running=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "running=false" >> "$GITHUB_OUTPUT"
+            echo "VM is not RUNNING — skipping live deploy. Start the VM and re-run this workflow when ready."
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.configured == 'true' && steps.vm.outputs.running == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        if: steps.check.outputs.configured == 'true' && steps.vm.outputs.running == 'true'
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+          cache: 'gradle'
+
+      - name: Build Java mod jar
+        if: steps.check.outputs.configured == 'true' && steps.vm.outputs.running == 'true'
+        working-directory: java
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build --no-daemon
+
+      - name: Upload jar via IAP & restart Minecraft container
+        if: steps.check.outputs.configured == 'true' && steps.vm.outputs.running == 'true'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          set -euo pipefail
+          JAR_PATH="$(find java/build/libs -maxdepth 1 -name 'weird-mod-*.jar' ! -name '*-sources.jar' | sort | tail -n 1)"
+          if [ -z "$JAR_PATH" ]; then
+            echo "No compiled weird-mod jar found in java/build/libs/" >&2
+            exit 1
+          fi
+          JAR_NAME="$(basename "$JAR_PATH")"
+          if [[ ! "$JAR_NAME" =~ ^weird-mod-[A-Za-z0-9._-]+\.jar$ ]]; then
+            echo "Unexpected jar filename: $JAR_NAME" >&2
+            exit 1
+          fi
+
+          echo "Uploading ${JAR_NAME} to ${VM_NAME} via IAP..."
+          gcloud compute scp "$JAR_PATH" "${VM_NAME}:/tmp/${JAR_NAME}" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet
+
+          echo "Installing jar and restarting weird-mod-java container..."
+          gcloud compute ssh "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet \
+            --command="set -euo pipefail
+              sudo mkdir -p /opt/weird-mod/data/mods
+              sudo rm -f /opt/weird-mod/data/mods/weird-mod-*.jar
+              sudo mv '/tmp/${JAR_NAME}' '/opt/weird-mod/data/mods/${JAR_NAME}'
+              sudo chown 1000:1000 '/opt/weird-mod/data/mods/${JAR_NAME}'
+              sudo chmod 644 '/opt/weird-mod/data/mods/${JAR_NAME}'
+              if sudo docker compose -f /opt/weird-mod/docker-compose.yml ps --status running --quiet | grep -q .; then
+                sudo docker compose -f /opt/weird-mod/docker-compose.yml restart
+              else
+                sudo docker compose -f /opt/weird-mod/docker-compose.yml up -d
+              fi"
+          echo "Deployed ${JAR_NAME} to GCP VM ${VM_NAME}!"
