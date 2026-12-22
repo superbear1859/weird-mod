@@ -43,7 +43,7 @@ zip -r -X WeirdMod.mcaddon BP RP SP -x "*.DS_Store"
 See [`docs/SERVER_HOSTING_PLAN.md`](docs/SERVER_HOSTING_PLAN.md) for:
 - Recommended hosting providers with **Java 25 + Fabric 26.4.1 + API auto-deploy**
 - How to let **plain vanilla Minecraft players** connect without installing mods
-- How to connect **GitHub Actions** (`.github/workflows/deploy-server.yml`) so pushes from a remote agent automatically update and restart the live server
+- How to connect **GitHub Actions** (`.github/workflows/build.yml`) so pushes from a remote agent automatically update and restart the live server
 
 ## License
 

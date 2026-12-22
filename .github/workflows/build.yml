@@ -1,8 +1,12 @@
-name: Build Weird Mod (Java & Bedrock)
+name: Build & Deploy Weird Mod
 
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-java:
@@ -80,3 +84,173 @@ jobs:
         with:
           name: weird-mod-bedrock
           path: bedrock/WeirdMod.mcaddon
+
+  deploy-java-gcp:
+    name: Deploy Java Mod to GCP VM (WIF + IAP)
+    needs: build-java
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: deploy-java-gcp
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check GCP deployment configuration
+        id: check
+        env:
+          WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$SERVICE_ACCOUNT" ] || [ -z "$PROJECT_ID" ] || [ -z "$ZONE" ] || [ -z "$VM_NAME" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping GCP Java server deploy: set GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT, GCP_PROJECT_ID, GCP_ZONE, and GCP_VM_NAME (run server/gcp/setup-java.sh in Cloud Shell)."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check if Java mod changed
+        id: changes
+        if: steps.check.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED="$(gh api "repos/${REPO}/compare/${BEFORE_SHA}...${AFTER_SHA}" --jq '.files[].filename')"
+          if printf '%s\n' "$CHANGED" | grep -q '^java/'; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "No changes under java/ — skipping live server restart."
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true'
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud (WIF)
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud CLI
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true'
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+
+      - name: Check GCP VM status
+        id: vm
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          STATUS="$(gcloud compute instances describe "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --format='value(status)')"
+          echo "VM ${VM_NAME} status: ${STATUS}"
+          if [ "$STATUS" = "RUNNING" ]; then
+            echo "running=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "running=false" >> "$GITHUB_OUTPUT"
+            echo "VM is not RUNNING — skipping live deploy. Start the VM and re-run this workflow when ready."
+          fi
+
+      - name: Download built Java mod jar
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true' && steps.vm.outputs.running == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: weird-mod-java
+          path: dist-java
+
+      - name: Upload jar via IAP & update Minecraft container
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true' && steps.vm.outputs.running == 'true'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          set -euo pipefail
+          JAR_PATH="$(find dist-java -maxdepth 1 -name 'weird-mod-*.jar' ! -name '*-sources.jar' | sort | tail -n 1)"
+          if [ -z "$JAR_PATH" ]; then
+            echo "No compiled weird-mod jar found in dist-java/" >&2
+            exit 1
+          fi
+          JAR_NAME="$(basename "$JAR_PATH")"
+          if [[ ! "$JAR_NAME" =~ ^weird-mod-[A-Za-z0-9._-]+\.jar$ ]]; then
+            echo "Unexpected jar filename: $JAR_NAME" >&2
+            exit 1
+          fi
+
+          MC_VERSION="$(sed -n 's/^minecraft_version=//p' java/gradle.properties | tr -d '[:space:]')"
+          LOADER_VERSION="$(sed -n 's/^loader_version=//p' java/gradle.properties | tr -d '[:space:]')"
+          if [[ ! "$MC_VERSION" =~ ^[0-9A-Za-z._-]+$ ]] || [[ ! "$LOADER_VERSION" =~ ^[0-9A-Za-z._-]+$ ]]; then
+            echo "Invalid minecraft_version (${MC_VERSION}) or loader_version (${LOADER_VERSION}) in java/gradle.properties" >&2
+            exit 1
+          fi
+
+          echo "Uploading ${JAR_NAME} (Minecraft ${MC_VERSION}, Fabric Loader ${LOADER_VERSION}) to ${VM_NAME} via IAP..."
+          gcloud compute scp "$JAR_PATH" "${VM_NAME}:/tmp/${JAR_NAME}" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet
+
+          echo "Installing jar, syncing server version (${MC_VERSION}), and restarting weird-mod-java container..."
+          gcloud compute ssh "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet \
+            --command="set -euo pipefail
+              COMPOSE_FILE=/opt/weird-mod/docker-compose.yml
+              sudo mkdir -p /opt/weird-mod/data/mods
+              sudo rm -f /opt/weird-mod/data/mods/weird-mod-*.jar
+              sudo mv '/tmp/${JAR_NAME}' '/opt/weird-mod/data/mods/${JAR_NAME}'
+              sudo chown 1000:1000 '/opt/weird-mod/data/mods/${JAR_NAME}'
+              sudo chmod 644 '/opt/weird-mod/data/mods/${JAR_NAME}'
+
+              COMPOSE_CHANGED=false
+              if [ -f \"\$COMPOSE_FILE\" ]; then
+                CURRENT_MC=\"\$(sed -n 's/^[[:space:]]*VERSION:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"\$COMPOSE_FILE\" | head -n 1)\"
+                CURRENT_LOADER=\"\$(sed -n 's/^[[:space:]]*FABRIC_LOADER_VERSION:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"\$COMPOSE_FILE\" | head -n 1)\"
+                if [ \"\$CURRENT_MC\" != '${MC_VERSION}' ] || [ \"\$CURRENT_LOADER\" != '${LOADER_VERSION}' ]; then
+                  echo \"Updating container from MC \${CURRENT_MC:-unknown} / Loader \${CURRENT_LOADER:-unknown} -> MC ${MC_VERSION} / Loader ${LOADER_VERSION}...\"
+                  sudo sed -i -E \
+                    -e 's|^([[:space:]]*VERSION:[[:space:]]*\")[^\"]*(\".*)|\1${MC_VERSION}\2|' \
+                    -e 's|^([[:space:]]*FABRIC_LOADER_VERSION:[[:space:]]*\")[^\"]*(\".*)|\1${LOADER_VERSION}\2|' \
+                    -e 's|^([[:space:]]*MOTD:[[:space:]]*\"Weird Mod \(Fabric )[^)]*(\)\".*)|\1${MC_VERSION}\2|' \
+                    \"\$COMPOSE_FILE\"
+                  if [ \"\$CURRENT_MC\" != '${MC_VERSION}' ]; then
+                    sudo rm -f /opt/weird-mod/data/mods/fabric-api-*.jar
+                  fi
+                  COMPOSE_CHANGED=true
+                fi
+              fi
+
+              if [ \"\$COMPOSE_CHANGED\" = true ]; then
+                sudo docker compose -f \"\$COMPOSE_FILE\" up -d
+              elif sudo docker compose -f \"\$COMPOSE_FILE\" ps --status running --quiet | grep -q .; then
+                sudo docker compose -f \"\$COMPOSE_FILE\" restart
+              else
+                sudo docker compose -f \"\$COMPOSE_FILE\" up -d
+              fi"
+          echo "Deployed ${JAR_NAME} (Minecraft ${MC_VERSION}) to GCP VM ${VM_NAME}!"

@@ -10,4 +10,4 @@ This repository contains both editions of **Weird Mod** (`superbear1859`):
 
 - **Git identity:** Always commit as `superbear1859 <275353669+superbear1859@users.noreply.github.com>`.
 - **Privacy:** Never commit personal names, personal emails, local home directory paths, debug logs, or `.mcaddon` binaries.
-- **CI readiness:** Keep `java/` building cleanly with `./gradlew build --no-daemon` (Java 25) and `bedrock/` passing JSON and `node --check BP/scripts/main.js` validation so GitHub Actions (`.github/workflows/build.yml` and `.github/workflows/deploy-server.yml`) stay green.
+- **CI readiness:** Keep `java/` building cleanly with `./gradlew build --no-daemon` (Java 25) and `bedrock/` passing JSON and `node --check BP/scripts/main.js` validation so GitHub Actions (`.github/workflows/build.yml`) stays green.

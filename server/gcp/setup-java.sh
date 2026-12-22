@@ -413,7 +413,7 @@ Add these 5 GitHub Actions Secrets on https://github.com/${GITHUB_REPO}/settings
 
 Next steps:
   1. Add the 5 secrets above in GitHub.
-  2. Run "Deploy to Hosted Minecraft Server" in GitHub Actions (or push to main)
+  2. Run "Build & Deploy Weird Mod" in GitHub Actions (or push to main)
      to build and upload weird-mod-*.jar (with Polymer bundled) over IAP and restart the container.
   3. Join from plain vanilla Minecraft Java ${MC_VERSION} at ${EXTERNAL_IP}:25565
      and click "Yes" on the resource pack prompt (Polymer AutoHost serves textures over port 25565;
