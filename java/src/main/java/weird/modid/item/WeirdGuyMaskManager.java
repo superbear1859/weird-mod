@@ -44,6 +44,14 @@ public final class WeirdGuyMaskManager {
 		});
 	}
 
+	public static boolean isFullBodyActive(ServerPlayer player) {
+		if (player == null) {
+			return false;
+		}
+		PlayerMaskState state = STATES.get(player.getUUID());
+		return state != null && state.avatarAttachment != null;
+	}
+
 	public static SkinConfig.FaceMode getFaceMode(ServerPlayer player) {
 		if (player == null) {
 			return SkinConfig.getFaceMode();
@@ -141,7 +149,7 @@ public final class WeirdGuyMaskManager {
 			state.avatarAttachment = EntityAttachment.ofTicking(avatar, player);
 			state.avatarOwner = player;
 			state.avatarLevel = player.level();
-			if (player.connection != null) {
+			if (player.connection != null && player.getXRot() <= 36.0F) {
 				avatar.startWatching(player.connection);
 			}
 		}

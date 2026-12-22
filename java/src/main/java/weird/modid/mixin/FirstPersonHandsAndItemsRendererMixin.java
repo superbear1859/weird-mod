@@ -125,6 +125,13 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 		if (handsState.isScoping || playerRenderState.avatarRenderState == null) {
 			return;
 		}
+		if (hand == InteractionHand.MAIN_HAND && itemStack.is(ModItems.NERF_GUN) && !handsState.isScoping) {
+			AvatarRenderState avatarState = playerRenderState.avatarRenderState;
+			float side = avatarState.mainArm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
+			poseStack.translate(side * -0.641864F, 0.0F, 0.0F);
+			poseStack.rotateDegrees(Axis.YP, side * 10.0F);
+			return;
+		}
 		boolean mainIsGloves = WardenGlovesRenderHelper.isAnyGauntlet(handsState.mainHandItem);
 		boolean offIsGloves = WardenGlovesRenderHelper.isAnyGauntlet(handsState.offHandItem);
 		if (!mainIsGloves && !offIsGloves) {

@@ -46,13 +46,24 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 	private static final int USE_DURATION_TICKS = 72000;
 	private static final String TAG_NERF_AMMO = "weird_mod_nerf_ammo";
 
+	private static net.minecraft.world.item.component.ChargedProjectiles polymerAimedProjectile;
+
+	private static net.minecraft.world.item.component.ChargedProjectiles getPolymerAimedProjectile() {
+		if (polymerAimedProjectile == null) {
+			polymerAimedProjectile = net.minecraft.world.item.component.ChargedProjectiles.ofNonEmpty(
+					List.of(new ItemStack(Items.ARROW))
+			);
+		}
+		return polymerAimedProjectile;
+	}
+
 	public NerfGunItem(Properties properties) {
 		super(properties);
 	}
 
 	@Override
 	public Item getPolymerItem(ItemStack itemStack, PacketContext context) {
-		return Items.BRICK;
+		return Items.CROSSBOW;
 	}
 
 	@Override
@@ -62,11 +73,10 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 			PacketContext context,
 			HolderLookup.Provider lookup
 	) {
-		if (getLoadedAmmo(stack) > 0) {
-			out.set(DataComponents.CONSUMABLE, WeirdModPolymer.HOLD_NONE_CONSUMABLE);
-		} else {
-			out.remove(DataComponents.CONSUMABLE);
-		}
+		out.remove(DataComponents.CONSUMABLE);
+		out.set(DataComponents.CHARGED_PROJECTILES, getPolymerAimedProjectile());
+		TooltipDisplay tooltip = out.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
+		out.set(DataComponents.TOOLTIP_DISPLAY, tooltip.withHidden(DataComponents.CHARGED_PROJECTILES, true));
 	}
 
 	public static int getLoadedAmmo(ItemStack stack) {
@@ -314,7 +324,9 @@ public class NerfGunItem extends Item implements WeirdPolymerItem {
 		if (level instanceof ServerLevel serverLevel) {
 			fireSingleDart(serverLevel, player, hand, stack, false);
 		}
-		if (getLoadedAmmo(stack) > 0) {
+		boolean singleplayer = !(player instanceof net.minecraft.server.level.ServerPlayer sp)
+				|| WeirdModPolymer.isSingleplayer(sp);
+		if (singleplayer && getLoadedAmmo(stack) > 0) {
 			player.startUsingItem(hand);
 		}
 		return InteractionResult.CONSUME;

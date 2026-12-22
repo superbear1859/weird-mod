@@ -159,11 +159,13 @@ public final class WeirdModSelfTest {
 	) {
 		int passed = 0;
 
-		// Empty Nerf Gun must NOT have CONSUMABLE; loaded Nerf Gun MUST have CONSUMABLE + CUSTOM_MODEL_DATA
+		// Nerf Gun must disguise as a charged Crossbow (for 3rd-person aim tracking) with hidden projectile tooltip + LED data
 		ItemStack nerfGun = new ItemStack(ModItems.NERF_GUN);
 		ItemStack emptyClient = PolymerItemUtils.getPolymerItemStack(nerfGun, TooltipFlag.NORMAL, vanillaCtx, registries);
-		if (emptyClient.get(DataComponents.CONSUMABLE) != null) {
-			failures.add("Empty Nerf Gun should not carry CONSUMABLE component");
+		if (!emptyClient.is(Items.CROSSBOW)
+				|| emptyClient.get(DataComponents.CHARGED_PROJECTILES) == null
+				|| emptyClient.get(DataComponents.CONSUMABLE) != null) {
+			failures.add("Empty Nerf Gun should disguise as charged CROSSBOW without CONSUMABLE");
 		} else {
 			passed++;
 		}
@@ -173,11 +175,11 @@ public final class WeirdModSelfTest {
 		CustomModelData nerfCmd = loadedClient.get(DataComponents.CUSTOM_MODEL_DATA);
 		if (loaded != 10
 				|| NerfGunItem.getLoadedAmmo(nerfGun) != 10
-				|| loadedClient.get(DataComponents.CONSUMABLE) == null
+				|| loadedClient.get(DataComponents.CHARGED_PROJECTILES) == null
 				|| nerfCmd == null
 				|| nerfCmd.floats().isEmpty()
 				|| Math.abs(nerfCmd.floats().getFirst() - 10.0F) > 0.01F) {
-			failures.add("Loaded Nerf Gun missing CONSUMABLE or LED CUSTOM_MODEL_DATA=10 (loaded=" + loaded + ")");
+			failures.add("Loaded Nerf Gun missing CHARGED_PROJECTILES or LED CUSTOM_MODEL_DATA=10 (loaded=" + loaded + ")");
 		} else {
 			passed++;
 		}

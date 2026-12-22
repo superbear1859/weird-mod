@@ -88,11 +88,19 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		if (this.owner.isRemoved() || !this.owner.isAlive()) {
 			return;
 		}
-		// Ensure the player themselves receives the virtual body elements so F5 third-person shows full Weird Guy!
-		if (!WeirdModPolymer.isSingleplayer(this.owner)
-				&& this.owner.connection != null
-				&& !this.getWatchingPlayers().contains(this.owner.connection)) {
-			this.startWatching(this.owner.connection);
+		// Show full Weird Guy body in F5 third-person, but hide from owner's own first-person camera
+		// whenever looking sharply down at the ground so the torso never blocks downward view.
+		// Other players always see the full Weird Guy body at all pitch angles!
+		if (!WeirdModPolymer.isSingleplayer(this.owner) && this.owner.connection != null) {
+			boolean watching = this.getWatchingPlayers().contains(this.owner.connection);
+			float pitch = this.owner.getXRot();
+			if (pitch > 36.0F) {
+				if (watching) {
+					this.stopWatching(this.owner.connection);
+				}
+			} else if (pitch <= 32.0F && !watching) {
+				this.startWatching(this.owner.connection);
+			}
 		}
 		syncPose();
 		super.onTick();
@@ -127,9 +135,9 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		float idleSway = 0.03F * Mth.cos(this.animTick * 0.12F);
 		float limbSwing = Mth.sin(this.walkPhase) * 1.15F * this.walkIntensity;
 
-		// Torso: hangs down from neck pivot at y = 1.375 (1.16 when crouching)
+		// Torso: hangs down from neck pivot at y = 1.32 (1.14 when crouching) cleanly below head mask chin
 		float torsoPitch = crouching ? 0.35F : 0.0F;
-		float torsoY = crouching ? 1.18F : (sitting ? 1.02F : 1.375F);
+		float torsoY = crouching ? 1.14F : (sitting ? 1.00F : 1.32F);
 		placePart(
 				this.torso,
 				bodyRot,
@@ -139,17 +147,42 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 				new Quaternionf().rotateX(torsoPitch)
 		);
 
-		// Right & Left stick arms: hang down (-Y) from shoulder pivot at (±0.18, 1.26, 0).
+		// Right & Left stick arms: hang down (-Y) from shoulder pivot at (±0.18, 1.24, 0).
 		// Note: In entity space facing +Z, player's RIGHT is -X, player's LEFT is +X.
 		// rotateZ(-r) moves -Y outward toward -X (right); rotateX(-p) swings -Y forward toward +Z.
 		float rightArmPitch = -limbSwing;
 		float leftArmPitch = limbSwing;
+		float rightArmYaw = 0.0F;
+		float leftArmYaw = 0.0F;
 		float rightArmRoll = -0.22F - idleSway;
 		float leftArmRoll = 0.22F + idleSway;
 
-		if (this.owner.getMainHandItem().is(ModItems.NERF_GUN)) {
-			rightArmPitch = -1.52F + this.owner.getXRot() * Mth.DEG_TO_RAD;
-			rightArmRoll = -0.04F;
+		boolean holdingNerf = this.owner.getMainHandItem().is(ModItems.NERF_GUN)
+				|| this.owner.getOffhandItem().is(ModItems.NERF_GUN);
+		boolean chargingGauntlet = this.owner.isUsingItem()
+				&& (this.owner.getUseItem().is(ModItems.WARDEN_GLOVES) || this.owner.getUseItem().is(ModItems.BLAZE_GAUNTLETS));
+		if (holdingNerf) {
+			float headRelYaw = -Mth.wrapDegrees(this.owner.getYHeadRot() - this.owner.yBodyRot) * Mth.DEG_TO_RAD;
+			float clampedYaw = Math.clamp(headRelYaw, -0.85F, 0.85F);
+			float aimPitch = this.owner.getXRot() * Mth.DEG_TO_RAD;
+			// Match vanilla AnimationUtils.animateCrossbowHold so stick arms move in lockstep with the Nerf Gun!
+			rightArmPitch = -1.4708F + aimPitch;
+			leftArmPitch = -1.50F + aimPitch;
+			rightArmYaw = clampedYaw + 0.30F;
+			leftArmYaw = clampedYaw - 0.60F;
+			rightArmRoll = -0.02F;
+			leftArmRoll = 0.02F;
+		} else if (chargingGauntlet) {
+			float headRelYaw = -Mth.wrapDegrees(this.owner.getYHeadRot() - this.owner.yBodyRot) * Mth.DEG_TO_RAD;
+			float clampedYaw = Math.clamp(headRelYaw, -0.75F, 0.75F);
+			float tremble = Mth.sin(this.animTick * 1.9F) * 0.05F;
+			float aimPitch = this.owner.getXRot() * Mth.DEG_TO_RAD;
+			rightArmPitch = -1.48F + aimPitch + tremble;
+			leftArmPitch = -1.48F + aimPitch - tremble;
+			rightArmYaw = clampedYaw + 0.18F;
+			leftArmYaw = clampedYaw - 0.18F;
+			rightArmRoll = 0.08F;
+			leftArmRoll = -0.08F;
 		} else if (jetpackFlying) {
 			float flicker = Mth.sin(this.animTick * 1.4F) * 0.08F;
 			rightArmPitch = 0.25F;
@@ -158,14 +191,14 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 			leftArmRoll = 0.48F + flicker;
 		}
 
-		float shoulderY = crouching ? 1.06F : (sitting ? 0.90F : 1.26F);
+		float shoulderY = crouching ? 1.04F : (sitting ? 0.88F : 1.24F);
 		placePart(
 				this.rightArm,
 				bodyRot,
 				-0.18F,
 				shoulderY,
 				0.0F,
-				new Quaternionf().rotateZ(rightArmRoll).rotateX(rightArmPitch)
+				new Quaternionf().rotateY(rightArmYaw).rotateZ(rightArmRoll).rotateX(rightArmPitch)
 		);
 		placePart(
 				this.leftArm,
@@ -173,7 +206,7 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 				0.18F,
 				shoulderY,
 				0.0F,
-				new Quaternionf().rotateZ(leftArmRoll).rotateX(leftArmPitch)
+				new Quaternionf().rotateY(leftArmYaw).rotateZ(leftArmRoll).rotateX(leftArmPitch)
 		);
 
 		// Right & Left stick legs: hang down (-Y) from hip pivot at (±0.085, 0.75, 0)

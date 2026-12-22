@@ -38,8 +38,18 @@ import weird.modid.polymer.WeirdModPolymer;
 public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 	public static final DustParticleOptions BLUE_FOAM_DUST = new DustParticleOptions(0x1E88FF, 1.0F);
 	public static final DustParticleOptions ORANGE_FOAM_DUST = new DustParticleOptions(0xFF6B00, 1.0F);
+	private static ItemStack emptySnowballStack;
 
 	private EntityAttachment polymerAttachment;
+
+	private static ItemStack getEmptySnowballStack() {
+		if (emptySnowballStack == null) {
+			ItemStack stack = new ItemStack(net.minecraft.world.item.Items.PAPER);
+			stack.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, weird.modid.WeirdMod.id("mob/empty"));
+			emptySnowballStack = stack;
+		}
+		return emptySnowballStack.copy();
+	}
 
 	public NerfDartEntity(EntityType<? extends NerfDartEntity> entityType, Level level) {
 		super(entityType, level);
@@ -84,7 +94,9 @@ public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 			data.add(SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
 		}
 		if (initial) {
-			data.add(SynchedEntityData.DataValue.create(itemStackKey, new ItemStack(ModItems.NERF_DART)));
+			// ThrownItemRenderer ignores FLAG_INVISIBLE and draws DATA_ITEM_STACK starting at tick 2;
+			// sending an empty item model hides the 2D billboard completely so only our 3D dart renders!
+			data.add(SynchedEntityData.DataValue.create(itemStackKey, getEmptySnowballStack()));
 		}
 	}
 

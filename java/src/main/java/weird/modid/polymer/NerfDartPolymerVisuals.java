@@ -30,9 +30,10 @@ public final class NerfDartPolymerVisuals extends ElementHolder {
 		this.dart = dart;
 		this.model = new ItemDisplayElement(DART_3D_STACK);
 		this.model.setItemDisplayContext(ItemDisplayContext.NONE);
+		this.model.setScale(new org.joml.Vector3f(1.25F, 1.25F, 1.25F));
 		this.model.setTeleportDuration(1);
 		this.model.setInterpolationDuration(1);
-		this.model.setViewRange(1.2F);
+		this.model.setViewRange(1.4F);
 		this.addElement(this.model);
 		syncOrientation();
 	}

@@ -34,13 +34,13 @@ public abstract class PlayerModelMixin {
 		}
 		HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
 		if (state.rightHandItemStack.is(ModItems.NERF_GUN)) {
-			model.rightArm.xRot = -0.314F + model.head.xRot;
-			model.rightArm.yRot = Math.clamp(model.head.yRot, -0.9F, 0.75F);
+			model.rightArm.xRot = -1.4708F + model.head.xRot;
+			model.rightArm.yRot = Math.clamp(model.head.yRot, -0.9F, 0.75F) - 0.3F;
 			model.rightArm.zRot = 0.0F;
 		}
 		if (state.leftHandItemStack.is(ModItems.NERF_GUN)) {
-			model.leftArm.xRot = -0.314F + model.head.xRot;
-			model.leftArm.yRot = Math.clamp(model.head.yRot, -0.75F, 0.9F);
+			model.leftArm.xRot = -1.4708F + model.head.xRot;
+			model.leftArm.yRot = Math.clamp(model.head.yRot, -0.75F, 0.9F) + 0.3F;
 			model.leftArm.zRot = 0.0F;
 		}
 		JetpackClientController.applyFlightPose(state, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg);

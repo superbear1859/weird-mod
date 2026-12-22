@@ -15,6 +15,7 @@ import weird.modid.command.WeirdModCommands;
 import weird.modid.entity.ModEntities;
 import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.item.BlueDustSprayManager;
+import weird.modid.item.GauntletVisualsManager;
 import weird.modid.item.InvisibleArmorRecipe;
 import weird.modid.item.JetpackManager;
 import weird.modid.item.ModItems;
@@ -52,6 +53,7 @@ public class WeirdMod implements ModInitializer {
 		WeirdArmorManager.register();
 		JetpackManager.register();
 		WeirdGuyMaskManager.register();
+		GauntletVisualsManager.register();
 		WeirdModCommands.register();
 
 		PayloadTypeRegistry.serverboundPlay().register(
