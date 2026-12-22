@@ -23,10 +23,24 @@
           },
           {
             "when": [
-              "firstperson_lefthand",
               "thirdperson_righthand",
               "thirdperson_lefthand"
             ],
+            "model": {
+              "type": "minecraft:condition",
+              "property": "minecraft:using_item",
+              "on_true": {
+                "type": "minecraft:model",
+                "model": "weird-mod:item/blaze_gauntlets_3d_charging"
+              },
+              "on_false": {
+                "type": "minecraft:model",
+                "model": "weird-mod:item/blaze_gauntlets_3d"
+              }
+            }
+          },
+          {
+            "when": "firstperson_lefthand",
             "model": {
               "type": "minecraft:model",
               "model": "weird-mod:item/blaze_gauntlets_3d"

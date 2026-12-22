@@ -7,8 +7,8 @@
   },
   "elements": [
     {
-      "from": [ 3.0, 3.2, 4.5 ],
-      "to": [ 13.0, 15.2, 11.5 ],
+      "from": [ 3.0, 2.4, 4.5 ],
+      "to": [ 13.0, 14.4, 11.5 ],
       "faces": {
         "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#front" },
         "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" },
@@ -19,9 +19,9 @@
       }
     },
     {
-      "from": [ 7.4, 15.0, 3.8 ],
-      "to": [ 8.6, 19.2, 4.9 ],
-      "rotation": { "origin": [ 8.0, 15.2, 4.35 ], "axis": "z", "angle": 45 },
+      "from": [ 7.4, 14.2, 4.0 ],
+      "to": [ 8.6, 18.4, 5.0 ],
+      "rotation": { "origin": [ 8.0, 14.4, 4.5 ], "axis": "z", "angle": 45 },
       "faces": {
         "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
         "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
@@ -32,9 +32,9 @@
       }
     },
     {
-      "from": [ 7.4, 15.0, 3.8 ],
-      "to": [ 8.6, 19.2, 4.9 ],
-      "rotation": { "origin": [ 8.0, 15.2, 4.35 ], "axis": "z", "angle": -45 },
+      "from": [ 7.4, 14.2, 4.0 ],
+      "to": [ 8.6, 18.4, 5.0 ],
+      "rotation": { "origin": [ 8.0, 14.4, 4.5 ], "axis": "z", "angle": -45 },
       "faces": {
         "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
         "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },

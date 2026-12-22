@@ -237,8 +237,9 @@ public class BlazeGauntletsItem extends Item implements WeirdPolymerItem {
 
 		// Alternate left and right gauntlets, converging cleanly on the crosshair target point!
 		double side = (shotIndex % 2 == 0) ? 0.30 : -0.30;
+		double forwardDist = player.getVehicle() != null ? 1.25 : 0.85;
 		Vec3 eye = player.getEyePosition();
-		Vec3 muzzle = eye.add(dir.scale(0.85)).add(right.scale(side)).add(0.0, -0.18, 0.0);
+		Vec3 muzzle = eye.add(dir.scale(forwardDist)).add(right.scale(side)).add(0.0, -0.18, 0.0);
 		Vec3 targetPoint = eye.add(dir.scale(24.0));
 		Vec3 shotDir = targetPoint.subtract(muzzle).normalize();
 

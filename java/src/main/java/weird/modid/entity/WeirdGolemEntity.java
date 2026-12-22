@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -108,7 +109,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	//  - F5 camera distance = 0.34 * (4.0 + 9.5) = 4.59 blocks so the whole Weird Golem stays cleanly framed.
 	private static final double PILOT_SCALE_MODIFIER = -0.66;
 	private static final double PILOT_CAMERA_BONUS = 9.5;
-	private static final double GOLEM_COCKPIT_SCALE = 0.535;
+	public static final double GOLEM_COCKPIT_SCALE = 0.535;
 	private static final double GOLEM_COCKPIT_SEAT_Y = 2.7 * GOLEM_COCKPIT_SCALE;
 
 	private EntityAttachment polymerAttachment;
@@ -362,6 +363,9 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (source.getEntity() != null && this.hasPassenger(source.getEntity())) {
+			return false;
+		}
 		Crackiness.Level previous = this.getCrackiness();
 		boolean hurt = super.hurtServer(level, source, amount);
 		if (hurt && this.getCrackiness() != previous) {
@@ -382,7 +386,11 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		super.tick();
 		if (this.level() instanceof ServerLevel) {
 			if (this.polymerAttachment == null && !this.isRemoved() && this.isAlive()) {
-				this.polymerAttachment = EntityAttachment.ofTicking(new WeirdGolemPolymerVisuals(this), this);
+				WeirdGolemPolymerVisuals visuals = new WeirdGolemPolymerVisuals(this);
+				this.polymerAttachment = EntityAttachment.ofTicking(visuals, this);
+				if (!visuals.getWatchingPlayers().isEmpty()) {
+					visuals.sendPacket(new ClientboundSetPassengersPacket(this));
+				}
 			}
 			syncLiveAttributes();
 
@@ -701,7 +709,8 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 				Vec3 dm = this.getDeltaMovement();
 				this.setDeltaMovement(dm.x, Math.max(dm.y, jumpY), dm.z);
 				this.needsSync = true;
-				this.playSound(SoundEvents.SLIME_JUMP, 0.85F, 0.85F);
+				this.playSound(SoundEvents.IRON_GOLEM_STEP, 0.9F, 0.85F);
+				this.playSound(SoundEvents.COPPER_BULB_TURN_ON, 0.45F, 1.15F);
 			} else if (this.isInWater()) {
 				Vec3 dm = this.getDeltaMovement();
 				this.setDeltaMovement(dm.x, Math.max(dm.y, 0.25), dm.z);

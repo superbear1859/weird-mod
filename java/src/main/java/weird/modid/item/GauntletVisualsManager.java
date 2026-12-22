@@ -54,9 +54,14 @@ public final class GauntletVisualsManager {
 			boolean offWarden = off.is(ModItems.WARDEN_GLOVES);
 			boolean offBlaze = off.is(ModItems.BLAZE_GAUNTLETS);
 
+			// While actively charging gauntlets, thirdperson *_3d_charging renders BOTH gloves natively via
+			// ItemInHandLayer (zero first-person ghosting and 240 FPS arm lock); only show virtual offhand when idle/moving.
+			boolean chargingGauntlet = player.isUsingItem()
+					&& (player.getUseItem().is(ModItems.WARDEN_GLOVES) || player.getUseItem().is(ModItems.BLAZE_GAUNTLETS));
 			// Show companion gauntlet only when one hand holds a gauntlet and the other hand is empty
-			boolean needCompanion = ((mainWarden || mainBlaze) && off.isEmpty())
-					|| ((offWarden || offBlaze) && main.isEmpty());
+			boolean needCompanion = !chargingGauntlet
+					&& (((mainWarden || mainBlaze) && off.isEmpty())
+							|| ((offWarden || offBlaze) && main.isEmpty()));
 			if (!needCompanion) {
 				cleanup(id);
 				continue;

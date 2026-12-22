@@ -273,7 +273,7 @@ public class WardenGlovesItem extends Item implements WeirdPolymerItem {
 		List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, searchBox, LivingEntity::isAlive);
 		int hits = 0;
 		for (LivingEntity target : candidates) {
-			if (target.getUUID().equals(player.getUUID())) {
+			if (target.getUUID().equals(player.getUUID()) || target == player.getVehicle()) {
 				continue;
 			}
 			if (target instanceof Player otherPlayer && (otherPlayer.isCreative() || otherPlayer.isSpectator())) {

@@ -72,6 +72,7 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 	private static ItemStack createModelStack(String modelPath) {
 		ItemStack stack = new ItemStack(Items.PAPER);
 		stack.set(DataComponents.ITEM_MODEL, WeirdMod.id(modelPath));
+		stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		return stack;
 	}
 
@@ -182,8 +183,8 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 		Quaternionf worldRot = new Quaternionf(bodyRot).mul(armRot).mul(modelFlip);
 		Vector3f worldOffset = totalLocal.rotate(bodyRot);
 
-		float scale = weirdGuy ? 0.78F : 1.0F;
-		if (Math.abs(scale - this.lastScale) > 0.01F) {
+		float scale = 0.9375F * this.owner.getScale();
+		if (Math.abs(scale - this.lastScale) > 0.005F) {
 			this.lastScale = scale;
 			this.glove.setScale(new Vector3f(scale, scale, scale));
 		}

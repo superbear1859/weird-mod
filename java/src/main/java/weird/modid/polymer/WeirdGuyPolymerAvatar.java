@@ -253,9 +253,9 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		float idleSway = 0.03F * Mth.cos(this.animTick * 0.12F);
 		float limbSwing = Mth.sin(this.walkPhase) * 1.15F * this.walkIntensity;
 
-		// 2. Torso: hangs down from neck pivot at y = 1.32 (1.14 when crouching) cleanly below head chin
+		// 2. Torso: hangs down from neck pivot at y = 1.32 (1.10 when crouching) with neck extending into head
 		float torsoPitch = crouching ? 0.35F : 0.0F;
-		float torsoY = (crouching ? 1.14F : (sitting ? 1.00F : 1.32F)) - riderBaseY;
+		float torsoY = (crouching ? 1.10F : (sitting ? 1.00F : 1.32F)) - riderBaseY;
 		placePart(
 				this.torso,
 				bodyRot,
@@ -293,9 +293,10 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		float aimPitch = this.owner.getXRot() * Mth.DEG_TO_RAD;
 
 		if (!rightHasNerf && !leftHasNerf && chargingGauntlet) {
-			float tremble = Mth.sin(this.animTick * 1.9F) * 0.04F;
-			rightArmPitch = -1.5707964F + aimPitch + tremble;
-			leftArmPitch = -1.5707964F + aimPitch - tremble;
+			// Angle stick arms forward below first-person FOV (49+ deg below look ray) so they never pop into 1st-person view.
+			float tremble = Mth.sin(this.animTick * 1.9F) * 0.03F;
+			rightArmPitch = -1.10F + aimPitch + tremble;
+			leftArmPitch = -1.10F + aimPitch - tremble;
 			rightArmYaw = headRelYaw + 0.10F;
 			leftArmYaw = headRelYaw - 0.10F;
 			rightArmRoll = 0.0F;
