@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      sync_allowlist_only:
+        description: 'Sync MC_WHITELIST / MC_OPS live without rebuilding or restarting the server'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,6 +16,7 @@ permissions:
 jobs:
   build-java:
     name: Build Java Edition (Fabric 26.4.1)
+    if: github.event_name != 'workflow_dispatch' || !inputs.sync_allowlist_only
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -42,6 +48,7 @@ jobs:
 
   build-bedrock:
     name: Validate & Package Bedrock Edition
+    if: github.event_name != 'workflow_dispatch' || !inputs.sync_allowlist_only
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -88,7 +95,13 @@ jobs:
   deploy-java-gcp:
     name: Deploy Java Mod to GCP VM (WIF + IAP)
     needs: build-java
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'push' && needs.build-java.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && (needs.build-java.result == 'success' || (inputs.sync_allowlist_only && needs.build-java.result == 'skipped')))
+      )
     runs-on: ubuntu-24.04
     concurrency:
       group: deploy-java-gcp
@@ -119,42 +132,52 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
+          SYNC_ONLY: ${{ inputs.sync_allowlist_only || false }}
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
         run: |
+          if [ "$SYNC_ONLY" = "true" ]; then
+            echo "deploy_jar=false" >> "$GITHUB_OUTPUT"
+            echo "sync_access=true" >> "$GITHUB_OUTPUT"
+            echo "Allowlist/OP sync-only mode — skipping jar deploy and server restart."
+            exit 0
+          fi
           if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "deploy_jar=true" >> "$GITHUB_OUTPUT"
+            echo "sync_access=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           CHANGED="$(gh api "repos/${REPO}/compare/${BEFORE_SHA}...${AFTER_SHA}" --jq '.files[].filename')"
           if printf '%s\n' "$CHANGED" | grep -q '^java/'; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "deploy_jar=true" >> "$GITHUB_OUTPUT"
+            echo "sync_access=true" >> "$GITHUB_OUTPUT"
           else
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "No changes under java/ — skipping live server restart."
+            echo "deploy_jar=false" >> "$GITHUB_OUTPUT"
+            echo "sync_access=false" >> "$GITHUB_OUTPUT"
+            echo "No changes under java/ — skipping live server deploy."
           fi
 
       - name: Checkout repository
-        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true'
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy_jar == 'true'
         uses: actions/checkout@v4
 
       - name: Authenticate to Google Cloud (WIF)
-        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true'
+        if: steps.check.outputs.configured == 'true' && (steps.changes.outputs.deploy_jar == 'true' || steps.changes.outputs.sync_access == 'true')
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
 
       - name: Setup gcloud CLI
-        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true'
+        if: steps.check.outputs.configured == 'true' && (steps.changes.outputs.deploy_jar == 'true' || steps.changes.outputs.sync_access == 'true')
         uses: google-github-actions/setup-gcloud@v3
         with:
           project_id: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
 
       - name: Check GCP VM status
         id: vm
-        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true'
+        if: steps.check.outputs.configured == 'true' && (steps.changes.outputs.deploy_jar == 'true' || steps.changes.outputs.sync_access == 'true')
         env:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
@@ -172,15 +195,116 @@ jobs:
             echo "VM is not RUNNING — skipping live deploy. Start the VM and re-run this workflow when ready."
           fi
 
+      - name: Sync allowlist & OPs via IAP (live, no restart)
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.sync_access == 'true' && steps.vm.outputs.running == 'true'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          MC_WHITELIST: ${{ secrets.MC_WHITELIST }}
+          MC_OPS: ${{ secrets.MC_OPS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MC_WHITELIST:-}" ] && [ -z "${MC_OPS:-}" ]; then
+            echo "MC_WHITELIST and MC_OPS secrets are not set — skipping access sync."
+            exit 0
+          fi
+
+          PAYLOAD="$(python3 - <<'PY'
+          import json, os, re, sys
+
+          def parse_names(raw, label):
+              if not raw or not raw.strip():
+                  return None
+              names = [n for n in re.split(r'[\s,;]+', raw.strip()) if n]
+              seen = {}
+              for n in names:
+                  if not re.fullmatch(r'[A-Za-z0-9_]{3,16}', n):
+                      print(f"Invalid Minecraft username in {label} secret (must be 3-16 chars: letters, digits, _).", file=sys.stderr)
+                      sys.exit(1)
+                  seen.setdefault(n.lower(), n)
+              return list(seen.values())
+
+          print(json.dumps({
+              "whitelist": parse_names(os.environ.get("MC_WHITELIST", ""), "MC_WHITELIST"),
+              "ops": parse_names(os.environ.get("MC_OPS", ""), "MC_OPS"),
+          }))
+          PY
+          )"
+
+          REMOTE_PY='
+          import json, os, subprocess, sys
+
+          payload = json.loads(sys.stdin.read())
+          state = subprocess.run(
+              ["docker", "inspect", "-f", "{{.State.Running}}", "weird-mod-java"],
+              capture_output=True, text=True
+          )
+          if state.returncode != 0 or state.stdout.strip() != "true":
+              print("Container weird-mod-java is not running — skipping live RCON sync.")
+              sys.exit(0)
+
+          def rcon(*args):
+              res = subprocess.run(
+                  ["docker", "exec", "weird-mod-java", "rcon-cli", *args],
+                  capture_output=True, text=True
+              )
+              if res.returncode != 0:
+                  print(f"rcon-cli command failed (exit {res.returncode})", file=sys.stderr)
+                  sys.exit(res.returncode)
+
+          def read_names(path):
+              if not os.path.exists(path):
+                  return {}
+              with open(path, "r", encoding="utf-8") as f:
+                  entries = json.load(f)
+              return {e["name"].lower(): e["name"] for e in entries if isinstance(e, dict) and e.get("name")}
+
+          wl = payload.get("whitelist")
+          if wl is not None:
+              current = read_names("/opt/weird-mod/data/whitelist.json")
+              desired = {n.lower(): n for n in wl}
+              to_add = [n for k, n in desired.items() if k not in current]
+              to_remove = [n for k, n in current.items() if k not in desired]
+              for n in to_add:
+                  rcon("whitelist", "add", n)
+              for n in to_remove:
+                  rcon("whitelist", "remove", n)
+              if to_add or to_remove:
+                  rcon("whitelist", "reload")
+              print(f"Allowlist synced: +{len(to_add)} added, -{len(to_remove)} removed ({len(desired)} total)")
+
+          ops = payload.get("ops")
+          if ops is not None:
+              current = read_names("/opt/weird-mod/data/ops.json")
+              desired = {n.lower(): n for n in ops}
+              to_add = [n for k, n in desired.items() if k not in current]
+              to_remove = [n for k, n in current.items() if k not in desired]
+              for n in to_add:
+                  rcon("op", n)
+              for n in to_remove:
+                  rcon("deop", n)
+              print(f"OPs synced: +{len(to_add)} added, -{len(to_remove)} removed ({len(desired)} total)")
+          '
+
+          REMOTE_B64="$(printf '%s' "$REMOTE_PY" | base64 -w0)"
+          printf '%s\n' "$PAYLOAD" | gcloud compute ssh "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet \
+            --command="sudo python3 -c \"import base64; exec(base64.b64decode('${REMOTE_B64}').decode())\""
+
       - name: Download built Java mod jar
-        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true' && steps.vm.outputs.running == 'true'
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy_jar == 'true' && steps.vm.outputs.running == 'true'
         uses: actions/download-artifact@v4
         with:
           name: weird-mod-java
           path: dist-java
 
       - name: Upload jar via IAP & update Minecraft container
-        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy == 'true' && steps.vm.outputs.running == 'true'
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy_jar == 'true' && steps.vm.outputs.running == 'true'
         env:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
