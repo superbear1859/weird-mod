@@ -130,6 +130,10 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Checkout repository
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
       - name: Authenticate to Google Cloud (WIF)
         if: steps.check.outputs.configured == 'true'
         uses: google-github-actions/auth@v3
@@ -162,10 +166,6 @@ jobs:
             echo "running=false" >> "$GITHUB_OUTPUT"
             echo "VM is not RUNNING — skipping live deploy. Start the VM and re-run this workflow when ready."
           fi
-
-      - name: Checkout repository
-        if: steps.check.outputs.configured == 'true' && steps.vm.outputs.running == 'true'
-        uses: actions/checkout@v4
 
       - name: Setup Java 25
         if: steps.check.outputs.configured == 'true' && steps.vm.outputs.running == 'true'
