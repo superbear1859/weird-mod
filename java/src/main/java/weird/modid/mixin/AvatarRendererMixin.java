@@ -92,7 +92,7 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 		return mc.player != null && mc.player.getVehicle() instanceof WeirdGolemEntity;
 	}
 
-	@Inject(method = "renderRightHand", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "submitRightHand", at = @At("HEAD"), cancellable = true)
 	private void weirdMod$renderRightStickHand(
 			PoseStack poseStack,
 			SubmitNodeCollector submitNodeCollector,
@@ -110,7 +110,7 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 		}
 	}
 
-	@Inject(method = "renderLeftHand", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "submitLeftHand", at = @At("HEAD"), cancellable = true)
 	private void weirdMod$renderLeftStickHand(
 			PoseStack poseStack,
 			SubmitNodeCollector submitNodeCollector,
@@ -128,7 +128,7 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 		}
 	}
 
-	@Inject(method = "renderRightHand", at = @At("TAIL"))
+	@Inject(method = "submitRightHand", at = @At("TAIL"))
 	private void weirdMod$renderRightStandardGlove(
 			PoseStack poseStack,
 			SubmitNodeCollector submitNodeCollector,
@@ -155,7 +155,7 @@ public abstract class AvatarRendererMixin<AvatarlikeEntity extends Avatar & Clie
 		}
 	}
 
-	@Inject(method = "renderLeftHand", at = @At("TAIL"))
+	@Inject(method = "submitLeftHand", at = @At("TAIL"))
 	private void weirdMod$renderLeftStandardGlove(
 			PoseStack poseStack,
 			SubmitNodeCollector submitNodeCollector,

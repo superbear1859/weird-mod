@@ -49,7 +49,7 @@ public class HyperCreeperRenderer
 			float scale
 	) {
 		super.setupRotations(state, poseStack, bodyRot, scale);
-		float s = Mth.clamp(state.swimProgress, 0.0F, 1.0F);
+		float s = Math.clamp(state.swimProgress, 0.0F, 1.0F);
 		float swim = s * s * (3.0F - 2.0F * s);
 		if (swim > 0.001F) {
 			poseStack.translate(0.0F, 0.52F * swim, 0.45F * swim);
@@ -63,7 +63,7 @@ public class HyperCreeperRenderer
 		float g = state.swelling;
 		if (g > 0.0F) {
 			float h = 1.0F + Mth.sin(g * 100.0F) * g * 0.01F;
-			g = Mth.clamp(g, 0.0F, 1.0F);
+			g = Math.clamp(g, 0.0F, 1.0F);
 			g *= g;
 			g *= g;
 			float i = (1.0F + g * 0.4F) * h;
@@ -85,7 +85,7 @@ public class HyperCreeperRenderer
 	protected float getWhiteOverlayProgress(HyperCreeperRenderState state) {
 		float g = state.swelling;
 		if (g > 0.0F) {
-			return (int) (g * 10.0F) % 2 == 0 ? 0.0F : Mth.clamp(g, 0.5F, 1.0F);
+			return (int) (g * 10.0F) % 2 == 0 ? 0.0F : Math.clamp(g, 0.5F, 1.0F);
 		}
 		if (state.charged) {
 			return ((int) (state.ageInTicks * 0.5F)) % 3 == 0 ? 0.45F : 0.0F;

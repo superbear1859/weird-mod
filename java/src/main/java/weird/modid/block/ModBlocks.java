@@ -5,7 +5,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -26,7 +26,7 @@ public final class ModBlocks {
 							.setId(FIRE_TNT_KEY)
 							.mapColor(MapColor.COLOR_ORANGE)
 							.instabreak()
-							.sound(SoundType.GRASS)
+							.sound(BlockSoundSets.GRASS)
 							.lightLevel(state -> 7)
 			)
 	);

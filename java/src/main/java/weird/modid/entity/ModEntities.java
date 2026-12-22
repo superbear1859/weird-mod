@@ -49,7 +49,7 @@ public final class ModEntities {
 					.sized(0.5F, 0.5F)
 					.eyeHeight(0.13F)
 					.clientTrackingRange(4)
-					.updateInterval(20)
+					.updateInterval(10)
 					.build(NERF_DART_KEY)
 	);
 

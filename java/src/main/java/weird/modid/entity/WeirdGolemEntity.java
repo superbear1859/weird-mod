@@ -698,7 +698,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		target.push(dir.x * 1.1 * power, Math.min(0.85 * power, 1.8), dir.z * 1.1 * power);
 		target.syncVelocity = true;
 
-		this.playSound(SoundEvents.COPPER_BULB_HIT, 1.0F, 0.9F);
+		SoundEvents.COPPER_BULB.hitSound().ifPresent(sound -> this.playSound(sound.value(), 1.0F, 0.9F));
 		double ty = target.getY() + target.getBbHeight() * 0.5;
 		level.sendParticles(ParticleTypes.GUST, target.getX(), ty, target.getZ(), 2, 0.3, 0.3, 0.3, 0.04);
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), ty, target.getZ(), 14, 0.4, 0.4, 0.4, 0.12);
@@ -833,7 +833,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 	@Override
 	protected void playStepSound(BlockPos pos, BlockState blockState) {
-		this.playSound(SoundEvents.COPPER_BULB_STEP, 0.6F, 0.9F);
+		SoundEvents.COPPER_BULB.stepSound().ifPresent(sound -> this.playSound(sound.value(), 0.6F, 0.9F));
 	}
 
 	@Override

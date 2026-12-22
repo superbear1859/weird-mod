@@ -6,7 +6,7 @@ on:
 
 jobs:
   build-java:
-    name: Build Java Edition (Fabric 26.3)
+    name: Build Java Edition (Fabric 26.4.1)
     runs-on: ubuntu-24.04
     defaults:
       run:

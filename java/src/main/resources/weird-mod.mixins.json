@@ -11,7 +11,8 @@
 		"PlayerMixin",
 		"PrimedTntAccessor",
 		"ServerCommonPacketListenerImplAccessor",
-		"ServerGamePacketListenerImplMixin"
+		"ServerGamePacketListenerImplMixin",
+		"ThrowableItemProjectileAccessor"
 	],
 	"client": [
 		"AbstractClientPlayerMixin",

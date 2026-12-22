@@ -178,12 +178,12 @@ public class WeirdGuyModel extends EntityModel<AvatarRenderState> {
 		if (!state.isPassenger) {
 			if (state.rightHandItemStack.is(ModItems.NERF_GUN)) {
 				rightArm.xRot = -1.52F + head.xRot;
-				rightArm.yRot = Mth.clamp(head.yRot, -0.9F, 0.75F);
+				rightArm.yRot = Math.clamp(head.yRot, -0.9F, 0.75F);
 				rightArm.zRot = 0.0F;
 			}
 			if (state.leftHandItemStack.is(ModItems.NERF_GUN)) {
 				leftArm.xRot = -1.52F + head.xRot;
-				leftArm.yRot = Mth.clamp(head.yRot, -0.75F, 0.9F);
+				leftArm.yRot = Math.clamp(head.yRot, -0.75F, 0.9F);
 				leftArm.zRot = 0.0F;
 			}
 		}

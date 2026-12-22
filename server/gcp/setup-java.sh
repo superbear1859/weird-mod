@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Idempotent Google Cloud Shell setup script for Weird Mod (Java Edition, Fabric 26.3).
+# Idempotent Google Cloud Shell setup script for Weird Mod (Java Edition, Fabric 26.4.1).
 # Provisions:
 #   - Workload Identity Pool + GitHub OIDC Provider (locked to superbear1859/weird-mod on main)
 #   - Least-privilege deploy Service Account (no stored keys)
 #   - Firewall rules: public port 22 DENIED, SSH allowed ONLY via Google IAP (35.235.240.0/20), TCP 25565 open
 #   - Compute Engine VM (Ubuntu 24.04, Standard Network Tier, ephemeral IPv4, OS Login, no attached SA)
-#   - Docker + itzg/minecraft-server:java25 (Fabric 26.3 + Fabric API + allowlist + allow-flight for Jetpack)
+#   - Docker + itzg/minecraft-server:java25 (Fabric 26.4.1 + Fabric API + allowlist + allow-flight for Jetpack)
 #
 # Usage (in Google Cloud Shell):
 #   bash setup-java.sh
@@ -48,7 +48,7 @@ PROVIDER_ID="${PROVIDER_ID:-github-provider}"
 SA_NAME="${SA_NAME:-weird-mod-deployer}"
 VM_TAG="${VM_TAG:-weird-mod-mc}"
 
-MC_VERSION="${MC_VERSION:-26.3}"
+MC_VERSION="${MC_VERSION:-26.4.1}"
 FABRIC_LOADER_VERSION="${FABRIC_LOADER_VERSION:-0.20.1}"
 MC_MODE="${MC_MODE:-survival}"
 MC_DIFFICULTY="${MC_DIFFICULTY:-normal}"
@@ -248,7 +248,7 @@ gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --condition=None \
   --quiet >/dev/null
 
-# --- 7. Bootstrap Docker + Fabric 26.3 container over IAP SSH ---
+# --- 7. Bootstrap Docker + Fabric 26.4.1 container over IAP SSH ---
 echo "[7/7] Waiting for IAP SSH and bootstrapping Docker + Fabric ${MC_VERSION}..."
 for i in $(seq 1 24); do
   if gcloud compute ssh "$VM_NAME" \

@@ -88,7 +88,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew build --no-daemon
 
-      - name: Upload jar via IAP & restart Minecraft container
+      - name: Upload jar via IAP & update Minecraft container
         if: steps.check.outputs.configured == 'true' && steps.vm.outputs.running == 'true'
         env:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
@@ -107,7 +107,14 @@ jobs:
             exit 1
           fi
 
-          echo "Uploading ${JAR_NAME} to ${VM_NAME} via IAP..."
+          MC_VERSION="$(sed -n 's/^minecraft_version=//p' java/gradle.properties | tr -d '[:space:]')"
+          LOADER_VERSION="$(sed -n 's/^loader_version=//p' java/gradle.properties | tr -d '[:space:]')"
+          if [[ ! "$MC_VERSION" =~ ^[0-9A-Za-z._-]+$ ]] || [[ ! "$LOADER_VERSION" =~ ^[0-9A-Za-z._-]+$ ]]; then
+            echo "Invalid minecraft_version (${MC_VERSION}) or loader_version (${LOADER_VERSION}) in java/gradle.properties" >&2
+            exit 1
+          fi
+
+          echo "Uploading ${JAR_NAME} (Minecraft ${MC_VERSION}, Fabric Loader ${LOADER_VERSION}) to ${VM_NAME} via IAP..."
           gcloud compute scp "$JAR_PATH" "${VM_NAME}:/tmp/${JAR_NAME}" \
             --project="$PROJECT_ID" \
             --zone="$ZONE" \
@@ -115,7 +122,7 @@ jobs:
             --ssh-key-expire-after=10m \
             --quiet
 
-          echo "Installing jar and restarting weird-mod-java container..."
+          echo "Installing jar, syncing server version (${MC_VERSION}), and restarting weird-mod-java container..."
           gcloud compute ssh "$VM_NAME" \
             --project="$PROJECT_ID" \
             --zone="$ZONE" \
@@ -123,14 +130,36 @@ jobs:
             --ssh-key-expire-after=10m \
             --quiet \
             --command="set -euo pipefail
+              COMPOSE_FILE=/opt/weird-mod/docker-compose.yml
               sudo mkdir -p /opt/weird-mod/data/mods
               sudo rm -f /opt/weird-mod/data/mods/weird-mod-*.jar
               sudo mv '/tmp/${JAR_NAME}' '/opt/weird-mod/data/mods/${JAR_NAME}'
               sudo chown 1000:1000 '/opt/weird-mod/data/mods/${JAR_NAME}'
               sudo chmod 644 '/opt/weird-mod/data/mods/${JAR_NAME}'
-              if sudo docker compose -f /opt/weird-mod/docker-compose.yml ps --status running --quiet | grep -q .; then
-                sudo docker compose -f /opt/weird-mod/docker-compose.yml restart
+
+              COMPOSE_CHANGED=false
+              if [ -f \"\$COMPOSE_FILE\" ]; then
+                CURRENT_MC=\"\$(sed -n 's/^[[:space:]]*VERSION:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"\$COMPOSE_FILE\" | head -n 1)\"
+                CURRENT_LOADER=\"\$(sed -n 's/^[[:space:]]*FABRIC_LOADER_VERSION:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"\$COMPOSE_FILE\" | head -n 1)\"
+                if [ \"\$CURRENT_MC\" != '${MC_VERSION}' ] || [ \"\$CURRENT_LOADER\" != '${LOADER_VERSION}' ]; then
+                  echo \"Updating container from MC \${CURRENT_MC:-unknown} / Loader \${CURRENT_LOADER:-unknown} -> MC ${MC_VERSION} / Loader ${LOADER_VERSION}...\"
+                  sudo sed -i -E \
+                    -e 's|^([[:space:]]*VERSION:[[:space:]]*\")[^\"]*(\".*)|\1${MC_VERSION}\2|' \
+                    -e 's|^([[:space:]]*FABRIC_LOADER_VERSION:[[:space:]]*\")[^\"]*(\".*)|\1${LOADER_VERSION}\2|' \
+                    -e 's|^([[:space:]]*MOTD:[[:space:]]*\"Weird Mod \(Fabric )[^)]*(\)\".*)|\1${MC_VERSION}\2|' \
+                    \"\$COMPOSE_FILE\"
+                  if [ \"\$CURRENT_MC\" != '${MC_VERSION}' ]; then
+                    sudo rm -f /opt/weird-mod/data/mods/fabric-api-*.jar
+                  fi
+                  COMPOSE_CHANGED=true
+                fi
+              fi
+
+              if [ \"\$COMPOSE_CHANGED\" = true ]; then
+                sudo docker compose -f \"\$COMPOSE_FILE\" up -d
+              elif sudo docker compose -f \"\$COMPOSE_FILE\" ps --status running --quiet | grep -q .; then
+                sudo docker compose -f \"\$COMPOSE_FILE\" restart
               else
-                sudo docker compose -f /opt/weird-mod/docker-compose.yml up -d
+                sudo docker compose -f \"\$COMPOSE_FILE\" up -d
               fi"
-          echo "Deployed ${JAR_NAME} to GCP VM ${VM_NAME}!"
+          echo "Deployed ${JAR_NAME} (Minecraft ${MC_VERSION}) to GCP VM ${VM_NAME}!"

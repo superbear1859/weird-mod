@@ -320,7 +320,7 @@ public class HyperCreeperEntity extends Monster implements PolymerEntity {
 			return 0.0F;
 		}
 		float remaining = Mth.lerp(partialTick, (float) this.prevClientSwingTicks, (float) this.clientSwingTicks);
-		return Mth.clamp(1.0F - (remaining / (float) MAX_SWING_TICKS), 0.0F, 1.0F);
+		return Math.clamp(1.0F - (remaining / (float) MAX_SWING_TICKS), 0.0F, 1.0F);
 	}
 
 	@Override
@@ -630,7 +630,7 @@ public class HyperCreeperEntity extends Monster implements PolymerEntity {
 		}
 
 		this.oldSwell = this.swell;
-		this.swell = Mth.clamp(this.swell + this.getSwellDir(), 0, MAX_SWELL);
+		this.swell = Math.clamp(this.swell + this.getSwellDir(), 0, MAX_SWELL);
 
 		super.tick();
 

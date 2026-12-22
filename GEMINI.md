@@ -2,7 +2,7 @@
 
 This repository contains both editions of **Weird Mod** (`superbear1859`):
 
-- **Java Edition (Fabric 26.3):** Follow [`java/GEMINI.md`](java/GEMINI.md) when editing anything inside `java/`.
+- **Java Edition (Fabric 26.4.1):** Follow [`java/GEMINI.md`](java/GEMINI.md) when editing anything inside `java/`.
 - **Bedrock Edition (Add-On):** Follow [`bedrock/GEMINI.md`](bedrock/GEMINI.md) when editing anything inside `bedrock/`.
 - **Server Hosting & Vanilla-Client Roadmap:** See [`docs/SERVER_HOSTING_PLAN.md`](docs/SERVER_HOSTING_PLAN.md) for the Polymer server-side vanilla-client plan and automated GitHub Actions deployment workflow.
 

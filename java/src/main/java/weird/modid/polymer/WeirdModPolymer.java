@@ -18,7 +18,6 @@ import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
@@ -26,7 +25,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
@@ -42,7 +40,7 @@ import weird.modid.item.ModItems;
 import weird.modid.mixin.ServerCommonPacketListenerImplAccessor;
 
 /**
- * Coordinates Polymer server-side compatibility so 100% vanilla Minecraft 26.3 clients can join
+ * Coordinates Polymer server-side compatibility so 100% vanilla Minecraft 26.4.1 clients can join
  * dedicated servers while local singleplayer sessions keep native modded rendering and controls.
  */
 public final class WeirdModPolymer {
@@ -59,7 +57,7 @@ public final class WeirdModPolymer {
 	public static final Consumable HOLD_NONE_CONSUMABLE = Consumable.builder()
 			.consumeSeconds(3600.0F)
 			.animation(ItemUseAnimation.NONE)
-			.sound(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EMPTY))
+			.noSound()
 			.hasConsumeParticles(false)
 			.build();
 
@@ -70,7 +68,7 @@ public final class WeirdModPolymer {
 	public static final Consumable HOLD_BOW_CONSUMABLE = Consumable.builder()
 			.consumeSeconds(3600.0F)
 			.animation(ItemUseAnimation.BOW)
-			.sound(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EMPTY))
+			.noSound()
 			.hasConsumeParticles(false)
 			.build();
 

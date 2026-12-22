@@ -133,7 +133,7 @@ public final class WardenGlovesRenderHelper {
 		}
 		if (isChargingGloves(state)) {
 			float tremble = Mth.sin(state.ageInTicks * 1.9F) * 0.055F;
-			float yawClamped = Mth.clamp(head.yRot, -0.75F, 0.75F);
+			float yawClamped = Math.clamp(head.yRot, -0.75F, 0.75F);
 			rightArm.xRot = -1.52F + head.xRot + tremble;
 			leftArm.xRot = -1.52F + head.xRot - tremble;
 			rightArm.yRot = yawClamped - 0.18F;

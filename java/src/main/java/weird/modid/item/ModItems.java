@@ -86,14 +86,14 @@ public final class ModItems {
 			"weird_golem_spawn_egg",
 			properties -> new WeirdSpawnEggItem(
 					Items.IRON_GOLEM_SPAWN_EGG,
-					properties.spawnEgg(ModEntities.WEIRD_GOLEM).rarity(Rarity.EPIC)
+					properties.spawns(ModEntities.WEIRD_GOLEM).rarity(Rarity.EPIC)
 			)
 	);
 	public static final Item HYPER_CREEPER_SPAWN_EGG = registerItem(
 			"hyper_creeper_spawn_egg",
 			properties -> new WeirdSpawnEggItem(
 					Items.CREEPER_SPAWN_EGG,
-					properties.spawnEgg(ModEntities.HYPER_CREEPER).rarity(Rarity.EPIC)
+					properties.spawns(ModEntities.HYPER_CREEPER).rarity(Rarity.EPIC)
 			)
 	);
 	public static final Item NERF_GUN = registerItem(

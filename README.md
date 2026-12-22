@@ -1,10 +1,10 @@
 # Weird Mod (Java + Bedrock)
 
-A playful Minecraft mod and add-on by **superbear1859** featuring custom wands, cosmic weapons, wearable 3D gadgets, chaotic armor, transforming mobs, and giant mechs — built for both **Minecraft Java Edition (Fabric 26.3)** and **Minecraft Bedrock Edition (iPad, Switch, Windows, Realms & Dedicated Servers)**.
+A playful Minecraft mod and add-on by **superbear1859** featuring custom wands, cosmic weapons, wearable 3D gadgets, chaotic armor, transforming mobs, and giant mechs — built for both **Minecraft Java Edition (Fabric 26.4.1)** and **Minecraft Bedrock Edition (iPad, Switch, Windows, Realms & Dedicated Servers)**.
 
 ## Repository Layout
 
-- [`java/`](java/) — **Minecraft Java Edition** (`26.3`, Fabric Loader, Fabric API, Java 25)
+- [`java/`](java/) — **Minecraft Java Edition** (`26.4.1`, Fabric Loader, Fabric API, Java 25)
 - [`bedrock/`](bedrock/) — **Minecraft Bedrock Edition** Add-On (`BP/`, `RP/`, `SP/`, zero Experimental toggles required)
 - [`docs/SERVER_HOSTING_PLAN.md`](docs/SERVER_HOSTING_PLAN.md) — Server hosting recommendations, vanilla-client compatibility plan (Polymer + BDS), and automated GitHub Actions deployment for remote agents
 
@@ -41,7 +41,7 @@ zip -r -X WeirdMod.mcaddon BP RP SP -x "*.DS_Store"
 ## Server Hosting & Remote-Agent Auto-Deploy
 
 See [`docs/SERVER_HOSTING_PLAN.md`](docs/SERVER_HOSTING_PLAN.md) for:
-- Recommended hosting providers with **Java 25 + Fabric 26.3 + API auto-deploy**
+- Recommended hosting providers with **Java 25 + Fabric 26.4.1 + API auto-deploy**
 - How to let **plain vanilla Minecraft players** connect without installing mods
 - How to connect **GitHub Actions** (`.github/workflows/deploy-server.yml`) so pushes from a remote agent automatically update and restart the live server
 

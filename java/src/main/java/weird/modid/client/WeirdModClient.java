@@ -2,6 +2,7 @@ package weird.modid.client;
 
 import eu.pb4.polymer.networking.api.client.PolymerClientNetworking;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.TntRenderer;
@@ -20,11 +21,28 @@ public class WeirdModClient implements ClientModInitializer {
 				WeirdModPolymer.CLIENT_SYNC_METADATA,
 				ByteTag.valueOf((byte) 1)
 		);
-		EntityRenderers.register(ModEntities.WEIRD_GOLEM, WeirdGolemRenderer::new);
-		EntityRenderers.register(ModEntities.NERF_DART, NerfDartRenderer::new);
-		EntityRenderers.register(ModEntities.HYPER_CREEPER, HyperCreeperRenderer::new);
-		EntityRenderers.register(ModEntities.PRIMED_FIRE_TNT, TntRenderer::new);
 		EntityRenderers.register(
+				BuiltInClientRegistries.ENTITY_RENDERER,
+				ModEntities.WEIRD_GOLEM,
+				WeirdGolemRenderer::new
+		);
+		EntityRenderers.register(
+				BuiltInClientRegistries.ENTITY_RENDERER,
+				ModEntities.NERF_DART,
+				NerfDartRenderer::new
+		);
+		EntityRenderers.register(
+				BuiltInClientRegistries.ENTITY_RENDERER,
+				ModEntities.HYPER_CREEPER,
+				HyperCreeperRenderer::new
+		);
+		EntityRenderers.register(
+				BuiltInClientRegistries.ENTITY_RENDERER,
+				ModEntities.PRIMED_FIRE_TNT,
+				TntRenderer::new
+		);
+		EntityRenderers.register(
+				BuiltInClientRegistries.ENTITY_RENDERER,
 				ModEntities.FIRE_TNT_FIREBALL,
 				context -> new ThrownItemRenderer<>(context, 1.35F, true)
 		);

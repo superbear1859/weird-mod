@@ -1,10 +1,15 @@
 package weird.modid.entity;
 
+import java.util.List;
+
 import eu.pb4.polymer.core.api.entity.PolymerEntity;
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -20,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
 import weird.modid.item.ModItems;
+import weird.modid.mixin.ThrowableItemProjectileAccessor;
 import weird.modid.polymer.WeirdModPolymer;
 
 /**
@@ -45,7 +51,23 @@ public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 
 	@Override
 	public EntityType<?> getPolymerEntityType(PacketContext context) {
-		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.ARROW;
+		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.SNOWBALL;
+	}
+
+	@Override
+	public void modifyRawTrackedData(
+			List<SynchedEntityData.DataValue<?>> data,
+			ServerPlayer player,
+			boolean initial
+	) {
+		if (WeirdModPolymer.isSingleplayer(player)) {
+			return;
+		}
+		EntityDataAccessor<ItemStack> itemStackKey = ThrowableItemProjectileAccessor.weirdMod$getDataItemStack();
+		data.removeIf(entry -> entry.id() >= itemStackKey.id());
+		if (initial) {
+			data.add(SynchedEntityData.DataValue.create(itemStackKey, new ItemStack(ModItems.NERF_DART)));
+		}
 	}
 
 	@Override
@@ -67,11 +89,15 @@ public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 	public void tick() {
 		super.tick();
 		if (this.level() instanceof ServerLevel serverLevel) {
-			if (!this.isInGround() && (this.tickCount % 2 == 0)) {
+			boolean grounded = this.isInGround();
+			if (this.isNoGravity() != grounded) {
+				this.setNoGravity(grounded);
+			}
+			if (!grounded && (this.tickCount % 2 == 0)) {
 				DustParticleOptions trail = (this.tickCount % 4 == 0) ? BLUE_FOAM_DUST : ORANGE_FOAM_DUST;
 				serverLevel.sendParticles(trail, this.getX(), this.getY(), this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
 			}
-			if (this.isInGround() && this.pickup == Pickup.CREATIVE_ONLY && this.inGroundTime >= 200) {
+			if (grounded && this.pickup == Pickup.CREATIVE_ONLY && this.inGroundTime >= 200) {
 				this.discard();
 			}
 		}
@@ -135,6 +161,10 @@ public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 	protected void onHitBlock(BlockHitResult hitResult) {
 		super.onHitBlock(hitResult);
 		if (this.level() instanceof ServerLevel serverLevel) {
+			if (this.isInGround()) {
+				this.setNoGravity(true);
+				this.syncVelocity = true;
+			}
 			Vec3 hit = hitResult.getLocation();
 			serverLevel.sendParticles(ORANGE_FOAM_DUST, hit.x, hit.y, hit.z, 4, 0.12, 0.12, 0.12, 0.02);
 			serverLevel.sendParticles(BLUE_FOAM_DUST, hit.x, hit.y, hit.z, 4, 0.12, 0.12, 0.12, 0.02);

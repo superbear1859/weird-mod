@@ -30,12 +30,13 @@ import weird.modid.item.ModItems;
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public abstract class FirstPersonHandsAndItemsRendererMixin {
 	@Shadow
-	private void renderPlayerArm(
+	private void submitPlayerArm(
 			PoseStack poseStack,
 			SubmitNodeCollector submitNodeCollector,
 			int packedLight,
 			float equipProgress,
 			float swingProgress,
+			InteractionHand hand,
 			HumanoidArm arm,
 			PlayerRenderState playerRenderState
 	) {
@@ -60,7 +61,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 		float chargeTicks = activeStack.is(ModItems.BLAZE_GAUNTLETS)
 				? (float) WandConfig.getBlazeChargeTicks()
 				: (float) WandConfig.getWardenChargeTicks();
-		return Mth.clamp(elapsed / Math.max(1.0F, chargeTicks), 0.0F, 1.0F);
+		return Math.clamp(elapsed / Math.max(1.0F, chargeTicks), 0.0F, 1.0F);
 	}
 
 	@Unique
@@ -70,6 +71,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 			int packedLight,
 			float equipProgress,
 			float swingProgress,
+			InteractionHand hand,
 			HumanoidArm arm,
 			PlayerRenderState playerRenderState,
 			float chargeProgress,
@@ -92,12 +94,13 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 			poseStack.rotateDegrees(Axis.YP, side * 12.0F * ease);
 			poseStack.rotateDegrees(Axis.ZP, side * -8.0F * ease);
 		}
-		this.renderPlayerArm(
+		this.submitPlayerArm(
 				poseStack,
 				submitNodeCollector,
 				packedLight,
 				equipProgress,
 				swingProgress,
+				hand,
 				arm,
 				playerRenderState
 		);
@@ -146,6 +149,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 						packedLight,
 						effectiveEquip,
 						swingProgress,
+						hand,
 						arm,
 						playerRenderState,
 						chargeProgress,
@@ -193,6 +197,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 					packedLight,
 					offEquip,
 					offSwing,
+					InteractionHand.OFF_HAND,
 					avatarState.mainArm.getOpposite(),
 					playerRenderState,
 					chargeProgress,
@@ -210,6 +215,7 @@ public abstract class FirstPersonHandsAndItemsRendererMixin {
 					packedLight,
 					mainEquip,
 					mainSwing,
+					InteractionHand.MAIN_HAND,
 					avatarState.mainArm,
 					playerRenderState,
 					chargeProgress,

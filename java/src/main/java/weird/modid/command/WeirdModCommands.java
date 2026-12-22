@@ -1,7 +1,7 @@
 package weird.modid.command;
 
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
@@ -31,10 +31,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("range")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_RANGE, WandConfig.MAX_RANGE)
+														DoubleArgument.doubleArg(WandConfig.MIN_RANGE, WandConfig.MAX_RANGE)
 												).executes(ctx -> {
 													double value = WandConfig.setRange(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Wand beam range set to " + value + " blocks!")
@@ -47,10 +47,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("cooldown")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_COOLDOWN, WandConfig.MAX_COOLDOWN)
+														IntegerArgument.integer(WandConfig.MIN_COOLDOWN, WandConfig.MAX_COOLDOWN)
 												).executes(ctx -> {
 													int ticks = WandConfig.setCooldown(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Wand cooldown set to " + ticks + " ticks!")
@@ -63,10 +63,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("radius")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_RADIUS, WandConfig.MAX_RADIUS)
+														DoubleArgument.doubleArg(WandConfig.MIN_RADIUS, WandConfig.MAX_RADIUS)
 												).executes(ctx -> {
 													double radius = WandConfig.setRadius(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal(
@@ -82,10 +82,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("sparkles")
 												.then(Commands.argument(
 														"count",
-														IntegerArgumentType.integer(WandConfig.MIN_SPARKLES, WandConfig.MAX_SPARKLES)
+														IntegerArgument.integer(WandConfig.MIN_SPARKLES, WandConfig.MAX_SPARKLES)
 												).executes(ctx -> {
 													int count = WandConfig.setSparkles(
-															IntegerArgumentType.getInteger(ctx, "count")
+															IntegerArgument.getInteger(ctx, "count")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Wand sparkles set to " + count + "!")
@@ -98,10 +98,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("dust_range")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_DUST_RANGE, WandConfig.MAX_DUST_RANGE)
+														DoubleArgument.doubleArg(WandConfig.MIN_DUST_RANGE, WandConfig.MAX_DUST_RANGE)
 												).executes(ctx -> {
 													double value = WandConfig.setDustRange(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Blue dust spray range set to " + value + " blocks!")
@@ -114,10 +114,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("dust_width")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_DUST_WIDTH, WandConfig.MAX_DUST_WIDTH)
+														DoubleArgument.doubleArg(WandConfig.MIN_DUST_WIDTH, WandConfig.MAX_DUST_WIDTH)
 												).executes(ctx -> {
 													double value = WandConfig.setDustWidth(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Blue dust spray width set to " + value + " blocks!")
@@ -130,10 +130,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("dust_cooldown")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_DUST_COOLDOWN, WandConfig.MAX_DUST_COOLDOWN)
+														IntegerArgument.integer(WandConfig.MIN_DUST_COOLDOWN, WandConfig.MAX_DUST_COOLDOWN)
 												).executes(ctx -> {
 													int ticks = WandConfig.setDustCooldown(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Unzombifing Wand cooldown set to " + ticks + " ticks!")
@@ -146,10 +146,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("quake_size")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_QUAKE_SIZE, WandConfig.MAX_QUAKE_SIZE)
+														DoubleArgument.doubleArg(WandConfig.MIN_QUAKE_SIZE, WandConfig.MAX_QUAKE_SIZE)
 												).executes(ctx -> {
 													double size = WandConfig.setQuakeSize(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Infinity Quake shockwave size set to " + size + "x" + size + "!")
@@ -162,10 +162,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("quake_cooldown")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_QUAKE_COOLDOWN, WandConfig.MAX_QUAKE_COOLDOWN)
+														IntegerArgument.integer(WandConfig.MIN_QUAKE_COOLDOWN, WandConfig.MAX_QUAKE_COOLDOWN)
 												).executes(ctx -> {
 													int ticks = WandConfig.setQuakeCooldown(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Infinity Quake Sword cooldown set to " + ticks + " ticks!")
@@ -178,10 +178,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("quake_beam_range")
 												.then(Commands.argument(
 														"blocks",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_QUAKE_BEAM_RANGE, WandConfig.MAX_QUAKE_BEAM_RANGE)
+														DoubleArgument.doubleArg(WandConfig.MIN_QUAKE_BEAM_RANGE, WandConfig.MAX_QUAKE_BEAM_RANGE)
 												).executes(ctx -> {
 													double blocks = WandConfig.setQuakeBeamRange(
-															DoubleArgumentType.getDouble(ctx, "blocks")
+															DoubleArgument.getDouble(ctx, "blocks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Cosmic Quake Beam range set to " + blocks + " blocks!")
@@ -194,10 +194,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("weird_cooldown")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_WEIRD_COOLDOWN, WandConfig.MAX_WEIRD_COOLDOWN)
+														IntegerArgument.integer(WandConfig.MIN_WEIRD_COOLDOWN, WandConfig.MAX_WEIRD_COOLDOWN)
 												).executes(ctx -> {
 													int ticks = WandConfig.setWeirdCooldown(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Weird Armor cooldown set to " + ticks + " ticks!")
@@ -210,10 +210,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("weird_power")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_WEIRD_POWER, WandConfig.MAX_WEIRD_POWER)
+														DoubleArgument.doubleArg(WandConfig.MIN_WEIRD_POWER, WandConfig.MAX_WEIRD_POWER)
 												).executes(ctx -> {
 													double power = WandConfig.setWeirdPower(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Weird Armor power set to " + power + "x!")
@@ -226,10 +226,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("golem_power")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_GOLEM_POWER, WandConfig.MAX_GOLEM_POWER)
+														DoubleArgument.doubleArg(WandConfig.MIN_GOLEM_POWER, WandConfig.MAX_GOLEM_POWER)
 												).executes(ctx -> {
 													double power = WandConfig.setGolemPower(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Weird Golem chaos power set to " + power + "x!")
@@ -242,10 +242,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("golem_speed")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_GOLEM_SPEED, WandConfig.MAX_GOLEM_SPEED)
+														DoubleArgument.doubleArg(WandConfig.MIN_GOLEM_SPEED, WandConfig.MAX_GOLEM_SPEED)
 												).executes(ctx -> {
 													double speed = WandConfig.setGolemSpeed(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Weird Golem speed set to " + speed + "x!")
@@ -258,10 +258,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("golem_health")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_GOLEM_HEALTH, WandConfig.MAX_GOLEM_HEALTH)
+														DoubleArgument.doubleArg(WandConfig.MIN_GOLEM_HEALTH, WandConfig.MAX_GOLEM_HEALTH)
 												).executes(ctx -> {
 													double health = WandConfig.setGolemHealth(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Weird Golem max health set to " + health + "!")
@@ -274,10 +274,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("golem_laser_cooldown")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_GOLEM_LASER_COOLDOWN, WandConfig.MAX_GOLEM_LASER_COOLDOWN)
+														IntegerArgument.integer(WandConfig.MIN_GOLEM_LASER_COOLDOWN, WandConfig.MAX_GOLEM_LASER_COOLDOWN)
 												).executes(ctx -> {
 													int ticks = WandConfig.setGolemLaserCooldown(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Weird Golem laser cooldown set to " + ticks + " ticks!")
@@ -290,10 +290,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("golem_laser_range")
 												.then(Commands.argument(
 														"blocks",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_GOLEM_LASER_RANGE, WandConfig.MAX_GOLEM_LASER_RANGE)
+														DoubleArgument.doubleArg(WandConfig.MIN_GOLEM_LASER_RANGE, WandConfig.MAX_GOLEM_LASER_RANGE)
 												).executes(ctx -> {
 													double blocks = WandConfig.setGolemLaserRange(
-															DoubleArgumentType.getDouble(ctx, "blocks")
+															DoubleArgument.getDouble(ctx, "blocks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Weird Golem laser range set to " + blocks + " blocks!")
@@ -306,10 +306,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("nerf_cooldown")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_NERF_COOLDOWN, WandConfig.MAX_NERF_COOLDOWN)
+														IntegerArgument.integer(WandConfig.MIN_NERF_COOLDOWN, WandConfig.MAX_NERF_COOLDOWN)
 												).executes(ctx -> {
 													int ticks = WandConfig.setNerfCooldown(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Nerf Gun rapid-fire cooldown set to " + ticks + " ticks!")
@@ -322,10 +322,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("nerf_speed")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_NERF_SPEED, WandConfig.MAX_NERF_SPEED)
+														DoubleArgument.doubleArg(WandConfig.MIN_NERF_SPEED, WandConfig.MAX_NERF_SPEED)
 												).executes(ctx -> {
 													double speed = WandConfig.setNerfSpeed(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Nerf Gun dart speed set to " + speed + "!")
@@ -338,10 +338,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("nerf_damage")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_NERF_DAMAGE, WandConfig.MAX_NERF_DAMAGE)
+														DoubleArgument.doubleArg(WandConfig.MIN_NERF_DAMAGE, WandConfig.MAX_NERF_DAMAGE)
 												).executes(ctx -> {
 													double damage = WandConfig.setNerfDamage(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Nerf Gun dart damage set to " + damage + "!")
@@ -354,10 +354,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("nerf_knockback")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_NERF_KNOCKBACK, WandConfig.MAX_NERF_KNOCKBACK)
+														DoubleArgument.doubleArg(WandConfig.MIN_NERF_KNOCKBACK, WandConfig.MAX_NERF_KNOCKBACK)
 												).executes(ctx -> {
 													double kb = WandConfig.setNerfKnockback(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Nerf Gun foam knockback set to " + kb + "x!")
@@ -370,10 +370,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("nerf_ammo_max")
 												.then(Commands.argument(
 														"value",
-														IntegerArgumentType.integer(WandConfig.MIN_NERF_AMMO_MAX, WandConfig.MAX_NERF_AMMO_MAX)
+														IntegerArgument.integer(WandConfig.MIN_NERF_AMMO_MAX, WandConfig.MAX_NERF_AMMO_MAX)
 												).executes(ctx -> {
 													int max = WandConfig.setNerfAmmoMax(
-															IntegerArgumentType.getInteger(ctx, "value")
+															IntegerArgument.getInteger(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal(
@@ -389,10 +389,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("hyper_charge_hits")
 												.then(Commands.argument(
 														"hits",
-														IntegerArgumentType.integer(WandConfig.MIN_HYPER_CHARGE_HITS, WandConfig.MAX_HYPER_CHARGE_HITS)
+														IntegerArgument.integer(WandConfig.MIN_HYPER_CHARGE_HITS, WandConfig.MAX_HYPER_CHARGE_HITS)
 												).executes(ctx -> {
 													int hits = WandConfig.setHyperChargeHits(
-															IntegerArgumentType.getInteger(ctx, "hits")
+															IntegerArgument.getInteger(ctx, "hits")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Hyper Creeper charge hits set to " + hits + " (explodes on hit #" + (hits + 1) + ")!")
@@ -405,10 +405,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("hyper_power")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_HYPER_POWER, WandConfig.MAX_HYPER_POWER)
+														DoubleArgument.doubleArg(WandConfig.MIN_HYPER_POWER, WandConfig.MAX_HYPER_POWER)
 												).executes(ctx -> {
 													double power = WandConfig.setHyperPower(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Hyper Creeper boom power set to " + power + "!")
@@ -421,10 +421,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("hyper_speed")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_HYPER_SPEED, WandConfig.MAX_HYPER_SPEED)
+														DoubleArgument.doubleArg(WandConfig.MIN_HYPER_SPEED, WandConfig.MAX_HYPER_SPEED)
 												).executes(ctx -> {
 													double speed = WandConfig.setHyperSpeed(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Hyper Creeper speed set to " + speed + "x!")
@@ -437,10 +437,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("hyper_damage")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_HYPER_DAMAGE, WandConfig.MAX_HYPER_DAMAGE)
+														DoubleArgument.doubleArg(WandConfig.MIN_HYPER_DAMAGE, WandConfig.MAX_HYPER_DAMAGE)
 												).executes(ctx -> {
 													double damage = WandConfig.setHyperDamage(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Hyper Creeper sword damage set to " + damage + "!")
@@ -453,10 +453,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("hyper_health")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_HYPER_HEALTH, WandConfig.MAX_HYPER_HEALTH)
+														DoubleArgument.doubleArg(WandConfig.MIN_HYPER_HEALTH, WandConfig.MAX_HYPER_HEALTH)
 												).executes(ctx -> {
 													double health = WandConfig.setHyperHealth(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Hyper Creeper max health set to " + health + "!")
@@ -469,10 +469,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("sky_spin_ticks")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_SKY_SPIN_TICKS, WandConfig.MAX_SKY_SPIN_TICKS)
+														IntegerArgument.integer(WandConfig.MIN_SKY_SPIN_TICKS, WandConfig.MAX_SKY_SPIN_TICKS)
 												).executes(ctx -> {
 													int ticks = WandConfig.setSkySpinTicks(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal(
@@ -488,10 +488,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("sun_blast_radius")
 												.then(Commands.argument(
 														"blocks",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_SUN_BLAST_RADIUS, WandConfig.MAX_SUN_BLAST_RADIUS)
+														DoubleArgument.doubleArg(WandConfig.MIN_SUN_BLAST_RADIUS, WandConfig.MAX_SUN_BLAST_RADIUS)
 												).executes(ctx -> {
 													double radius = WandConfig.setSunBlastRadius(
-															DoubleArgumentType.getDouble(ctx, "blocks")
+															DoubleArgument.getDouble(ctx, "blocks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Sun & Moon Wand sunlight blast radius set to " + radius + " blocks!")
@@ -504,10 +504,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("night_vision_seconds")
 												.then(Commands.argument(
 														"seconds",
-														IntegerArgumentType.integer(WandConfig.MIN_NIGHT_VISION_SECONDS, WandConfig.MAX_NIGHT_VISION_SECONDS)
+														IntegerArgument.integer(WandConfig.MIN_NIGHT_VISION_SECONDS, WandConfig.MAX_NIGHT_VISION_SECONDS)
 												).executes(ctx -> {
 													int seconds = WandConfig.setNightVisionSeconds(
-															IntegerArgumentType.getInteger(ctx, "seconds")
+															IntegerArgument.getInteger(ctx, "seconds")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Sun & Moon Wand Night Vision set to " + seconds + " seconds!")
@@ -520,10 +520,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("time_wand_cooldown")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_TIME_WAND_COOLDOWN, WandConfig.MAX_TIME_WAND_COOLDOWN)
+														IntegerArgument.integer(WandConfig.MIN_TIME_WAND_COOLDOWN, WandConfig.MAX_TIME_WAND_COOLDOWN)
 												).executes(ctx -> {
 													int ticks = WandConfig.setTimeWandCooldown(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Sun & Moon Wand cooldown set to " + ticks + " ticks!")
@@ -536,10 +536,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("fire_tnt_power")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_FIRE_TNT_POWER, WandConfig.MAX_FIRE_TNT_POWER)
+														DoubleArgument.doubleArg(WandConfig.MIN_FIRE_TNT_POWER, WandConfig.MAX_FIRE_TNT_POWER)
 												).executes(ctx -> {
 													double power = WandConfig.setFireTntPower(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Fire TNT blast power set to " + power + "!")
@@ -552,10 +552,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("fire_tnt_fireballs")
 												.then(Commands.argument(
 														"count",
-														IntegerArgumentType.integer(WandConfig.MIN_FIRE_TNT_FIREBALLS, WandConfig.MAX_FIRE_TNT_FIREBALLS)
+														IntegerArgument.integer(WandConfig.MIN_FIRE_TNT_FIREBALLS, WandConfig.MAX_FIRE_TNT_FIREBALLS)
 												).executes(ctx -> {
 													int count = WandConfig.setFireTntFireballs(
-															IntegerArgumentType.getInteger(ctx, "count")
+															IntegerArgument.getInteger(ctx, "count")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Fire TNT fireball storm set to " + count + " fireballs!")
@@ -568,10 +568,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("fire_tnt_fuse")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_FIRE_TNT_FUSE, WandConfig.MAX_FIRE_TNT_FUSE)
+														IntegerArgument.integer(WandConfig.MIN_FIRE_TNT_FUSE, WandConfig.MAX_FIRE_TNT_FUSE)
 												).executes(ctx -> {
 													int ticks = WandConfig.setFireTntFuse(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Fire TNT fuse set to " + ticks + " ticks!")
@@ -584,10 +584,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("warden_damage")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_WARDEN_DAMAGE, WandConfig.MAX_WARDEN_DAMAGE)
+														DoubleArgument.doubleArg(WandConfig.MIN_WARDEN_DAMAGE, WandConfig.MAX_WARDEN_DAMAGE)
 												).executes(ctx -> {
 													double damage = WandConfig.setWardenDamage(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Warden Gloves sonic boom damage set to " + damage + "!")
@@ -600,10 +600,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("warden_range")
 												.then(Commands.argument(
 														"blocks",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_WARDEN_RANGE, WandConfig.MAX_WARDEN_RANGE)
+														DoubleArgument.doubleArg(WandConfig.MIN_WARDEN_RANGE, WandConfig.MAX_WARDEN_RANGE)
 												).executes(ctx -> {
 													double range = WandConfig.setWardenRange(
-															DoubleArgumentType.getDouble(ctx, "blocks")
+															DoubleArgument.getDouble(ctx, "blocks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Warden Gloves sonic boom range set to " + range + " blocks!")
@@ -616,10 +616,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("warden_charge_ticks")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_WARDEN_CHARGE_TICKS, WandConfig.MAX_WARDEN_CHARGE_TICKS)
+														IntegerArgument.integer(WandConfig.MIN_WARDEN_CHARGE_TICKS, WandConfig.MAX_WARDEN_CHARGE_TICKS)
 												).executes(ctx -> {
 													int ticks = WandConfig.setWardenChargeTicks(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal(
@@ -635,10 +635,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("warden_cooldown")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_WARDEN_COOLDOWN, WandConfig.MAX_WARDEN_COOLDOWN)
+														IntegerArgument.integer(WandConfig.MIN_WARDEN_COOLDOWN, WandConfig.MAX_WARDEN_COOLDOWN)
 												).executes(ctx -> {
 													int ticks = WandConfig.setWardenCooldown(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Warden Gloves cooldown set to " + ticks + " ticks!")
@@ -651,10 +651,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("warden_knockback")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_WARDEN_KNOCKBACK, WandConfig.MAX_WARDEN_KNOCKBACK)
+														DoubleArgument.doubleArg(WandConfig.MIN_WARDEN_KNOCKBACK, WandConfig.MAX_WARDEN_KNOCKBACK)
 												).executes(ctx -> {
 													double kb = WandConfig.setWardenKnockback(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Warden Gloves knockback set to " + kb + "x!")
@@ -667,10 +667,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("jetpack_speed")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_JETPACK_SPEED, WandConfig.MAX_JETPACK_SPEED)
+														DoubleArgument.doubleArg(WandConfig.MIN_JETPACK_SPEED, WandConfig.MAX_JETPACK_SPEED)
 												).executes(ctx -> {
 													double speed = WandConfig.setJetpackSpeed(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Jetpack cruise speed set to " + speed + "!")
@@ -683,10 +683,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("jetpack_turbo")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_JETPACK_TURBO, WandConfig.MAX_JETPACK_TURBO)
+														DoubleArgument.doubleArg(WandConfig.MIN_JETPACK_TURBO, WandConfig.MAX_JETPACK_TURBO)
 												).executes(ctx -> {
 													double turbo = WandConfig.setJetpackTurbo(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Jetpack HYPER-TURBO multiplier set to " + turbo + "x!")
@@ -699,10 +699,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("jetpack_climb")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_JETPACK_CLIMB, WandConfig.MAX_JETPACK_CLIMB)
+														DoubleArgument.doubleArg(WandConfig.MIN_JETPACK_CLIMB, WandConfig.MAX_JETPACK_CLIMB)
 												).executes(ctx -> {
 													double climb = WandConfig.setJetpackClimb(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Jetpack blast-off climb speed set to " + climb + "!")
@@ -715,10 +715,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("blaze_burst_count")
 												.then(Commands.argument(
 														"count",
-														IntegerArgumentType.integer(WandConfig.MIN_BLAZE_BURST_COUNT, WandConfig.MAX_BLAZE_BURST_COUNT)
+														IntegerArgument.integer(WandConfig.MIN_BLAZE_BURST_COUNT, WandConfig.MAX_BLAZE_BURST_COUNT)
 												).executes(ctx -> {
 													int count = WandConfig.setBlazeBurstCount(
-															IntegerArgumentType.getInteger(ctx, "count")
+															IntegerArgument.getInteger(ctx, "count")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Blaze Gauntlets volley set to " + count + " Fire Charges!")
@@ -731,10 +731,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("blaze_speed")
 												.then(Commands.argument(
 														"value",
-														DoubleArgumentType.doubleArg(WandConfig.MIN_BLAZE_SPEED, WandConfig.MAX_BLAZE_SPEED)
+														DoubleArgument.doubleArg(WandConfig.MIN_BLAZE_SPEED, WandConfig.MAX_BLAZE_SPEED)
 												).executes(ctx -> {
 													double speed = WandConfig.setBlazeSpeed(
-															DoubleArgumentType.getDouble(ctx, "value")
+															DoubleArgument.getDouble(ctx, "value")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Blaze Gauntlets fire charge speed set to " + speed + "!")
@@ -747,10 +747,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("blaze_charge_ticks")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_BLAZE_CHARGE_TICKS, WandConfig.MAX_BLAZE_CHARGE_TICKS)
+														IntegerArgument.integer(WandConfig.MIN_BLAZE_CHARGE_TICKS, WandConfig.MAX_BLAZE_CHARGE_TICKS)
 												).executes(ctx -> {
 													int ticks = WandConfig.setBlazeChargeTicks(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Blaze Gauntlets heat-up time set to " + ticks + " ticks!")
@@ -763,10 +763,10 @@ public final class WeirdModCommands {
 										.then(Commands.literal("blaze_cooldown")
 												.then(Commands.argument(
 														"ticks",
-														IntegerArgumentType.integer(WandConfig.MIN_BLAZE_COOLDOWN, WandConfig.MAX_BLAZE_COOLDOWN)
+														IntegerArgument.integer(WandConfig.MIN_BLAZE_COOLDOWN, WandConfig.MAX_BLAZE_COOLDOWN)
 												).executes(ctx -> {
 													int ticks = WandConfig.setBlazeCooldown(
-															IntegerArgumentType.getInteger(ctx, "ticks")
+															IntegerArgument.getInteger(ctx, "ticks")
 													);
 													ctx.getSource().sendSuccess(
 															() -> Component.literal("Blaze Gauntlets cooldown set to " + ticks + " ticks!")

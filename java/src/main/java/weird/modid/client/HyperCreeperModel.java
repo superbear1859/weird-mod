@@ -150,7 +150,7 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 	}
 
 	private static float smoothstep(float x) {
-		x = Mth.clamp(x, 0.0F, 1.0F);
+		x = Math.clamp(x, 0.0F, 1.0F);
 		return x * x * (3.0F - 2.0F * x);
 	}
 
@@ -178,7 +178,7 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 		this.body.yScale = 1.0F;
 		this.body.zScale = 1.0F;
 
-		float t = Mth.clamp(state.transformProgress, 0.0F, 1.0F);
+		float t = Math.clamp(state.transformProgress, 0.0F, 1.0F);
 		float tSmooth = smoothstep(t);
 		float swim = smoothstep(state.swimProgress);
 		float kick = Mth.sin(age * 0.65F) * 0.85F;
@@ -211,7 +211,7 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 		}
 
 		// Stage A (t = 0.00 .. 0.38): Front 2 legs tuck & slide smoothly INTO the torso
-		float legU = Mth.clamp(t / 0.38F, 0.0F, 1.0F);
+		float legU = Math.clamp(t / 0.38F, 0.0F, 1.0F);
 		if (legU >= 0.99F) {
 			this.rightFrontLeg.visible = false;
 			this.leftFrontLeg.visible = false;
@@ -243,7 +243,7 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 		}
 
 		// Stage B (t = 0.30 .. 0.72): 2 arms emerge smoothly UP & OUT from the shoulders
-		float armU = Mth.clamp((t - 0.30F) / 0.42F, 0.0F, 1.0F);
+		float armU = Math.clamp((t - 0.30F) / 0.42F, 0.0F, 1.0F);
 		if (armU <= 0.01F) {
 			this.rightArm.visible = false;
 			this.leftArm.visible = false;
@@ -272,7 +272,7 @@ public class HyperCreeperModel extends EntityModel<HyperCreeperRenderState> {
 			this.leftArm.z = 0.0F;
 
 			// Stage C (t = 0.64 .. 1.00): Fiery sword & shield ignite & extend into hands
-			float gearU = Mth.clamp((t - 0.64F) / 0.36F, 0.0F, 1.0F);
+			float gearU = Math.clamp((t - 0.64F) / 0.36F, 0.0F, 1.0F);
 			if (gearU <= 0.01F) {
 				this.fierySword.visible = false;
 				this.fieryShield.visible = false;

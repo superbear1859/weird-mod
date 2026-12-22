@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
 import weird.modid.client.JetpackClientController;
@@ -36,12 +35,12 @@ public abstract class PlayerModelMixin {
 		HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
 		if (state.rightHandItemStack.is(ModItems.NERF_GUN)) {
 			model.rightArm.xRot = -1.52F + model.head.xRot;
-			model.rightArm.yRot = Mth.clamp(model.head.yRot, -0.9F, 0.75F);
+			model.rightArm.yRot = Math.clamp(model.head.yRot, -0.9F, 0.75F);
 			model.rightArm.zRot = 0.0F;
 		}
 		if (state.leftHandItemStack.is(ModItems.NERF_GUN)) {
 			model.leftArm.xRot = -1.52F + model.head.xRot;
-			model.leftArm.yRot = Mth.clamp(model.head.yRot, -0.75F, 0.9F);
+			model.leftArm.yRot = Math.clamp(model.head.yRot, -0.75F, 0.9F);
 			model.leftArm.zRot = 0.0F;
 		}
 		JetpackClientController.applyFlightPose(state, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg);
