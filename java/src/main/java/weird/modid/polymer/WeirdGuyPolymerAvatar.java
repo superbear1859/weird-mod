@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -196,21 +197,37 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		float rightArmRoll = -0.22F - idleSway;
 		float leftArmRoll = 0.22F + idleSway;
 
-		boolean holdingNerf = this.owner.getMainHandItem().is(ModItems.NERF_GUN)
-				|| this.owner.getOffhandItem().is(ModItems.NERF_GUN);
+		if (jetpackFlying) {
+			float flicker = Mth.sin(this.animTick * 1.4F) * 0.08F;
+			rightArmPitch = 0.25F;
+			leftArmPitch = 0.25F;
+			rightArmRoll = -0.48F - flicker;
+			leftArmRoll = 0.48F + flicker;
+		}
+
+		boolean mainIsRight = this.owner.getMainArm() == HumanoidArm.RIGHT;
+		boolean mainNerf = this.owner.getMainHandItem().is(ModItems.NERF_GUN);
+		boolean offNerf = this.owner.getOffhandItem().is(ModItems.NERF_GUN);
+		boolean rightHasNerf = mainIsRight ? mainNerf : offNerf;
+		boolean leftHasNerf = mainIsRight ? offNerf : mainNerf;
 		boolean chargingGauntlet = this.owner.isUsingItem()
 				&& (this.owner.getUseItem().is(ModItems.WARDEN_GLOVES) || this.owner.getUseItem().is(ModItems.BLAZE_GAUNTLETS));
-		if (holdingNerf) {
+		if (rightHasNerf || leftHasNerf) {
 			float headRelYaw = -Mth.wrapDegrees(this.owner.getYHeadRot() - this.owner.yBodyRot) * Mth.DEG_TO_RAD;
 			float clampedYaw = Math.clamp(headRelYaw, -0.85F, 0.85F);
 			float aimPitch = this.owner.getXRot() * Mth.DEG_TO_RAD;
-			// Match vanilla AnimationUtils.animateCrossbowHold so stick arms move in lockstep with the Nerf Gun!
-			rightArmPitch = -1.4708F + aimPitch;
-			leftArmPitch = -1.50F + aimPitch;
-			rightArmYaw = clampedYaw + 0.30F;
-			leftArmYaw = clampedYaw - 0.60F;
-			rightArmRoll = -0.02F;
-			leftArmRoll = 0.02F;
+			// Narrow stick shoulders (±0.18) need a gentle ±0.08 inward aim so the hand meets the Nerf Gun grip
+			// cleanly without crossing the arms over each other (matching singleplayer WeirdGuyModel).
+			if (rightHasNerf) {
+				rightArmPitch = -1.4708F + aimPitch;
+				rightArmYaw = clampedYaw + 0.08F;
+				rightArmRoll = 0.0F;
+			}
+			if (leftHasNerf) {
+				leftArmPitch = -1.4708F + aimPitch;
+				leftArmYaw = clampedYaw - 0.08F;
+				leftArmRoll = 0.0F;
+			}
 		} else if (chargingGauntlet) {
 			float headRelYaw = -Mth.wrapDegrees(this.owner.getYHeadRot() - this.owner.yBodyRot) * Mth.DEG_TO_RAD;
 			float clampedYaw = Math.clamp(headRelYaw, -0.75F, 0.75F);
@@ -218,16 +235,10 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 			float aimPitch = this.owner.getXRot() * Mth.DEG_TO_RAD;
 			rightArmPitch = -1.48F + aimPitch + tremble;
 			leftArmPitch = -1.48F + aimPitch - tremble;
-			rightArmYaw = clampedYaw + 0.18F;
-			leftArmYaw = clampedYaw - 0.18F;
-			rightArmRoll = 0.08F;
-			leftArmRoll = -0.08F;
-		} else if (jetpackFlying) {
-			float flicker = Mth.sin(this.animTick * 1.4F) * 0.08F;
-			rightArmPitch = 0.25F;
-			leftArmPitch = 0.25F;
-			rightArmRoll = -0.48F - flicker;
-			leftArmRoll = 0.48F + flicker;
+			rightArmYaw = clampedYaw + 0.10F;
+			leftArmYaw = clampedYaw - 0.10F;
+			rightArmRoll = 0.0F;
+			leftArmRoll = 0.0F;
 		}
 
 		float shoulderY = (crouching ? 1.04F : (sitting ? 0.88F : 1.24F)) - riderBaseY;

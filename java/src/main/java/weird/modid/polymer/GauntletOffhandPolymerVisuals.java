@@ -165,9 +165,10 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 		if (charging) {
 			float tremble = Mth.sin(this.animTick * 1.9F) * 0.05F;
 			float headRelYaw = -Mth.wrapDegrees(this.owner.getYHeadRot() - this.owner.yBodyRot) * Mth.DEG_TO_RAD;
+			float inwardYaw = weirdGuy ? 0.10F : 0.18F;
 			armPitch = -1.48F + this.owner.getXRot() * Mth.DEG_TO_RAD + (isLeftArm ? -tremble : tremble);
-			armYaw = Math.clamp(headRelYaw, -0.75F, 0.75F) + (isLeftArm ? -0.18F : 0.18F);
-			armRoll = isLeftArm ? -0.08F : 0.08F;
+			armYaw = Math.clamp(headRelYaw, -0.75F, 0.75F) + (isLeftArm ? -inwardYaw : inwardYaw);
+			armRoll = weirdGuy ? 0.0F : (isLeftArm ? -0.08F : 0.08F);
 		} else {
 			armPitch = (isLeftArm ? limbSwing : -limbSwing) - 0.18F;
 			armRoll = isLeftArm ? (weirdGuy ? 0.22F : 0.06F) : (weirdGuy ? -0.22F : -0.06F);
