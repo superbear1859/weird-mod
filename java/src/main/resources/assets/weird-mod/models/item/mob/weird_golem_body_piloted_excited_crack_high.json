@@ -1,0 +1,7 @@
+{
+  "parent": "weird-mod:item/mob/weird_golem_body_piloted_excited",
+  "textures": {
+    "0": "weird-mod:item/mob/weird_golem_excited_crack_high",
+    "particle": "weird-mod:item/mob/weird_golem_excited_crack_high"
+  }
+}

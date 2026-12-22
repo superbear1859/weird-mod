@@ -1,11 +1,14 @@
 package weird.modid.polymer;
 
+import java.util.EnumMap;
+
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.Brightness;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Crackiness;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,16 +31,18 @@ public final class WeirdGolemPolymerVisuals extends ElementHolder {
 
 	private final WeirdGolemEntity golem;
 
-	private final ItemStack headResting = mobPart("weird_golem_head");
-	private final ItemStack headExcited = mobPart("weird_golem_head_excited");
-	private final ItemStack bodyResting = mobPart("weird_golem_body");
-	private final ItemStack bodyExcited = mobPart("weird_golem_body_excited");
-	private final ItemStack bodyPilotedResting = mobPart("weird_golem_body_piloted");
-	private final ItemStack bodyPilotedExcited = mobPart("weird_golem_body_piloted_excited");
-	private final ItemStack rightArmResting = mobPart("weird_golem_right_arm");
-	private final ItemStack rightArmExcited = mobPart("weird_golem_right_arm_excited");
-	private final ItemStack rightLegResting = mobPart("weird_golem_right_leg");
-	private final ItemStack rightLegExcited = mobPart("weird_golem_right_leg_excited");
+	private final EnumMap<Crackiness.Level, ItemStack> headResting = mobPartVariants("weird_golem_head");
+	private final EnumMap<Crackiness.Level, ItemStack> headExcited = mobPartVariants("weird_golem_head_excited");
+	private final EnumMap<Crackiness.Level, ItemStack> bodyResting = mobPartVariants("weird_golem_body");
+	private final EnumMap<Crackiness.Level, ItemStack> bodyExcited = mobPartVariants("weird_golem_body_excited");
+	private final EnumMap<Crackiness.Level, ItemStack> bodyPilotedResting = mobPartVariants("weird_golem_body_piloted");
+	private final EnumMap<Crackiness.Level, ItemStack> bodyPilotedExcited = mobPartVariants("weird_golem_body_piloted_excited");
+	private final EnumMap<Crackiness.Level, ItemStack> rightArmResting = mobPartVariants("weird_golem_right_arm");
+	private final EnumMap<Crackiness.Level, ItemStack> rightArmExcited = mobPartVariants("weird_golem_right_arm_excited");
+	private final EnumMap<Crackiness.Level, ItemStack> leftArmVariants = mobPartVariants("weird_golem_left_arm");
+	private final EnumMap<Crackiness.Level, ItemStack> rightLegResting = mobPartVariants("weird_golem_right_leg");
+	private final EnumMap<Crackiness.Level, ItemStack> rightLegExcited = mobPartVariants("weird_golem_right_leg_excited");
+	private final EnumMap<Crackiness.Level, ItemStack> leftLegVariants = mobPartVariants("weird_golem_left_leg");
 
 	private final ItemDisplayElement head;
 	private final ItemDisplayElement body;
@@ -48,6 +53,7 @@ public final class WeirdGolemPolymerVisuals extends ElementHolder {
 
 	private boolean lastExcited;
 	private boolean lastPiloted;
+	private Crackiness.Level lastCrackiness = Crackiness.Level.NONE;
 	private double lastX;
 	private double lastZ;
 	private float walkPos;
@@ -58,14 +64,15 @@ public final class WeirdGolemPolymerVisuals extends ElementHolder {
 		this.lastX = golem.getX();
 		this.lastZ = golem.getZ();
 
-		this.head = createPart(this.headResting);
-		this.body = createPart(this.bodyResting);
+		Crackiness.Level initialCrackiness = golem.getCrackiness();
+		this.head = createPart(this.headResting.get(initialCrackiness));
+		this.body = createPart(this.bodyResting.get(initialCrackiness));
 		this.body.setShadowRadius(0.75F);
 		this.body.setShadowStrength(0.85F);
-		this.rightArm = createPart(this.rightArmResting);
-		this.leftArm = createPart(mobPart("weird_golem_left_arm"));
-		this.rightLeg = createPart(this.rightLegResting);
-		this.leftLeg = createPart(mobPart("weird_golem_left_leg"));
+		this.rightArm = createPart(this.rightArmResting.get(initialCrackiness));
+		this.leftArm = createPart(this.leftArmVariants.get(initialCrackiness));
+		this.rightLeg = createPart(this.rightLegResting.get(initialCrackiness));
+		this.leftLeg = createPart(this.leftLegVariants.get(initialCrackiness));
 
 		this.addElement(this.head);
 		this.addElement(this.body);
@@ -74,6 +81,15 @@ public final class WeirdGolemPolymerVisuals extends ElementHolder {
 		this.addElement(this.rightLeg);
 		this.addElement(this.leftLeg);
 		syncTransforms(true);
+	}
+
+	private static EnumMap<Crackiness.Level, ItemStack> mobPartVariants(String baseName) {
+		EnumMap<Crackiness.Level, ItemStack> variants = new EnumMap<>(Crackiness.Level.class);
+		variants.put(Crackiness.Level.NONE, mobPart(baseName));
+		variants.put(Crackiness.Level.LOW, mobPart(baseName + "_crack_low"));
+		variants.put(Crackiness.Level.MEDIUM, mobPart(baseName + "_crack_medium"));
+		variants.put(Crackiness.Level.HIGH, mobPart(baseName + "_crack_high"));
+		return variants;
 	}
 
 	private static ItemStack mobPart(String name) {
@@ -130,18 +146,22 @@ public final class WeirdGolemPolymerVisuals extends ElementHolder {
 		int excitedTicks = this.golem.getExcitedTicks();
 		boolean excited = excitedTicks > 0;
 		boolean piloted = this.golem.isVehicle();
+		Crackiness.Level crackiness = this.golem.getCrackiness();
 
-		if (force || excited != this.lastExcited || piloted != this.lastPiloted) {
+		if (force || excited != this.lastExcited || piloted != this.lastPiloted || crackiness != this.lastCrackiness) {
 			this.lastExcited = excited;
 			this.lastPiloted = piloted;
-			this.head.setItem(excited ? this.headExcited : this.headResting);
+			this.lastCrackiness = crackiness;
+			this.head.setItem((excited ? this.headExcited : this.headResting).get(crackiness));
 			if (piloted) {
-				this.body.setItem(excited ? this.bodyPilotedExcited : this.bodyPilotedResting);
+				this.body.setItem((excited ? this.bodyPilotedExcited : this.bodyPilotedResting).get(crackiness));
 			} else {
-				this.body.setItem(excited ? this.bodyExcited : this.bodyResting);
+				this.body.setItem((excited ? this.bodyExcited : this.bodyResting).get(crackiness));
 			}
-			this.rightArm.setItem(excited ? this.rightArmExcited : this.rightArmResting);
-			this.rightLeg.setItem(excited ? this.rightLegExcited : this.rightLegResting);
+			this.rightArm.setItem((excited ? this.rightArmExcited : this.rightArmResting).get(crackiness));
+			this.leftArm.setItem(this.leftArmVariants.get(crackiness));
+			this.rightLeg.setItem((excited ? this.rightLegExcited : this.rightLegResting).get(crackiness));
+			this.leftLeg.setItem(this.leftLegVariants.get(crackiness));
 			Brightness glow = excited ? Brightness.FULL_BRIGHT : null;
 			this.rightArm.setBrightness(glow);
 		}
