@@ -23,6 +23,14 @@ public class WeirdSpawnEggItem extends PolymerSpawnEggItem {
 	}
 
 	@Override
+	public Item getPolymerReplacement(Item item, PacketContext context) {
+		if (WeirdModPolymer.hasModdedClient(context)) {
+			return item;
+		}
+		return super.getPolymerReplacement(item, context);
+	}
+
+	@Override
 	public ItemStack getPolymerItemStack(
 			ItemStack itemStack,
 			TooltipFlag tooltipType,

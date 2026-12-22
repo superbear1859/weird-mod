@@ -24,6 +24,14 @@ public class WeirdBlockItem extends PolymerBlockItem {
 	}
 
 	@Override
+	public Item getPolymerReplacement(Item item, PacketContext context) {
+		if (WeirdModPolymer.hasModdedClient(context)) {
+			return item;
+		}
+		return super.getPolymerReplacement(item, context);
+	}
+
+	@Override
 	public ItemStack getPolymerItemStack(
 			ItemStack itemStack,
 			TooltipFlag tooltipType,
