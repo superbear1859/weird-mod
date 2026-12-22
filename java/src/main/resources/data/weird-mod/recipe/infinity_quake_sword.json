@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "minecraft:stick",
+    "X": "minecraft:sculk_catalyst"
+  },
+  "pattern": [
+    " X ",
+    "XXX",
+    " # "
+  ],
+  "result": {
+    "id": "weird-mod:infinity_quake_sword"
+  }
+}

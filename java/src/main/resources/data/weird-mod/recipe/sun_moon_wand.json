@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glowstone_dust",
+    "C": "minecraft:clock",
+    "A": "minecraft:amethyst_shard",
+    "B": "minecraft:blaze_rod",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "GCA",
+    " B ",
+    " S "
+  ],
+  "result": {
+    "id": "weird-mod:sun_moon_wand"
+  }
+}

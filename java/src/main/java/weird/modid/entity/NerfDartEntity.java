@@ -1,0 +1,132 @@
+package weird.modid.entity;
+
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import weird.modid.WandConfig;
+import weird.modid.item.ModItems;
+
+/**
+ * Blue-and-orange Nerf Foam Dart projectile with flat trajectory, playful foam bonk knockback,
+ * and Survival ground pickup.
+ */
+public class NerfDartEntity extends AbstractArrow {
+	public static final DustParticleOptions BLUE_FOAM_DUST = new DustParticleOptions(0x1E88FF, 1.0F);
+	public static final DustParticleOptions ORANGE_FOAM_DUST = new DustParticleOptions(0xFF6B00, 1.0F);
+
+	public NerfDartEntity(EntityType<? extends NerfDartEntity> entityType, Level level) {
+		super(entityType, level);
+	}
+
+	public NerfDartEntity(
+			Level level,
+			LivingEntity owner,
+			ItemStack pickupItemStack,
+			ItemStack firedFromWeapon
+	) {
+		super(ModEntities.NERF_DART, owner, level, pickupItemStack, firedFromWeapon);
+	}
+
+	@Override
+	protected ItemStack getDefaultPickupItem() {
+		return new ItemStack(ModItems.NERF_DART);
+	}
+
+	@Override
+	protected double getDefaultGravity() {
+		return 0.025;
+	}
+
+	@Override
+	protected SoundEvent getDefaultHitGroundSoundEvent() {
+		return SoundEvents.BUBBLE_COLUMN_BUBBLE_POP;
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (this.level().isClientSide() && !this.isInGround() && (this.tickCount % 2 == 0)) {
+			DustParticleOptions trail = (this.tickCount % 4 == 0) ? BLUE_FOAM_DUST : ORANGE_FOAM_DUST;
+			this.level().addParticle(trail, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
+		}
+		if (!this.level().isClientSide() && this.isInGround() && this.pickup == Pickup.CREATIVE_ONLY && this.inGroundTime >= 200) {
+			this.discard();
+		}
+	}
+
+	@Override
+	protected void onHitEntity(EntityHitResult hitResult) {
+		double speed = Math.max(0.5, this.getDeltaMovement().length());
+		this.setBaseDamage(WandConfig.getNerfDamage() / speed);
+		Entity target = hitResult.getEntity();
+		// Clear i-frames so Rapid-Fire Foam Storm darts keep hitting cleanly instead of bouncing off.
+		target.setInvulnerableTime(0);
+		super.onHitEntity(hitResult);
+	}
+
+	@Override
+	protected void doPostHurtEffects(LivingEntity target) {
+		super.doPostHurtEffects(target);
+		if (!(this.level() instanceof ServerLevel serverLevel)) {
+			return;
+		}
+
+		double ty = target.getY() + target.getBbHeight() * 0.5;
+		serverLevel.playSound(
+				null,
+				target.getX(),
+				ty,
+				target.getZ(),
+				SoundEvents.BUBBLE_COLUMN_BUBBLE_POP,
+				this.getSoundSource(),
+				0.9F,
+				1.25F
+		);
+		serverLevel.playSound(
+				null,
+				target.getX(),
+				ty,
+				target.getZ(),
+				SoundEvents.SLIME_SQUISH_SMALL,
+				this.getSoundSource(),
+				0.7F,
+				1.45F
+		);
+
+		serverLevel.sendParticles(BLUE_FOAM_DUST, target.getX(), ty, target.getZ(), 8, 0.3, 0.3, 0.3, 0.04);
+		serverLevel.sendParticles(ORANGE_FOAM_DUST, target.getX(), ty, target.getZ(), 8, 0.3, 0.3, 0.3, 0.04);
+		serverLevel.sendParticles(ParticleTypes.BUBBLE_POP, target.getX(), ty, target.getZ(), 6, 0.25, 0.25, 0.25, 0.05);
+
+		double kb = WandConfig.getNerfKnockback();
+		if (kb > 0.0) {
+			Vec3 vel = this.getDeltaMovement();
+			double horiz = Math.hypot(vel.x, vel.z);
+			if (horiz > 1.0E-4) {
+				target.push((vel.x / horiz) * kb, Math.min(0.28 * kb, 0.85), (vel.z / horiz) * kb);
+				target.syncVelocity = true;
+			}
+		}
+	}
+
+	@Override
+	protected void onHitBlock(BlockHitResult hitResult) {
+		super.onHitBlock(hitResult);
+		if (this.level() instanceof ServerLevel serverLevel) {
+			Vec3 hit = hitResult.getLocation();
+			serverLevel.sendParticles(ORANGE_FOAM_DUST, hit.x, hit.y, hit.z, 4, 0.12, 0.12, 0.12, 0.02);
+			serverLevel.sendParticles(BLUE_FOAM_DUST, hit.x, hit.y, hit.z, 4, 0.12, 0.12, 0.12, 0.02);
+		}
+	}
+}

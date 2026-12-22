@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:blue_wool",
+    "I": "minecraft:iron_ingot",
+    "O": "minecraft:orange_wool",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "BBO",
+    "BIR",
+    "O  "
+  ],
+  "result": {
+    "id": "weird-mod:nerf_gun"
+  }
+}

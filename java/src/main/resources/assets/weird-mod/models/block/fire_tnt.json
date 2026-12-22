@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "weird-mod:block/fire_tnt_bottom",
+    "side": "weird-mod:block/fire_tnt_side",
+    "top": "weird-mod:block/fire_tnt_top"
+  }
+}
