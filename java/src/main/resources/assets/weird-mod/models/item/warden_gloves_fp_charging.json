@@ -1,0 +1,22 @@
+{
+  "parent": "weird-mod:item/warden_gloves_fp",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        19.84,
+        11.43,
+        4.37
+      ],
+      "translation": [
+        -5.03,
+        0.25,
+        -2.10
+      ],
+      "scale": [
+        1.15,
+        1.15,
+        1.15
+      ]
+    }
+  }
+}

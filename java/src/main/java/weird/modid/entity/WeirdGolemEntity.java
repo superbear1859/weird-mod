@@ -2,6 +2,7 @@ package weird.modid.entity;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import eu.pb4.polymer.core.api.entity.PolymerEntity;
 import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
@@ -11,11 +12,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -33,6 +37,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -62,6 +67,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
+import weird.modid.WeirdMod;
 import weird.modid.mixin.EntityAccessor;
 import weird.modid.polymer.WeirdGolemPolymerVisuals;
 import weird.modid.polymer.WeirdModPolymer;
@@ -93,7 +99,20 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 			new DustParticleOptions(0xB84DFF, 1.8F)
 	};
 
+	private static final Identifier PILOT_COCKPIT_SCALE_ID = WeirdMod.id("weird_golem_cockpit_scale");
+	private static final Identifier PILOT_COCKPIT_CAM_ID = WeirdMod.id("weird_golem_cockpit_camera");
+	// Matches singleplayer AvatarRendererMixin's 0.48x pilot tuck so the player's head fits inside the
+	// 0.469-block circular chest window (exact circle center = 1.78125 blocks above ground).
+	// On vanilla clients (IRON_GOLEM height 2.7), golemScale = 0.467 gives passengerAttachY = 1.2609;
+	// minus Avatar VEHICLE offset (0.6 * 0.48 = 0.288) -> playerY = 0.9729 ->
+	// normal head center = 1.761, eyes = 1.751, Weird Guy Mask center = 1.817 (dead inside [1.547..2.016]!).
+	private static final double PILOT_SCALE_MODIFIER = -0.52;
+	private static final double PILOT_CAMERA_BONUS = 4.6;
+	private static final double GOLEM_COCKPIT_SCALE = 0.467;
+	private static final double GOLEM_COCKPIT_SEAT_Y = 2.7 * GOLEM_COCKPIT_SCALE;
+
 	private EntityAttachment polymerAttachment;
+	private boolean lastSyncedPiloted;
 	private int excitedTicks;
 	private int chaosAnimType;
 	private int chaosCooldownTicks;
@@ -138,6 +157,115 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	}
 
 	@Override
+	public void modifyRawEntityAttributeData(
+			List<ClientboundUpdateAttributesPacket.AttributeSnapshot> data,
+			ServerPlayer player,
+			boolean initial
+	) {
+		if (WeirdModPolymer.isSingleplayer(player)) {
+			return;
+		}
+		if (this.isVehicle()) {
+			data.removeIf(s -> s.attribute().equals(Attributes.SCALE));
+			data.add(new ClientboundUpdateAttributesPacket.AttributeSnapshot(
+					Attributes.SCALE,
+					GOLEM_COCKPIT_SCALE,
+					List.of()
+			));
+		}
+	}
+
+	@Override
+	public void onEntityTrackerTick(Set<ServerPlayerConnection> listeners) {
+		boolean piloted = this.isVehicle();
+		if (piloted != this.lastSyncedPiloted) {
+			this.lastSyncedPiloted = piloted;
+			ClientboundUpdateAttributesPacket scalePacket = createClientScalePacket(piloted ? GOLEM_COCKPIT_SCALE : 1.0);
+			for (ServerPlayerConnection conn : listeners) {
+				ServerPlayer viewer = conn.getPlayer();
+				if (!WeirdModPolymer.isSingleplayer(viewer)) {
+					viewer.connection.send(scalePacket);
+				}
+			}
+		}
+	}
+
+	private ClientboundUpdateAttributesPacket createClientScalePacket(double clientScale) {
+		AttributeInstance scaleAttr = new AttributeInstance(Attributes.SCALE, ignored -> {});
+		scaleAttr.setBaseValue(clientScale);
+		return new ClientboundUpdateAttributesPacket(this.getId(), List.of(scaleAttr));
+	}
+
+	public static void applyPilotScale(ServerPlayer player) {
+		if (player == null || WeirdModPolymer.isSingleplayer(player)) {
+			return;
+		}
+		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
+		if (scale != null && !scale.hasModifier(PILOT_COCKPIT_SCALE_ID)) {
+			scale.addTransientModifier(new AttributeModifier(
+					PILOT_COCKPIT_SCALE_ID,
+					PILOT_SCALE_MODIFIER,
+					AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+			));
+		}
+		AttributeInstance camDist = player.getAttribute(Attributes.CAMERA_DISTANCE);
+		if (camDist != null && !camDist.hasModifier(PILOT_COCKPIT_CAM_ID)) {
+			camDist.addTransientModifier(new AttributeModifier(
+					PILOT_COCKPIT_CAM_ID,
+					PILOT_CAMERA_BONUS,
+					AttributeModifier.Operation.ADD_VALUE
+			));
+		}
+	}
+
+	public static void clearPilotScale(ServerPlayer player) {
+		if (player == null) {
+			return;
+		}
+		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
+		if (scale != null) {
+			scale.removeModifier(PILOT_COCKPIT_SCALE_ID);
+		}
+		AttributeInstance camDist = player.getAttribute(Attributes.CAMERA_DISTANCE);
+		if (camDist != null) {
+			camDist.removeModifier(PILOT_COCKPIT_CAM_ID);
+		}
+	}
+
+	public static void ensurePilotScaleSynced(ServerPlayer player) {
+		if (player == null) {
+			return;
+		}
+		if (!WeirdModPolymer.isSingleplayer(player) && player.getVehicle() instanceof WeirdGolemEntity) {
+			applyPilotScale(player);
+		} else {
+			clearPilotScale(player);
+		}
+	}
+
+	@Override
+	protected void addPassenger(Entity passenger) {
+		super.addPassenger(passenger);
+		if (passenger instanceof ServerPlayer sp && !WeirdModPolymer.isSingleplayer(sp)) {
+			applyPilotScale(sp);
+			if (sp.connection != null) {
+				sp.connection.send(createClientScalePacket(GOLEM_COCKPIT_SCALE));
+			}
+		}
+	}
+
+	@Override
+	protected void removePassenger(Entity passenger) {
+		super.removePassenger(passenger);
+		if (passenger instanceof ServerPlayer sp) {
+			clearPilotScale(sp);
+			if (!WeirdModPolymer.isSingleplayer(sp) && sp.connection != null) {
+				sp.connection.send(createClientScalePacket(1.0));
+			}
+		}
+	}
+
+	@Override
 	public boolean isPolymerEntityInteraction(
 			ServerPlayer player,
 			InteractionHand hand,
@@ -150,6 +278,11 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 	@Override
 	public void remove(RemovalReason reason) {
+		for (Entity passenger : List.copyOf(this.getPassengers())) {
+			if (passenger instanceof ServerPlayer sp) {
+				clearPilotScale(sp);
+			}
+		}
 		if (this.polymerAttachment != null) {
 			this.polymerAttachment.destroy();
 			this.polymerAttachment = null;
@@ -507,10 +640,10 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 	@Override
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-		// Vanilla clients see an IRON_GOLEM (height 2.7), so match its seat height on the server
-		// to keep pilot crosshair aiming and reach 100% aligned while giving an unobstructed view over the head.
+		// Vanilla clients scale the disguised IRON_GOLEM to GOLEM_COCKPIT_SCALE while ridden and shrink the
+		// pilot to 0.48x so the pilot's head and eyes sit dead-center inside the circular chest cockpit window.
 		if (passenger instanceof ServerPlayer sp && !WeirdModPolymer.isSingleplayer(sp)) {
-			return new Vec3(0.0, 2.7 * scale, 0.0);
+			return new Vec3(0.0, GOLEM_COCKPIT_SEAT_Y * scale, 0.0);
 		}
 		float rad = this.yBodyRot * ((float) Math.PI / 180.0F);
 		double forward = 0.22 * scale;

@@ -49,7 +49,7 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 		this.glove.setItemDisplayContext(ItemDisplayContext.NONE);
 		this.glove.setSendPositionUpdates(false);
 		this.glove.setTeleportDuration(0);
-		this.glove.setInterpolationDuration(2);
+		this.glove.setInterpolationDuration(1);
 		this.glove.setViewRange(1.4F);
 		this.addPassengerElement(this.glove);
 		syncPose();
@@ -152,10 +152,10 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 		Quaternionf bodyRot = new Quaternionf().rotateY(bodyYawRad);
 
 		// Shoulder pivot in passenger-local space (+Z forward, +Y up, +X left, -X right)
-		float shoulderX = (isLeftArm ? 1.0F : -1.0F) * (weirdGuy ? 0.18F : 0.375F);
+		float shoulderX = (isLeftArm ? 1.0F : -1.0F) * (weirdGuy ? 0.18F : 0.30F);
 		float shoulderY = (weirdGuy
 				? (crouching ? 1.04F : 1.24F)
-				: (crouching ? 1.12F : 1.375F)) - riderBaseY;
+				: (crouching ? 1.08F : 1.30F)) - riderBaseY;
 		float sleeveDrop = -0.45F;
 
 		float limbSwing = Mth.sin(this.walkPhase) * 1.15F * this.walkIntensity;
@@ -163,12 +163,18 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 		float armYaw = 0.0F;
 		float armRoll;
 		if (charging) {
-			float tremble = Mth.sin(this.animTick * 1.9F) * 0.05F;
 			float headRelYaw = -Mth.wrapDegrees(this.owner.getYHeadRot() - this.owner.yBodyRot) * Mth.DEG_TO_RAD;
-			float inwardYaw = weirdGuy ? 0.10F : 0.18F;
-			armPitch = -1.48F + this.owner.getXRot() * Mth.DEG_TO_RAD + (isLeftArm ? -tremble : tremble);
-			armYaw = Math.clamp(headRelYaw, -0.75F, 0.75F) + (isLeftArm ? -inwardYaw : inwardYaw);
-			armRoll = weirdGuy ? 0.0F : (isLeftArm ? -0.08F : 0.08F);
+			if (weirdGuy) {
+				float tremble = Mth.sin(this.animTick * 1.9F) * 0.04F;
+				armPitch = -1.5707964F + this.owner.getXRot() * Mth.DEG_TO_RAD + (isLeftArm ? -tremble : tremble);
+				armYaw = headRelYaw + (isLeftArm ? -0.10F : 0.10F);
+				armRoll = 0.0F;
+			} else {
+				// Match vanilla HumanoidModel ArmPose.BOW_AND_ARROW offhand arm (xRot=-PI/2+headX, yRot=headY ± 0.5)
+				armPitch = -1.5707964F + this.owner.getXRot() * Mth.DEG_TO_RAD;
+				armYaw = headRelYaw + (isLeftArm ? -0.50F : 0.50F);
+				armRoll = 0.0F;
+			}
 		} else {
 			armPitch = (isLeftArm ? limbSwing : -limbSwing) - 0.18F;
 			armRoll = isLeftArm ? (weirdGuy ? 0.22F : 0.06F) : (weirdGuy ? -0.22F : -0.06F);

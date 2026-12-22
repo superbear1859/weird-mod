@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
+import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.polymer.GauntletOffhandPolymerVisuals;
 import weird.modid.polymer.WeirdModPolymer;
 
@@ -41,6 +42,7 @@ public final class GauntletVisualsManager {
 			if (WeirdModPolymer.isSingleplayer(player)
 					|| !player.isAlive()
 					|| player.isSpectator()
+					|| player.getVehicle() instanceof WeirdGolemEntity
 					|| WeirdGuyMaskManager.hasRealInvisibility(player)) {
 				cleanup(id);
 				continue;

@@ -57,7 +57,7 @@ public class BlazeGauntletsItem extends Item implements WeirdPolymerItem {
 			PacketContext context,
 			HolderLookup.Provider lookup
 	) {
-		out.set(DataComponents.CONSUMABLE, WeirdModPolymer.HOLD_NONE_CONSUMABLE);
+		out.set(DataComponents.CONSUMABLE, WeirdModPolymer.HOLD_BOW_CONSUMABLE);
 	}
 
 	@Override

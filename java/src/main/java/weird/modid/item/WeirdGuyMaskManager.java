@@ -38,6 +38,7 @@ public final class WeirdGuyMaskManager {
 		ServerTickEvents.END_LEVEL_TICK.register(WeirdGuyMaskManager::tickLevel);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			ServerPlayer player = handler.getPlayer();
+			WeirdGolemEntity.clearPilotScale(player);
 			PlayerMaskState removed = STATES.remove(player.getUUID());
 			if (removed != null) {
 				cleanupAvatar(player, removed);
@@ -169,6 +170,12 @@ public final class WeirdGuyMaskManager {
 			player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
 			state.appliedInvisibility = true;
 		}
+		// While piloting a Weird Golem, tuck only the 0.48x Weird Guy Mask head inside the chest cockpit circle
+		// without spawning full-size stick limbs that would poke outside the copper torso.
+		if (player.getVehicle() instanceof WeirdGolemEntity) {
+			destroyAvatarOnly(state);
+			return;
+		}
 		boolean needsReattach = state.avatarAttachment == null
 				|| state.avatarOwner != player
 				|| state.avatarLevel != player.level();
@@ -239,6 +246,7 @@ public final class WeirdGuyMaskManager {
 
 	private static void tickLevel(ServerLevel level) {
 		for (ServerPlayer player : level.players()) {
+			WeirdGolemEntity.ensurePilotScaleSynced(player);
 			ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
 			boolean wearingMask = head.is(ModItems.WEIRD_GUY_MASK);
 			PlayerMaskState state = STATES.get(player.getUUID());

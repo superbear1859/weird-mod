@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -33,6 +34,7 @@ import weird.modid.item.ModItems;
  * Ultra-Turbo flight.
  */
 public final class WeirdGuyPolymerAvatar extends ElementHolder {
+	private static final float ARM_LENGTH = 10.5F / 16.0F;
 	private static ItemStack torsoStack;
 	private static ItemStack armStack;
 	private static ItemStack legStack;
@@ -47,6 +49,8 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 	private Vec3 lastPos;
 	private float walkPhase;
 	private float walkIntensity;
+	private float lastRightArmScaleY = 1.0F;
+	private float lastLeftArmScaleY = 1.0F;
 	private int animTick;
 
 	public WeirdGuyPolymerAvatar(ServerPlayer owner) {
@@ -98,7 +102,7 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		el.setItemDisplayContext(ItemDisplayContext.NONE);
 		el.setSendPositionUpdates(false);
 		el.setTeleportDuration(0);
-		el.setInterpolationDuration(2);
+		el.setInterpolationDuration(1);
 		el.setViewRange(1.5F);
 		return el;
 	}
@@ -212,52 +216,56 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		boolean leftHasNerf = mainIsRight ? offNerf : mainNerf;
 		boolean chargingGauntlet = this.owner.isUsingItem()
 				&& (this.owner.getUseItem().is(ModItems.WARDEN_GLOVES) || this.owner.getUseItem().is(ModItems.BLAZE_GAUNTLETS));
-		if (rightHasNerf || leftHasNerf) {
-			float headRelYaw = -Mth.wrapDegrees(this.owner.getYHeadRot() - this.owner.yBodyRot) * Mth.DEG_TO_RAD;
-			float clampedYaw = Math.clamp(headRelYaw, -0.85F, 0.85F);
-			float aimPitch = this.owner.getXRot() * Mth.DEG_TO_RAD;
-			// Narrow stick shoulders (±0.18) need a gentle ±0.08 inward aim so the hand meets the Nerf Gun grip
-			// cleanly without crossing the arms over each other (matching singleplayer WeirdGuyModel).
-			if (rightHasNerf) {
-				rightArmPitch = -1.4708F + aimPitch;
-				rightArmYaw = clampedYaw + 0.08F;
-				rightArmRoll = 0.0F;
-			}
-			if (leftHasNerf) {
-				leftArmPitch = -1.4708F + aimPitch;
-				leftArmYaw = clampedYaw - 0.08F;
-				leftArmRoll = 0.0F;
-			}
-		} else if (chargingGauntlet) {
-			float headRelYaw = -Mth.wrapDegrees(this.owner.getYHeadRot() - this.owner.yBodyRot) * Mth.DEG_TO_RAD;
-			float clampedYaw = Math.clamp(headRelYaw, -0.75F, 0.75F);
-			float tremble = Mth.sin(this.animTick * 1.9F) * 0.05F;
-			float aimPitch = this.owner.getXRot() * Mth.DEG_TO_RAD;
-			rightArmPitch = -1.48F + aimPitch + tremble;
-			leftArmPitch = -1.48F + aimPitch - tremble;
-			rightArmYaw = clampedYaw + 0.10F;
-			leftArmYaw = clampedYaw - 0.10F;
+
+		float headRelYaw = -Mth.wrapDegrees(this.owner.getYHeadRot() - this.owner.yBodyRot) * Mth.DEG_TO_RAD;
+		float aimPitch = this.owner.getXRot() * Mth.DEG_TO_RAD;
+
+		if (!rightHasNerf && !leftHasNerf && chargingGauntlet) {
+			float tremble = Mth.sin(this.animTick * 1.9F) * 0.04F;
+			rightArmPitch = -1.5707964F + aimPitch + tremble;
+			leftArmPitch = -1.5707964F + aimPitch - tremble;
+			rightArmYaw = headRelYaw + 0.10F;
+			leftArmYaw = headRelYaw - 0.10F;
 			rightArmRoll = 0.0F;
 			leftArmRoll = 0.0F;
 		}
 
-		float shoulderY = (crouching ? 1.04F : (sitting ? 0.88F : 1.24F)) - riderBaseY;
-		placePart(
-				this.rightArm,
-				bodyRot,
-				-0.18F,
-				shoulderY,
-				0.0F,
-				new Quaternionf().rotateY(rightArmYaw).rotateZ(rightArmRoll).rotateX(rightArmPitch)
-		);
-		placePart(
-				this.leftArm,
-				bodyRot,
-				0.18F,
-				shoulderY,
-				0.0F,
-				new Quaternionf().rotateY(leftArmYaw).rotateZ(leftArmRoll).rotateX(leftArmPitch)
-		);
+		float shoulderWorldY = crouching ? 1.04F : (sitting ? 0.88F : 1.24F);
+		float shoulderY = shoulderWorldY - riderBaseY;
+
+		Quaternionf rightArmRot;
+		float rightScaleY = 1.0F;
+		if (rightHasNerf) {
+			Vector3f grip = computeNerfGripLocal(headRelYaw, aimPitch, crouching, true);
+			Vector3f delta = grip.sub(-0.18F, shoulderWorldY, 0.0F);
+			float len = Math.max(0.15F, delta.length());
+			rightScaleY = Math.clamp(len / ARM_LENGTH, 0.45F, 1.35F);
+			rightArmRot = new Quaternionf().rotationTo(new Vector3f(0.0F, -1.0F, 0.0F), delta.div(len));
+		} else {
+			rightArmRot = new Quaternionf().rotateY(rightArmYaw).rotateZ(rightArmRoll).rotateX(rightArmPitch);
+		}
+		if (Math.abs(rightScaleY - this.lastRightArmScaleY) > 0.008F) {
+			this.lastRightArmScaleY = rightScaleY;
+			this.rightArm.setScale(new Vector3f(1.0F, rightScaleY, 1.0F));
+		}
+		placePart(this.rightArm, bodyRot, -0.18F, shoulderY, 0.0F, rightArmRot);
+
+		Quaternionf leftArmRot;
+		float leftScaleY = 1.0F;
+		if (leftHasNerf) {
+			Vector3f grip = computeNerfGripLocal(headRelYaw, aimPitch, crouching, false);
+			Vector3f delta = grip.sub(0.18F, shoulderWorldY, 0.0F);
+			float len = Math.max(0.15F, delta.length());
+			leftScaleY = Math.clamp(len / ARM_LENGTH, 0.45F, 1.35F);
+			leftArmRot = new Quaternionf().rotationTo(new Vector3f(0.0F, -1.0F, 0.0F), delta.div(len));
+		} else {
+			leftArmRot = new Quaternionf().rotateY(leftArmYaw).rotateZ(leftArmRoll).rotateX(leftArmPitch);
+		}
+		if (Math.abs(leftScaleY - this.lastLeftArmScaleY) > 0.008F) {
+			this.lastLeftArmScaleY = leftScaleY;
+			this.leftArm.setScale(new Vector3f(1.0F, leftScaleY, 1.0F));
+		}
+		placePart(this.leftArm, bodyRot, 0.18F, shoulderY, 0.0F, leftArmRot);
 
 		// Right & Left stick legs: hang down (-Y) from hip pivot at (±0.085, 0.75, 0)
 		float rightLegPitch;
@@ -292,6 +300,53 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 				hipZ,
 				new Quaternionf().rotateZ(0.08F).rotateX(leftLegPitch)
 		);
+	}
+
+	/**
+	 * Computes the exact 3D position of the Nerf Gun's grip pixel in player body-local space
+	 * (+Z forward, +Y up from feet, -X right) by mirroring Minecraft 26.4.1's vanilla
+	 * LivingEntityRenderer -> HumanoidModel (CROSSBOW_HOLD) -> ItemInHandLayer -> nerf_gun.json chain.
+	 */
+	private static Vector3f computeNerfGripLocal(
+			float headRelYawRad,
+			float headPitchRad,
+			boolean crouching,
+			boolean rightHand
+	) {
+		Matrix4f m = new Matrix4f();
+		if (crouching) {
+			m.translate(0.0F, -2.0F / 16.0F, 0.0F);
+		}
+		m.rotateY(Mth.PI);
+		m.scale(-1.0F, -1.0F, 1.0F);
+		m.scale(0.9375F, 0.9375F, 0.9375F);
+		m.translate(0.0F, -1.501F, 0.0F);
+
+		m.translate((rightHand ? -5.0F : 5.0F) / 16.0F, (crouching ? 5.2F : 2.0F) / 16.0F, 0.0F);
+		float modelHeadYRot = -headRelYawRad;
+		m.rotateY((rightHand ? -0.3F : 0.3F) + modelHeadYRot);
+		m.rotateX(-1.5707964F + headPitchRad + 0.1F);
+
+		m.rotateX(-90.0F * Mth.DEG_TO_RAD);
+		m.rotateY(Mth.PI);
+		boolean isLeft = !rightHand;
+		m.translate((isLeft ? -1.0F : 1.0F) / 16.0F, 2.0F / 16.0F, -10.0F / 16.0F);
+
+		// Matches assets/weird-mod/models/item/nerf_gun.json thirdperson_righthand / thirdperson_lefthand
+		float ty = 2.0F / 16.0F;
+		float tz = -3.5F / 16.0F;
+		float rx = 6.0F * Mth.DEG_TO_RAD;
+		float ry = (rightHand ? 73.0F : -107.0F) * Mth.DEG_TO_RAD;
+		if (isLeft) {
+			ry = -ry;
+		}
+		m.translate(0.0F, ty, tz);
+		m.rotate(new Quaternionf().rotationXYZ(rx, ry, 0.0F));
+		m.scale(0.9F, 0.9F, 0.9F);
+		m.translate(-0.5F, -0.5F, -0.5F);
+
+		// Center of the orange Nerf Gun grip in nerf_gun.png (4.0, 4.5, 8.0)
+		return m.transformPosition(new Vector3f(4.0F / 16.0F, 4.5F / 16.0F, 8.0F / 16.0F));
 	}
 
 	private static void placePart(
