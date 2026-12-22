@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": [
+      "minecraft:black_dye",
+      "minecraft:ink_sac",
+      "minecraft:charcoal",
+      "minecraft:coal"
+    ],
+    "P": "minecraft:paper"
+  },
+  "pattern": [
+    "PPP",
+    "PBP",
+    "PPP"
+  ],
+  "result": {
+    "id": "weird-mod:weird_guy_mask"
+  }
+}

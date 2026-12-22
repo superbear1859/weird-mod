@@ -26,8 +26,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import net.minecraft.world.entity.player.Player;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.ClipContext;
@@ -38,17 +40,23 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
+import weird.modid.polymer.WeirdPolymerItem;
 
 /**
  * Magic wand that shoots a zap beam and turns pigs into Zombified Piglins with lightning and green sparkles.
  */
-public class PigZombifierWandItem extends Item {
+public class PigZombifierWandItem extends Item implements WeirdPolymerItem {
 	private static final DustParticleOptions BEAM_DUST = new DustParticleOptions(0x66FF33, 1.25f);
 	private static final DustParticleOptions ZOMBIE_SPARKLE_DUST = new DustParticleOptions(0x39FF14, 1.8f);
 	private static final double BEAM_AIM_PADDING = 0.65;
 
 	public PigZombifierWandItem(Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	public Item getPolymerItem(ItemStack itemStack, PacketContext context) {
+		return Items.STICK;
 	}
 
 	@Override

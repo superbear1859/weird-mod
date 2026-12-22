@@ -11,21 +11,29 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 import weird.modid.WandConfig;
+import weird.modid.polymer.WeirdPolymerItem;
 
 /**
  * Craftable blue-and-orange foam dart ammunition for the Nerf Gun:
  * right-click to load +1 dart into a Nerf Gun (sneak + right-click to load +10).
  */
-public class NerfDartItem extends Item {
+public class NerfDartItem extends Item implements WeirdPolymerItem {
 	public NerfDartItem(Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	public Item getPolymerItem(ItemStack itemStack, PacketContext context) {
+		return Items.ARROW;
 	}
 
 	@Override

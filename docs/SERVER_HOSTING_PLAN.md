@@ -33,16 +33,15 @@ To support **automatic GitHub Actions deployment** AND **Java 25 + Fabric 26.3**
 
 ## 2. Letting Vanilla Minecraft Players Connect
 
-### Path A — Java Edition Vanilla Clients (`Fabric 26.3` + `Polymer 0.18.x+26.3`)
+### Path A — Java Edition Vanilla Clients (`Fabric 26.3` + `Polymer 0.18.8+26.3`)
 
-Right now, `java/` is a standard client+server Fabric 26.3 mod (modded clients required). To let **plain vanilla Java 26.3 players** connect with zero mods installed, we convert/add a **Server-Side Edition using [Polymer](https://modrinth.com/mod/polymer/versions)** (`0.18.x+26.3`):
+`java/` now includes full **Polymer (`0.18.8+26.3`)** + **Polymer AutoHost** support bundled directly inside `weird-mod-*.jar` (Jar-in-Jar), while automatically preserving native modded 3D rendering and controls in local singleplayer (`Mod Lab` / Prism Launcher):
 
-1. **Polymer** translates custom items, blocks, and entities on the server into vanilla Minecraft packets so vanilla clients never get a "mismatched registry" disconnect.
-2. **Polymer AutoHost** automatically builds and serves a **Server Resource Pack** containing Weird Mod's custom pixel-art textures when a player connects — vanilla friends click **"Yes"** once and see the custom textures!
+1. **Polymer** translates all custom items, `Fire TNT`, entities, and recipes on the server into vanilla Minecraft 26.3 packets so plain vanilla Java clients never hit a registry-mismatch disconnect.
+2. **Polymer AutoHost** automatically builds and serves a **Server Resource Pack** over the main Minecraft server port (zero-config on fresh dedicated servers via `config/polymer/auto-host.json`) — vanilla friends click **"Yes"** once and see all custom pixel-art textures, 3D models, armor layers, and Nerf Gun live ammo screens!
 3. **Server mod list** (installed once on the hosting panel in `/mods/`):
    - `fabric-api` (26.3)
-   - `polymer-bundled` (`0.18.x+26.3`)
-   - `weird-mod-*.jar` (auto-deployed by GitHub Actions on every push to `main`!)
+   - `weird-mod-*.jar` (bundles `polymer-bundled` `0.18.8+26.3` inside via Jar-in-Jar and auto-deploys via GitHub Actions on every push to `main`!)
    - *(Optional)* `lithium` / `ferritecore` for smoother explosions & entity AI.
 
 #### Feature Mapping for Vanilla Java Clients
@@ -51,15 +50,15 @@ Right now, `java/` is a standard client+server Fabric 26.3 mod (modded clients r
 | :--- | :--- |
 | Pig Zombifier Wand, Unzombifing Wand, Sun & Moon Wand | **100% identical** — custom pixel-art item textures + server-side particles, lightning, and sky spin |
 | Infinity Quake Sword (+ Cosmic Quake Beam) | **100% identical** — custom sword texture, 5x5 ground shockwave, half-health beam |
-| Nerf Gun & Foam Darts | **100% identical** — custom texture, click-to-load ammo count in actionbar/item name, projectile darts |
-| Warden Gloves & Blaze Gauntlets (+ Glass Particle Toggle) | **100% identical gameplay** — custom textures, charge-up particles + Sonic Boom / 3x Fire Charge burst (held in hand rather than custom 3D arm sleeves on vanilla clients) |
-| Fire TNT & Fiery Gunpowder | **100% identical** — custom Polymer block/item textures + bouncing fireball storm |
-| Weird Armor & 8-Glass Invisible Armor Toggle | **100% identical** — server-side armor effects + packet-level invisible armor toggle |
-| `/weird-mod set <option> <value>` commands | **100% identical** — live tuning for all players without restarting |
-| **Jetpack** | **Vanilla-adapted:** Server-side velocity flight triggered by Sneak/Jump or Elytra boost (no client flight mixin needed) |
-| **Weird Golem Mech** | **Vanilla-adapted:** Polymer-disguised Iron Golem + Item Display visual parts; pilot rides and fires beams via right-click/sneak instead of middle-click |
-| **Hyper Creeper** | **Vanilla-adapted:** Polymer-disguised Creeper / display-entity limbs with Nether lava swimming, 2-hit charge, and Fiery Gunpowder drops |
-| **The Weird Guy** | **Vanilla-adapted:** Wearable **Weird Guy Mask** helmet item (custom resource-pack model) instead of replacing player body geometry |
+| Nerf Gun & Foam Darts | **100% identical** — custom texture with 0–99+ live LED ammo screen via `custom_model_data`, hold-right-click rapid fire, projectile darts + foam dust trails |
+| Warden Gloves & Blaze Gauntlets (+ Glass Particle Toggle) | **100% identical gameplay** — custom textures, hold-right-click bow-pose charging + Sonic Boom / 3x Fire Charge burst |
+| Fire TNT & Fiery Gunpowder | **100% identical** — custom Polymer textured block (`PolymerTexturedBlock`), primed Fire TNT block display, and bouncing fireball storm |
+| Weird Armor & 8-Glass Invisible Armor Toggle | **100% identical** — custom Weird Armor layers + packet-level invisible armor (`weird-mod:invisible` equipment asset) & Glass Cloak lore on both Weird and vanilla armor |
+| `/weird-mod set <option> <value>` & `/polymer creative` | **100% identical** — live tuning for all players plus a server-side **Weird Mod** Creative menu via `/polymer creative` |
+| **Jetpack** | **Vanilla-adapted:** Server-driven flight physics via `ServerPlayer.getLastClientInput()` (**Hold SPACE** to fly, **Hold CTRL** for HYPER-TURBO, smooth hover-brake landing) + twin-thruster chestplate armor texture |
+| **Weird Golem Mech** | **Vanilla-adapted:** Polymer-disguised Iron Golem + Virtual Entity Copper Bulb shoulders, Lightning Rod antenna, and reactive Weird Guy face; server-authoritative **WASD + Space** driving, **Hold CTRL / press F / right-click** for infinite Copper Laser beams, and empty-hand left-click mech punch |
+| **Hyper Creeper** | **Vanilla-adapted:** Polymer-disguised Creeper + Virtual Entity magma crest, pop-out glowing fire sword & shield, Nether lava swimming, 2-hit charge aura, and Fiery Gunpowder drops |
+| **The Weird Guy** | **Vanilla-adapted:** Craftable & wearable 3D **Weird Guy Mask** (`weird-mod:weird_guy_mask`, or `/weird-mod mask`) — right-click to wear, sneak + right-click to toggle Resting / Excited expression |
 
 > **Note about MCreator mods:** MCreator mods require every player to install the mod locally and cannot be joined by vanilla clients. Keeping the server strictly **Fabric + Polymer** ensures vanilla friends can always join.
 
@@ -99,7 +98,7 @@ If your friends play on **iPad, iPhone, Windows Bedrock, or consoles**, **Bedroc
 1. **Create a Fabric 26.3 server** on **PebbleHost** (or **Bloom.host**):
    - Set **Java Version** to **Java 25**.
    - Set **Server Type** to **Fabric** for Minecraft **26.3**.
-   - Upload **Fabric API (26.3)** (and **Polymer `0.18.x+26.3`** once Phase 2 is merged) into `/mods/`.
+   - Upload **Fabric API (26.3)** into `/mods/` (`polymer-bundled` is already Jar-in-Jar inside `weird-mod-*.jar`, and `config/polymer/auto-host.json` auto-enables on first dedicated server boot!).
 2. **Generate a Pterodactyl Client API Key:**
    - In the host panel, click your **Account Profile → API Credentials → Create New Key** (`ptlc_...`).
    - Copy your **Panel URL** (e.g., `https://panel.pebblehost.com` or `https://mc.bloom.host`) and your **Server ID** (the 8-character ID in `/server/<id>`).
@@ -115,10 +114,10 @@ If your friends play on **iPad, iPhone, Windows Bedrock, or consoles**, **Bedroc
 ## 4. Phased Implementation Roadmap
 
 - **Phase 1 (Complete):** Combined `superbear1859/weird-mod` monorepo (`java/` + `bedrock/`), CI build workflow (`.github/workflows/build.yml`), and Pterodactyl auto-deploy workflow (`.github/workflows/deploy-server.yml`).
-- **Phase 2 (Next — Vanilla Java Support):** Add **Polymer (`0.18.x+26.3`)** + **Polymer AutoHost** to `java/` (or a `java-server/` Polymer module) so plain vanilla Java 26.3 clients can join without installing any mods:
-  - [ ] Add Polymer dependency + AutoHost resource pack setup in Gradle
-  - [ ] Implement `PolymerItem` / `PolymerBlock` / `PolymerEntity` wrappers for all Weird Mod items, Fire TNT, Weird Golem, and Hyper Creeper
-  - [ ] Add vanilla-friendly Jetpack flight controls and Weird Guy wearable mask
-  - [ ] Verify local dedicated server boot (`./gradlew runServer`) and join from a 100% vanilla Minecraft 26.3 client
-- **Phase 3 (Go Live):** Provision PebbleHost or Bloom.host (Fabric 26.3 + Java 25), add the 3 GitHub Secrets, and trigger `deploy-server.yml`.
+- **Phase 2 (Complete — Vanilla Java Support):** Added **Polymer (`0.18.8+26.3`)** + **Polymer AutoHost** directly into `java/` (Jar-in-Jar) while preserving native modded singleplayer rendering/controls:
+  - [x] Add Polymer dependency + AutoHost resource pack setup in Gradle
+  - [x] Implement `PolymerItem` / `PolymerBlock` / `PolymerEntity` wrappers for all Weird Mod items, Fire TNT, Weird Golem, and Hyper Creeper
+  - [x] Add vanilla-friendly Jetpack flight controls, Weird Golem Mech controls, and Weird Guy wearable 3D mask
+  - [x] Verify local dedicated server boot (`./gradlew runServer`), AutoHost resource pack generation, and zero non-Polymer registry leaks *(join live from a vanilla 26.3 client once hosted in Phase 3)*
+- **Phase 3 (Next — Go Live):** Provision a Java 25 + Fabric 26.3 host, add the 3 GitHub Secrets, and trigger `deploy-server.yml`.
 - **Phase 4 (Remote Agent Workflow):** Point a remote agent at `superbear1859/weird-mod` — every merged feature automatically compiles, deploys, and restarts the server!

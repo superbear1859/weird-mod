@@ -1,0 +1,6 @@
+{
+  "parent": "weird-mod:item/weird_guy_mask",
+  "textures": {
+    "front": "weird-mod:item/weird_guy_mask_excited"
+  }
+}

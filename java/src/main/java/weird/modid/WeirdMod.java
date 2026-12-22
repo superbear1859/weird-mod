@@ -24,6 +24,7 @@ import weird.modid.item.WeirdArmorManager;
 import weird.modid.network.JetpackInputPayload;
 import weird.modid.network.WeirdGolemFirePayload;
 import weird.modid.network.WeirdGolemPunchPayload;
+import weird.modid.polymer.WeirdModPolymer;
 
 public class WeirdMod implements ModInitializer {
 	public static final String MOD_ID = "weird-mod";
@@ -42,6 +43,7 @@ public class WeirdMod implements ModInitializer {
 		ModBlocks.register();
 		ModEntities.register();
 		ModItems.register();
+		WeirdModPolymer.register();
 		InvisibleArmorRecipe.register();
 		BlueDustSprayManager.register();
 		SunMoonWandManager.register();

@@ -16,10 +16,12 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.item.JetpackItem;
 import weird.modid.item.QuakeSlamManager;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Triggers the Infinity Quake Sword ground slam whenever the player attacks in air, on blocks, or on mobs,
  * forwards empty-hand mech swings to Weird Golem's full-strength punch,
+ * lets vanilla mech pilots fire Copper Laser beams with F (Swap Offhand),
  * and disables speed rubber-banding while wearing the ultra-speed Jetpack.
  */
 @Mixin(ServerGamePacketListenerImpl.class)
@@ -47,6 +49,28 @@ public abstract class ServerGamePacketListenerImplMixin {
 	@Inject(method = "handleAttack", at = @At("RETURN"))
 	private void weirdMod$onEntityAttack(ServerboundAttackPacket packet, CallbackInfo ci) {
 		QuakeSlamManager.triggerSlam(player, player.getMainHandItem());
+	}
+
+	@Inject(
+			method = "handlePlayerAction",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V",
+					shift = At.Shift.AFTER
+			),
+			cancellable = true
+	)
+	private void weirdMod$onSwapOffhandMechBeam(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
+		if (packet.getAction() == ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND
+				&& player.isAlive()
+				&& !player.isSpectator()
+				&& player.getVehicle() instanceof WeirdGolemEntity golem
+				&& golem.isAlive()
+				&& golem.getControllingPassenger() == player
+				&& !WeirdModPolymer.isSingleplayer(player)) {
+			golem.firePilotRangedAttack(player);
+			ci.cancel();
+		}
 	}
 
 	@Inject(method = "handlePlayerAction", at = @At("RETURN"))

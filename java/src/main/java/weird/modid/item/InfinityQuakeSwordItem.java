@@ -8,20 +8,29 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
+import weird.modid.polymer.WeirdPolymerItem;
+
 /**
  * Cosmic greatsword whose overhead slam and half-health beam unleash infinite-damage shockwaves.
  */
-public class InfinityQuakeSwordItem extends Item {
+public class InfinityQuakeSwordItem extends Item implements WeirdPolymerItem {
 	public InfinityQuakeSwordItem(Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	public Item getPolymerItem(ItemStack itemStack, PacketContext context) {
+		return Items.NETHERITE_SWORD;
 	}
 
 	@Override

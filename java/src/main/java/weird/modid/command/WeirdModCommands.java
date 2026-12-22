@@ -7,9 +7,14 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.item.ItemStack;
 
 import weird.modid.SkinConfig;
 import weird.modid.WandConfig;
+import weird.modid.item.ModItems;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Registers /weird-mod commands so wand settings can be tuned live in chat.
@@ -776,11 +781,20 @@ public final class WeirdModCommands {
 										.then(Commands.literal("weird-guy")
 												.executes(ctx -> {
 													SkinConfig.setWeirdGuySkinEnabled(true);
-													ctx.getSource().sendSuccess(
-															() -> Component.literal("You are now The Weird Guy! Press F5 to check yourself out!")
-																	.withStyle(ChatFormatting.GREEN),
-															true
-													);
+													ServerPlayer player = ctx.getSource().getPlayer();
+													if (player != null && !WeirdModPolymer.isSingleplayer(player)) {
+														ctx.getSource().sendSuccess(
+																() -> Component.literal("Vanilla multiplayer tip: run /weird-mod mask to grab and wear the 3D Weird Guy Mask!")
+																		.withStyle(ChatFormatting.AQUA),
+																false
+														);
+													} else {
+														ctx.getSource().sendSuccess(
+																() -> Component.literal("You are now The Weird Guy! Press F5 to check yourself out!")
+																		.withStyle(ChatFormatting.GREEN),
+																true
+														);
+													}
 													return 1;
 												})
 										)
@@ -795,6 +809,21 @@ public final class WeirdModCommands {
 													return 1;
 												})
 										)
+								)
+								.then(Commands.literal("mask")
+										.executes(ctx -> {
+											ServerPlayer player = ctx.getSource().getPlayerOrException();
+											ItemStack mask = new ItemStack(ModItems.WEIRD_GUY_MASK);
+											if (!player.getInventory().add(mask)) {
+												player.drop(mask, false, Prediction.SERVER_ONLY);
+											}
+											ctx.getSource().sendSuccess(
+													() -> Component.literal("Equipped your inventory with the 3D Weird Guy Mask! Right-click to wear, sneak + right-click to switch faces!")
+															.withStyle(ChatFormatting.GOLD),
+													false
+											);
+											return 1;
+										})
 								)
 								.then(Commands.literal("face")
 										.then(Commands.literal("auto")

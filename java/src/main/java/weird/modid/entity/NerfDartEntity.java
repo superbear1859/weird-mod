@@ -1,5 +1,7 @@
 package weird.modid.entity;
 
+import eu.pb4.polymer.core.api.entity.PolymerEntity;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -7,6 +9,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
@@ -17,12 +20,13 @@ import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
 import weird.modid.item.ModItems;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Blue-and-orange Nerf Foam Dart projectile with flat trajectory, playful foam bonk knockback,
  * and Survival ground pickup.
  */
-public class NerfDartEntity extends AbstractArrow {
+public class NerfDartEntity extends AbstractArrow implements PolymerEntity {
 	public static final DustParticleOptions BLUE_FOAM_DUST = new DustParticleOptions(0x1E88FF, 1.0F);
 	public static final DustParticleOptions ORANGE_FOAM_DUST = new DustParticleOptions(0xFF6B00, 1.0F);
 
@@ -37,6 +41,11 @@ public class NerfDartEntity extends AbstractArrow {
 			ItemStack firedFromWeapon
 	) {
 		super(ModEntities.NERF_DART, owner, level, pickupItemStack, firedFromWeapon);
+	}
+
+	@Override
+	public EntityType<?> getPolymerEntityType(PacketContext context) {
+		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.ARROW;
 	}
 
 	@Override
@@ -57,12 +66,14 @@ public class NerfDartEntity extends AbstractArrow {
 	@Override
 	public void tick() {
 		super.tick();
-		if (this.level().isClientSide() && !this.isInGround() && (this.tickCount % 2 == 0)) {
-			DustParticleOptions trail = (this.tickCount % 4 == 0) ? BLUE_FOAM_DUST : ORANGE_FOAM_DUST;
-			this.level().addParticle(trail, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
-		}
-		if (!this.level().isClientSide() && this.isInGround() && this.pickup == Pickup.CREATIVE_ONLY && this.inGroundTime >= 200) {
-			this.discard();
+		if (this.level() instanceof ServerLevel serverLevel) {
+			if (!this.isInGround() && (this.tickCount % 2 == 0)) {
+				DustParticleOptions trail = (this.tickCount % 4 == 0) ? BLUE_FOAM_DUST : ORANGE_FOAM_DUST;
+				serverLevel.sendParticles(trail, this.getX(), this.getY(), this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+			}
+			if (this.isInGround() && this.pickup == Pickup.CREATIVE_ONLY && this.inGroundTime >= 200) {
+				this.discard();
+			}
 		}
 	}
 

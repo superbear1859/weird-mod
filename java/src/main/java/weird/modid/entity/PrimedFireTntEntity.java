@@ -1,23 +1,34 @@
 package weird.modid.entity;
 
+import java.util.List;
+
+import eu.pb4.polymer.core.api.entity.PolymerEntity;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import weird.modid.WandConfig;
+import weird.modid.block.FireTntBlock;
 import weird.modid.block.ModBlocks;
+import weird.modid.mixin.PrimedTntAccessor;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Lit Fire TNT entity that erupts in a massive fiery explosion and sprays bouncing fireballs everywhere.
  */
-public class PrimedFireTntEntity extends PrimedTnt {
+public class PrimedFireTntEntity extends PrimedTnt implements PolymerEntity {
 	private LivingEntity fireOwner;
 
 	public PrimedFireTntEntity(EntityType<? extends PrimedFireTntEntity> entityType, Level level) {
@@ -35,6 +46,36 @@ public class PrimedFireTntEntity extends PrimedTnt {
 		this.yo = y;
 		this.zo = z;
 		this.fireOwner = owner;
+	}
+
+	@Override
+	public EntityType<?> getPolymerEntityType(PacketContext context) {
+		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.TNT;
+	}
+
+	@Override
+	public void modifyRawTrackedData(
+			List<SynchedEntityData.DataValue<?>> data,
+			ServerPlayer player,
+			boolean initial
+	) {
+		if (WeirdModPolymer.isSingleplayer(player)) {
+			return;
+		}
+		int blockStateDataId = PrimedTntAccessor.weirdMod$getDataBlockStateId().id();
+		BlockState displayState = ModBlocks.FIRE_TNT instanceof FireTntBlock fireTnt
+				? fireTnt.getPolymerDisplayState()
+				: ModBlocks.FIRE_TNT.defaultBlockState();
+		boolean replaced = false;
+		for (int i = 0; i < data.size(); i++) {
+			if (data.get(i).id() == blockStateDataId) {
+				data.set(i, SynchedEntityData.DataValue.create(PrimedTntAccessor.weirdMod$getDataBlockStateId(), displayState));
+				replaced = true;
+			}
+		}
+		if (initial && !replaced) {
+			data.add(SynchedEntityData.DataValue.create(PrimedTntAccessor.weirdMod$getDataBlockStateId(), displayState));
+		}
 	}
 
 	@Override
@@ -62,34 +103,40 @@ public class PrimedFireTntEntity extends PrimedTnt {
 			}
 		} else {
 			this.updateFluidInteraction();
-			if (this.level().isClientSide()) {
-				this.level().addParticle(
+			if (this.level() instanceof ServerLevel serverLevel) {
+				serverLevel.sendParticles(
 						ParticleTypes.FLAME,
-						this.getX() + (this.random.nextDouble() - 0.5) * 0.3,
+						this.getX(),
 						this.getY() + 1.05,
-						this.getZ() + (this.random.nextDouble() - 0.5) * 0.3,
-						0.0,
-						0.06,
-						0.0
+						this.getZ(),
+						1,
+						0.15,
+						0.05,
+						0.15,
+						0.04
 				);
-				this.level().addParticle(
+				serverLevel.sendParticles(
 						ParticleTypes.SMOKE,
 						this.getX(),
 						this.getY() + 1.05,
 						this.getZ(),
-						0.0,
+						1,
 						0.05,
-						0.0
+						0.05,
+						0.05,
+						0.03
 				);
 				if (this.tickCount % 3 == 0) {
-					this.level().addParticle(
+					serverLevel.sendParticles(
 							ParticleTypes.LAVA,
 							this.getX(),
 							this.getY() + 1.05,
 							this.getZ(),
-							0.0,
+							1,
 							0.08,
-							0.0
+							0.05,
+							0.08,
+							0.06
 					);
 				}
 			}

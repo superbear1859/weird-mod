@@ -117,6 +117,13 @@ public final class ModEntities {
 	};
 
 	public static void register() {
+		eu.pb4.polymer.core.api.entity.PolymerEntityUtils.registerType(
+				WEIRD_GOLEM,
+				NERF_DART,
+				HYPER_CREEPER,
+				PRIMED_FIRE_TNT,
+				FIRE_TNT_FIREBALL
+		);
 		FabricDefaultAttributeRegistry.register(WEIRD_GOLEM, WeirdGolemEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(HYPER_CREEPER, HyperCreeperEntity.createAttributes());
 		SpawnPlacements.register(

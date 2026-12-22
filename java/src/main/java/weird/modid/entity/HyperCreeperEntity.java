@@ -1,7 +1,11 @@
 package weird.modid.entity;
 
 import java.util.EnumSet;
+import java.util.List;
 
+import eu.pb4.polymer.core.api.entity.PolymerEntity;
+import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -9,6 +13,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -23,6 +28,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -51,12 +57,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
+import weird.modid.mixin.CreeperAccessor;
+import weird.modid.polymer.HyperCreeperPolymerVisuals;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Orange-red Hyper Creeper whose front two legs retract into its body and pop out as arms
  * wielding a fiery sword and shield, charging up across 2 hits and exploding on the 3rd hit!
  */
-public class HyperCreeperEntity extends Monster {
+public class HyperCreeperEntity extends Monster implements PolymerEntity {
 	private static final double BASE_SPEED = 0.34;
 	private static final int TRANSFORM_DELAY_TICKS = 24;
 	private static final int TRANSFORM_DURATION_TICKS = 36;
@@ -78,6 +87,7 @@ public class HyperCreeperEntity extends Monster {
 	private static final EntityDataAccessor<Boolean> DATA_CHARGED =
 			SynchedEntityData.defineId(HyperCreeperEntity.class, EntityDataSerializers.BOOLEAN);
 
+	private EntityAttachment polymerAttachment;
 	private int spawnAgeTicks;
 	private boolean hasInitialTransformed;
 	private int stanceSwitchCooldown = 140;
@@ -103,6 +113,72 @@ public class HyperCreeperEntity extends Monster {
 		this.setPathfindingMalus(PathType.LAVA, 0.0F);
 		this.setPathfindingMalus(PathType.FIRE, 0.0F);
 		this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0F);
+	}
+
+	@Override
+	public EntityType<?> getPolymerEntityType(PacketContext context) {
+		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.CREEPER;
+	}
+
+	@Override
+	public void modifyRawTrackedData(
+			List<SynchedEntityData.DataValue<?>> data,
+			ServerPlayer player,
+			boolean initial
+	) {
+		if (WeirdModPolymer.isSingleplayer(player)) {
+			return;
+		}
+		boolean hasSwell = initial;
+		boolean hasPowered = initial;
+		boolean hasIgnited = initial;
+		for (int i = data.size() - 1; i >= 0; i--) {
+			int id = data.get(i).id();
+			if (id == DATA_SWELL_DIR.id()) {
+				hasSwell = true;
+				data.remove(i);
+			} else if (id == DATA_CHARGED.id()) {
+				hasPowered = true;
+				data.remove(i);
+			} else if (id == DATA_IGNITED.id()) {
+				hasIgnited = true;
+				data.remove(i);
+			} else if (id == DATA_ARMS_OUT.id()
+					|| id == DATA_BLOCKING.id()
+					|| id == DATA_SWING_COUNTER.id()
+					|| id == DATA_CHARGE_HITS.id()) {
+				data.remove(i);
+			}
+		}
+		if (hasSwell) {
+			data.add(SynchedEntityData.DataValue.create(CreeperAccessor.weirdMod$getDataSwellDir(), this.getSwellDir()));
+		}
+		if (hasPowered) {
+			data.add(SynchedEntityData.DataValue.create(CreeperAccessor.weirdMod$getDataIsPowered(), this.isCharged()));
+		}
+		if (hasIgnited) {
+			data.add(SynchedEntityData.DataValue.create(CreeperAccessor.weirdMod$getDataIsIgnited(), this.isIgnited()));
+		}
+	}
+
+	@Override
+	public boolean isPolymerEntityInteraction(
+			ServerPlayer player,
+			InteractionHand hand,
+			ItemStack stack,
+			ServerLevel world,
+			InteractionResult actionResult
+	) {
+		return !WeirdModPolymer.isSingleplayer(player);
+	}
+
+	@Override
+	public void remove(RemovalReason reason) {
+		if (this.polymerAttachment != null) {
+			this.polymerAttachment.destroy();
+			this.polymerAttachment = null;
+		}
+		super.remove(reason);
 	}
 
 	public static boolean checkHyperCreeperSpawnRules(
@@ -292,6 +368,9 @@ public class HyperCreeperEntity extends Monster {
 		}
 
 		if (this.level() instanceof ServerLevel serverLevel) {
+			if (this.polymerAttachment == null && !this.isRemoved() && this.isAlive()) {
+				this.polymerAttachment = EntityAttachment.ofTicking(new HyperCreeperPolymerVisuals(this), this);
+			}
 			syncLiveAttributes();
 
 			float prevT = this.prevTransformProgress;
@@ -423,16 +502,18 @@ public class HyperCreeperEntity extends Monster {
 				this.playSound(SoundEvents.CREEPER_PRIMED, 1.0F, 0.55F);
 			}
 			this.setSwellDir(desiredSwellDir);
-		} else {
+
 			if (this.isArmsOut() && this.tickCount % 4 == 0) {
-				this.level().addParticle(
+				serverLevel.sendParticles(
 						ParticleTypes.SMALL_FLAME,
-						this.getX() + (this.random.nextDouble() - 0.5) * 0.9,
-						this.getY() + 0.85 + this.random.nextDouble() * 0.5,
-						this.getZ() + (this.random.nextDouble() - 0.5) * 0.9,
-						0.0,
-						0.03,
-						0.0
+						this.getX(),
+						this.getY() + 1.1,
+						this.getZ(),
+						1,
+						0.35,
+						0.25,
+						0.35,
+						0.02
 				);
 			}
 			if (this.isInLava()) {
@@ -444,89 +525,105 @@ public class HyperCreeperEntity extends Monster {
 				double wakeX = this.getX() - horizLook.x * 0.55;
 				double wakeZ = this.getZ() - horizLook.z * 0.55;
 				if (this.tickCount % 2 == 0) {
-					this.level().addParticle(
+					serverLevel.sendParticles(
 							ParticleTypes.FLAME,
-							wakeX + (this.random.nextDouble() - 0.5) * 0.75,
-							this.getY() + 0.55 + this.random.nextDouble() * 0.25,
-							wakeZ + (this.random.nextDouble() - 0.5) * 0.75,
-							-horizLook.x * 0.05 + (this.random.nextDouble() - 0.5) * 0.04,
-							0.06,
-							-horizLook.z * 0.05 + (this.random.nextDouble() - 0.5) * 0.04
+							wakeX,
+							this.getY() + 0.65,
+							wakeZ,
+							1,
+							0.3,
+							0.12,
+							0.3,
+							0.04
 					);
 				}
 				if (this.tickCount % 4 == 0) {
-					this.level().addParticle(
+					serverLevel.sendParticles(
 							ParticleTypes.LAVA,
-							wakeX + (this.random.nextDouble() - 0.5) * 0.7,
+							wakeX,
 							this.getY() + 0.55,
-							wakeZ + (this.random.nextDouble() - 0.5) * 0.7,
-							-horizLook.x * 0.04,
-							0.07,
-							-horizLook.z * 0.04
+							wakeZ,
+							1,
+							0.25,
+							0.05,
+							0.25,
+							0.05
 					);
 				}
 			}
 			int charges = this.getChargeHits();
 			if (!this.isCharged() && charges == 1 && this.tickCount % 5 == 0) {
-				this.level().addParticle(
+				serverLevel.sendParticles(
 						ParticleTypes.FLAME,
-						this.getX() + (this.random.nextDouble() - 0.5) * 0.65,
-						this.getY() + 1.0 + this.random.nextDouble() * 0.6,
-						this.getZ() + (this.random.nextDouble() - 0.5) * 0.65,
-						0.0,
-						0.04,
-						0.0
+						this.getX(),
+						this.getY() + 1.25,
+						this.getZ(),
+						1,
+						0.28,
+						0.3,
+						0.28,
+						0.03
 				);
 			} else if (!this.isCharged() && charges >= 2 && this.tickCount % 3 == 0) {
-				this.level().addParticle(
+				serverLevel.sendParticles(
 						ParticleTypes.FLAME,
-						this.getX() + (this.random.nextDouble() - 0.5) * 0.7,
-						this.getY() + 1.0 + this.random.nextDouble() * 0.7,
-						this.getZ() + (this.random.nextDouble() - 0.5) * 0.7,
-						0.0,
-						0.05,
-						0.0
+						this.getX(),
+						this.getY() + 1.3,
+						this.getZ(),
+						1,
+						0.32,
+						0.35,
+						0.32,
+						0.04
 				);
-				this.level().addParticle(
+				serverLevel.sendParticles(
 						ParticleTypes.SMOKE,
-						this.getX() + (this.random.nextDouble() - 0.5) * 0.6,
+						this.getX(),
 						this.getY() + 1.5,
-						this.getZ() + (this.random.nextDouble() - 0.5) * 0.6,
-						0.0,
-						0.04,
-						0.0
+						this.getZ(),
+						1,
+						0.25,
+						0.1,
+						0.25,
+						0.03
 				);
 			}
 			if (this.isCharged() || this.swell > 0) {
 				if (this.tickCount % 2 == 0) {
-					this.level().addParticle(
+					serverLevel.sendParticles(
 							ParticleTypes.FLAME,
-							this.getX() + (this.random.nextDouble() - 0.5) * 0.75,
-							this.getY() + 1.0 + this.random.nextDouble() * 0.8,
-							this.getZ() + (this.random.nextDouble() - 0.5) * 0.75,
-							0.0,
-							0.07,
-							0.0
+							this.getX(),
+							this.getY() + 1.35,
+							this.getZ(),
+							1,
+							0.35,
+							0.35,
+							0.35,
+							0.05
 					);
-					this.level().addParticle(
+					serverLevel.sendParticles(
 							ParticleTypes.SMOKE,
-							this.getX() + (this.random.nextDouble() - 0.5) * 0.6,
+							this.getX(),
 							this.getY() + 1.55,
-							this.getZ() + (this.random.nextDouble() - 0.5) * 0.6,
-							0.0,
-							0.05,
-							0.0
+							this.getZ(),
+							1,
+							0.25,
+							0.12,
+							0.25,
+							0.04
 					);
 				}
 				if (this.tickCount % 5 == 0) {
-					this.level().addParticle(
+					serverLevel.sendParticles(
 							ParticleTypes.LAVA,
-							this.getX() + (this.random.nextDouble() - 0.5) * 0.6,
-							this.getY() + 1.1 + this.random.nextDouble() * 0.5,
-							this.getZ() + (this.random.nextDouble() - 0.5) * 0.6,
-							0.0,
-							0.04,
-							0.0
+							this.getX(),
+							this.getY() + 1.3,
+							this.getZ(),
+							1,
+							0.25,
+							0.22,
+							0.25,
+							0.04
 					);
 				}
 			}

@@ -15,8 +15,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -24,12 +28,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
+import weird.modid.polymer.WeirdModPolymer;
+import weird.modid.polymer.WeirdPolymerItem;
 
 /**
  * Wearable golden Blaze-rod gauntlets: hold right-click to heat up your fists
  * and blast a rapid 3-shot volley of blazing Fire Charges!
  */
-public class BlazeGauntletsItem extends Item {
+public class BlazeGauntletsItem extends Item implements WeirdPolymerItem {
 	private static final int USE_DURATION_TICKS = 72000;
 	private static final int BURST_GAP_TICKS = 4;
 	private static final DustParticleOptions MAGMA_ORANGE = new DustParticleOptions(0xFF5A00, 1.4F);
@@ -37,6 +43,21 @@ public class BlazeGauntletsItem extends Item {
 
 	public BlazeGauntletsItem(Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	public Item getPolymerItem(ItemStack itemStack, PacketContext context) {
+		return Items.BLAZE_POWDER;
+	}
+
+	@Override
+	public void modifyBasePolymerItemStack(
+			ItemStack out,
+			ItemStack stack,
+			PacketContext context,
+			HolderLookup.Provider lookup
+	) {
+		out.set(DataComponents.CONSUMABLE, WeirdModPolymer.HOLD_BOW_CONSUMABLE);
 	}
 
 	@Override

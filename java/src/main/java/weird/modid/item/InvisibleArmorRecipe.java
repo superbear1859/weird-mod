@@ -2,6 +2,7 @@ package weird.modid.item;
 
 import com.mojang.serialization.MapCodec;
 
+import eu.pb4.polymer.rsm.api.RegistrySyncUtils;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -74,5 +75,6 @@ public class InvisibleArmorRecipe extends CustomRecipe {
 				WeirdMod.id("crafting_special_invisible_armor"),
 				SERIALIZER
 		);
+		RegistrySyncUtils.setServerEntry(BuiltInRegistries.RECIPE_SERIALIZER, SERIALIZER);
 	}
 }

@@ -20,8 +20,11 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
@@ -32,17 +35,34 @@ import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
 import weird.modid.entity.NerfDartEntity;
+import weird.modid.polymer.WeirdModPolymer;
+import weird.modid.polymer.WeirdPolymerItem;
 
 /**
  * Classic blue-and-orange Nerf blaster with click-to-load Foam Dart ammo and a live LED counter:
  * single right-click shoots 1 dart from the blaster barrel, hold right-click for Rapid-Fire Foam Storm.
  */
-public class NerfGunItem extends Item {
+public class NerfGunItem extends Item implements WeirdPolymerItem {
 	private static final int USE_DURATION_TICKS = 72000;
 	private static final String TAG_NERF_AMMO = "weird_mod_nerf_ammo";
 
 	public NerfGunItem(Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	public Item getPolymerItem(ItemStack itemStack, PacketContext context) {
+		return Items.BRICK;
+	}
+
+	@Override
+	public void modifyBasePolymerItemStack(
+			ItemStack out,
+			ItemStack stack,
+			PacketContext context,
+			HolderLookup.Provider lookup
+	) {
+		out.set(DataComponents.CONSUMABLE, WeirdModPolymer.HOLD_NONE_CONSUMABLE);
 	}
 
 	public static int getLoadedAmmo(ItemStack stack) {

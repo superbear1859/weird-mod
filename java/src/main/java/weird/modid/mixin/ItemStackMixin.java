@@ -10,7 +10,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
@@ -47,7 +49,20 @@ public abstract class ItemStackMixin {
 				&& InvisibleArmorHelper.hasGlassCloak(self)) {
 			boolean nowHidden = InvisibleArmorHelper.toggleArmorHidden(self);
 			slot.setChanged();
-			player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.85F, nowHidden ? 1.45F : 0.85F);
+			if (player.level() instanceof ServerLevel serverLevel) {
+				serverLevel.playSound(
+						null,
+						player.getX(),
+						player.getY(),
+						player.getZ(),
+						SoundEvents.AMETHYST_BLOCK_CHIME,
+						SoundSource.PLAYERS,
+						0.85F,
+						nowHidden ? 1.45F : 0.85F
+				);
+			} else {
+				player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.85F, nowHidden ? 1.45F : 0.85F);
+			}
 			cir.setReturnValue(true);
 		}
 	}

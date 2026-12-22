@@ -1,11 +1,14 @@
 package weird.modid.client;
 
+import eu.pb4.polymer.networking.api.client.PolymerClientNetworking;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.TntRenderer;
+import net.minecraft.nbt.ByteTag;
 
 import weird.modid.entity.ModEntities;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Registers client-only renderers for custom Weird Mod entities.
@@ -13,6 +16,10 @@ import weird.modid.entity.ModEntities;
 public class WeirdModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		PolymerClientNetworking.setClientMetadata(
+				WeirdModPolymer.CLIENT_SYNC_METADATA,
+				ByteTag.valueOf((byte) 1)
+		);
 		EntityRenderers.register(ModEntities.WEIRD_GOLEM, WeirdGolemRenderer::new);
 		EntityRenderers.register(ModEntities.NERF_DART, NerfDartRenderer::new);
 		EntityRenderers.register(ModEntities.HYPER_CREEPER, HyperCreeperRenderer::new);

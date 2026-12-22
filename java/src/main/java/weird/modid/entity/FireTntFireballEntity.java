@@ -1,5 +1,7 @@
 package weird.modid.entity;
 
+import eu.pb4.polymer.core.api.entity.PolymerEntity;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -7,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
@@ -18,14 +21,17 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import weird.modid.polymer.WeirdModPolymer;
+
 /**
  * Bouncing fireball launched in a fiery storm whenever Fire TNT explodes.
  */
-public class FireTntFireballEntity extends ThrowableItemProjectile {
+public class FireTntFireballEntity extends ThrowableItemProjectile implements PolymerEntity {
 	private int bouncesLeft = 2;
 
 	public FireTntFireballEntity(EntityType<? extends FireTntFireballEntity> entityType, Level level) {
 		super(entityType, level);
+		this.setItem(new ItemStack(Items.FIRE_CHARGE));
 	}
 
 	public FireTntFireballEntity(Level level, double x, double y, double z, LivingEntity owner) {
@@ -33,6 +39,11 @@ public class FireTntFireballEntity extends ThrowableItemProjectile {
 		if (owner != null) {
 			this.setOwner(owner);
 		}
+	}
+
+	@Override
+	public EntityType<?> getPolymerEntityType(PacketContext context) {
+		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.SNOWBALL;
 	}
 
 	@Override
@@ -48,38 +59,48 @@ public class FireTntFireballEntity extends ThrowableItemProjectile {
 	@Override
 	public void tick() {
 		super.tick();
-		if (this.level().isClientSide()) {
-			this.level().addParticle(
-					ParticleTypes.FLAME,
-					this.getX() + (this.random.nextDouble() - 0.5) * 0.25,
-					this.getY() + (this.random.nextDouble() - 0.5) * 0.25,
-					this.getZ() + (this.random.nextDouble() - 0.5) * 0.25,
-					0.0,
-					0.02,
-					0.0
-			);
-			this.level().addParticle(
-					ParticleTypes.SMOKE,
-					this.getX(),
-					this.getY(),
-					this.getZ(),
-					0.0,
-					0.02,
-					0.0
-			);
-			if (this.tickCount % 3 == 0) {
-				this.level().addParticle(
+		if (this.level() instanceof ServerLevel serverLevel) {
+			if (this.tickCount > 120) {
+				this.discard();
+				return;
+			}
+			if (this.tickCount % 2 == 0) {
+				serverLevel.sendParticles(
+						ParticleTypes.FLAME,
+						this.getX(),
+						this.getY(),
+						this.getZ(),
+						1,
+						0.12,
+						0.12,
+						0.12,
+						0.02
+				);
+				serverLevel.sendParticles(
+						ParticleTypes.SMOKE,
+						this.getX(),
+						this.getY(),
+						this.getZ(),
+						1,
+						0.05,
+						0.05,
+						0.05,
+						0.01
+				);
+			}
+			if (this.tickCount % 4 == 0) {
+				serverLevel.sendParticles(
 						ParticleTypes.LAVA,
 						this.getX(),
 						this.getY(),
 						this.getZ(),
-						0.0,
-						0.03,
-						0.0
+						1,
+						0.05,
+						0.05,
+						0.05,
+						0.02
 				);
 			}
-		} else if (this.tickCount > 120) {
-			this.discard();
 		}
 	}
 

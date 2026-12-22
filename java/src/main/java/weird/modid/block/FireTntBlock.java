@@ -1,7 +1,13 @@
 package weird.modid.block;
 
+import eu.pb4.polymer.blocks.api.BlockModelType;
+import eu.pb4.polymer.blocks.api.PolymerBlockModel;
+import eu.pb4.polymer.blocks.api.PolymerBlockResourceUtils;
+import eu.pb4.polymer.blocks.api.PolymerTexturedBlock;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -21,14 +27,66 @@ import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 
 import weird.modid.WandConfig;
+import weird.modid.WeirdMod;
 import weird.modid.entity.PrimedFireTntEntity;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Explosive Fire TNT block crafted from Fiery Gunpowder that erupts into a blazing fireball storm.
  */
-public class FireTntBlock extends Block {
+public class FireTntBlock extends Block implements PolymerTexturedBlock {
+	private final BlockState polymerBlockState;
+
 	public FireTntBlock(Properties properties) {
 		super(properties);
+		BlockState requested = PolymerBlockResourceUtils.requestBlock(
+				BlockModelType.FULL_BLOCK,
+				PolymerBlockModel.of(WeirdMod.id("block/fire_tnt"))
+		);
+		this.polymerBlockState = requested != null ? requested : Blocks.TNT.defaultBlockState();
+	}
+
+	public BlockState getPolymerDisplayState() {
+		return this.polymerBlockState;
+	}
+
+	@Override
+	public boolean canSyncRawToClient(PacketContext context) {
+		return WeirdModPolymer.isSingleplayer(context);
+	}
+
+	@Override
+	public BlockState getPolymerBlockState(BlockState state, PacketContext context) {
+		if (WeirdModPolymer.isSingleplayer(context)) {
+			return state;
+		}
+		return this.polymerBlockState;
+	}
+
+	@Override
+	public BlockState getPolymerBreakEventBlockState(BlockState state, PacketContext context) {
+		if (WeirdModPolymer.isSingleplayer(context)) {
+			return state;
+		}
+		return Blocks.TNT.defaultBlockState();
+	}
+
+	@Override
+	public boolean forceLightUpdates(BlockState state) {
+		return true;
+	}
+
+	@Override
+	public boolean isPolymerBlockInteraction(
+			BlockState state,
+			ServerPlayer player,
+			InteractionHand hand,
+			ItemStack stack,
+			ServerLevel world,
+			BlockHitResult blockHitResult,
+			InteractionResult actionResult
+	) {
+		return !WeirdModPolymer.isSingleplayer(player);
 	}
 
 	public static void prime(Level level, BlockPos pos, LivingEntity igniter) {

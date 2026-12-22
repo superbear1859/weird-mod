@@ -9,15 +9,22 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
+
+import weird.modid.WandConfig;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Server-side Jetpack exhaust particles, supersonic Mach rings, ignition/roar sounds,
- * anti-fall & anti-kick resets, and live speedometer action bar.
+ * anti-fall & anti-kick resets, live speedometer action bar, and server-driven flight
+ * physics for 100% vanilla clients via {@link ServerPlayer#getLastClientInput()}.
  */
 public final class JetpackManager {
 	private static final DustParticleOptions FLAME_ORANGE = new DustParticleOptions(0xFF7B1A, 1.35F);
@@ -42,9 +49,11 @@ public final class JetpackManager {
 		);
 		state.thrusting = thrusting;
 		state.turbo = thrusting && turbo;
+		state.lastModdedInputTick = player.level().getGameTime();
 	}
 
 	private static void tickLevel(ServerLevel level) {
+		long gameTime = level.getGameTime();
 		for (ServerPlayer player : level.players()) {
 			UUID id = player.getUUID();
 			if (!player.isAlive() || player.isSpectator() || !JetpackItem.isWearingJetpack(player)) {
@@ -63,6 +72,12 @@ public final class JetpackManager {
 			double blocksPerSec = now.distanceTo(state.lastPos) * 20.0;
 			state.lastPos = now;
 
+			boolean useVanillaServerFlight = !WeirdModPolymer.isSingleplayer(player)
+					&& (gameTime - state.lastModdedInputTick) > 30L;
+			if (useVanillaServerFlight) {
+				tickVanillaFlight(player, state);
+			}
+
 			if (state.thrusting) {
 				spawnExhaust(level, player, state);
 				playAudio(level, player, state);
@@ -71,8 +86,11 @@ public final class JetpackManager {
 					Component hud = state.turbo
 							? Component.literal("⚡ ULTRA TURBO  " + speedRounded + " bl/s!! ⚡")
 									.withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
-							: Component.literal("JETPACK  " + speedRounded + " bl/s  [Hold CTRL for TURBO]")
-									.withStyle(ChatFormatting.GOLD);
+							: Component.literal(
+									useVanillaServerFlight
+											? "JETPACK  " + speedRounded + " bl/s  [Hold SPACE to fly, CTRL for TURBO]"
+											: "JETPACK  " + speedRounded + " bl/s  [Hold CTRL for TURBO]"
+							).withStyle(ChatFormatting.GOLD);
 					player.sendOverlayMessage(hud);
 				}
 				state.activeTicks++;
@@ -83,6 +101,130 @@ public final class JetpackManager {
 			state.wasThrusting = state.thrusting;
 			state.wasTurbo = state.turbo;
 		}
+	}
+
+	private static void tickVanillaFlight(ServerPlayer player, PlayerJetState state) {
+		if (player.isPassenger()) {
+			state.thrusting = false;
+			state.turbo = false;
+			state.airborneJetpack = false;
+			state.vanillaVel = Vec3.ZERO;
+			return;
+		}
+
+		Input keys = player.getLastClientInput();
+		double fwdInput = (keys.forward() ? 1.0 : 0.0) - (keys.backward() ? 1.0 : 0.0);
+		double rightInput = (keys.right() ? 1.0 : 0.0) - (keys.left() ? 1.0 : 0.0);
+		boolean hasMove = fwdInput != 0.0 || rightInput != 0.0;
+		boolean wantTurbo = (keys.sprint() || player.isSprinting()) && (hasMove || keys.jump());
+
+		Vec3 look = player.getLookAngle();
+		if (look.lengthSqr() > 1.0E-6) {
+			look = look.normalize();
+		}
+		float yawRad = player.getYRot() * ((float) Math.PI / 180.0F);
+		Vec3 horizForward = new Vec3(-Mth.sin(yawRad), 0.0, Mth.cos(yawRad));
+		Vec3 horizRight = new Vec3(-Mth.cos(yawRad), 0.0, -Mth.sin(yawRad));
+		Vec3 horizDir = horizForward.scale(fwdInput).add(horizRight.scale(rightInput));
+		if (horizDir.lengthSqr() > 1.0E-5) {
+			horizDir = horizDir.normalize();
+		} else {
+			horizDir = Vec3.ZERO;
+		}
+
+		double baseSpeed = WandConfig.getJetpackSpeed();
+		double turboMult = wantTurbo ? WandConfig.getJetpackTurbo() : 1.0;
+		double climbSpeed = WandConfig.getJetpackClimb();
+		double maxHorizSpeed = Math.min(baseSpeed * turboMult, 3.6);
+		Vec3 currentVel = state.vanillaVel;
+
+		if (player.getAbilities().flying) {
+			if (hasMove || keys.jump() || keys.shift()) {
+				Vec3 horizTarget = horizDir.scale(Math.min(baseSpeed * 0.85 * turboMult, 3.2));
+				double targetY = 0.0;
+				if (keys.jump()) {
+					targetY = Math.min(climbSpeed * 0.85 * (wantTurbo ? 1.35 : 1.0), 1.5);
+				} else if (keys.shift()) {
+					targetY = -Math.min(climbSpeed * 0.85, 1.2);
+				}
+				Vec3 nextVel = new Vec3(
+						Mth.lerp(0.32, currentVel.x, horizTarget.x),
+						targetY == 0.0 ? 0.0 : Mth.lerp(0.35, currentVel.y, targetY),
+						Mth.lerp(0.32, currentVel.z, horizTarget.z)
+				);
+				state.vanillaVel = nextVel;
+				state.thrusting = true;
+				state.turbo = wantTurbo;
+				if (wantTurbo) {
+					pushVanillaVelocity(player, nextVel);
+				}
+			} else {
+				state.thrusting = false;
+				state.turbo = false;
+				state.vanillaVel = Vec3.ZERO;
+			}
+			return;
+		}
+
+		boolean activeThrust = false;
+		if (keys.jump()) {
+			activeThrust = true;
+			state.airborneJetpack = true;
+			Vec3 horizTarget = horizDir.scale(maxHorizSpeed);
+			double targetY;
+			if (!hasMove) {
+				targetY = Math.min(climbSpeed * (wantTurbo ? 1.35 : 1.0), 1.6);
+			} else if (look.y > 0.12) {
+				targetY = Math.min(climbSpeed * 1.4, Math.max(0.22, look.y * baseSpeed * 0.72 * turboMult));
+			} else {
+				// Slightly positive vertical velocity counters vanilla client gravity (-0.08/tick) for level flight.
+				targetY = 0.12;
+			}
+			double baseY = Math.max(0.0, currentVel.y);
+			double nextY = Math.max(0.08, Mth.lerp(0.35, baseY, targetY));
+			Vec3 nextVel = new Vec3(
+					Mth.lerp(0.30, currentVel.x, horizTarget.x),
+					nextY,
+					Mth.lerp(0.30, currentVel.z, horizTarget.z)
+			);
+			state.vanillaVel = nextVel;
+			pushVanillaVelocity(player, nextVel);
+		} else if (!player.onGround() && !keys.shift() && wantTurbo && hasMove) {
+			// Mid-air level HYPER-TURBO cruise without dropping altitude even when Space is released.
+			activeThrust = true;
+			state.airborneJetpack = true;
+			Vec3 horizTarget = horizDir.scale(maxHorizSpeed);
+			Vec3 nextVel = new Vec3(
+					Mth.lerp(0.30, currentVel.x, horizTarget.x),
+					0.10,
+					Mth.lerp(0.30, currentVel.z, horizTarget.z)
+			);
+			state.vanillaVel = nextVel;
+			pushVanillaVelocity(player, nextVel);
+		} else if (!player.onGround() && state.airborneJetpack) {
+			// Smooth hover-brake glide when Space is released in mid-air.
+			double nextY = keys.shift() ? Math.max(currentVel.y - 0.14, -0.95) : -0.14;
+			Vec3 steer = horizDir.scale(0.24);
+			Vec3 nextVel = new Vec3(
+					currentVel.x * 0.88 + steer.x,
+					nextY,
+					currentVel.z * 0.88 + steer.z
+			);
+			state.vanillaVel = nextVel;
+			pushVanillaVelocity(player, nextVel);
+		} else if (player.onGround()) {
+			state.airborneJetpack = false;
+			state.vanillaVel = Vec3.ZERO;
+		}
+
+		state.thrusting = activeThrust;
+		state.turbo = activeThrust && wantTurbo;
+	}
+
+	private static void pushVanillaVelocity(ServerPlayer player, Vec3 velocity) {
+		player.setDeltaMovement(velocity);
+		player.syncVelocity = true;
+		player.connection.send(new ClientboundSetEntityMotionPacket(player));
 	}
 
 	private static void spawnExhaust(ServerLevel level, ServerPlayer player, PlayerJetState state) {
@@ -168,8 +310,11 @@ public final class JetpackManager {
 		boolean turbo;
 		boolean wasThrusting;
 		boolean wasTurbo;
+		boolean airborneJetpack;
 		int activeTicks;
+		long lastModdedInputTick = Long.MIN_VALUE / 4;
 		Vec3 lastPos;
+		Vec3 vanillaVel = Vec3.ZERO;
 
 		PlayerJetState(Vec3 initialPos) {
 			this.lastPos = initialPos;

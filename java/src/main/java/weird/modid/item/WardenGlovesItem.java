@@ -16,8 +16,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -26,12 +30,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
+import weird.modid.polymer.WeirdModPolymer;
+import weird.modid.polymer.WeirdPolymerItem;
 
 /**
  * Deep Dark Sculk gauntlets: hold right-click to charge up with glowing cyan Sculk energy,
  * then unleash a piercing Warden Sonic Boom straight through walls, armor, and shields!
  */
-public class WardenGlovesItem extends Item {
+public class WardenGlovesItem extends Item implements WeirdPolymerItem {
 	private static final int USE_DURATION_TICKS = 72000;
 	private static final DustParticleOptions SCULK_CYAN = new DustParticleOptions(0x26FFF2, 1.45F);
 	private static final DustParticleOptions SCULK_TEAL = new DustParticleOptions(0x0E9AA7, 1.35F);
@@ -39,6 +45,21 @@ public class WardenGlovesItem extends Item {
 
 	public WardenGlovesItem(Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	public Item getPolymerItem(ItemStack itemStack, PacketContext context) {
+		return Items.ECHO_SHARD;
+	}
+
+	@Override
+	public void modifyBasePolymerItemStack(
+			ItemStack out,
+			ItemStack stack,
+			PacketContext context,
+			HolderLookup.Provider lookup
+	) {
+		out.set(DataComponents.CONSUMABLE, WeirdModPolymer.HOLD_BOW_CONSUMABLE);
 	}
 
 	@Override

@@ -10,11 +10,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.SwingAnimation;
@@ -85,11 +84,17 @@ public final class ModItems {
 	);
 	public static final Item WEIRD_GOLEM_SPAWN_EGG = registerItem(
 			"weird_golem_spawn_egg",
-			properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.WEIRD_GOLEM).rarity(Rarity.EPIC))
+			properties -> new WeirdSpawnEggItem(
+					Items.IRON_GOLEM_SPAWN_EGG,
+					properties.spawnEgg(ModEntities.WEIRD_GOLEM).rarity(Rarity.EPIC)
+			)
 	);
 	public static final Item HYPER_CREEPER_SPAWN_EGG = registerItem(
 			"hyper_creeper_spawn_egg",
-			properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.HYPER_CREEPER).rarity(Rarity.EPIC))
+			properties -> new WeirdSpawnEggItem(
+					Items.CREEPER_SPAWN_EGG,
+					properties.spawnEgg(ModEntities.HYPER_CREEPER).rarity(Rarity.EPIC)
+			)
 	);
 	public static final Item NERF_GUN = registerItem(
 			"nerf_gun",
@@ -105,9 +110,10 @@ public final class ModItems {
 	);
 	public static final Item FIRE_TNT = registerItem(
 			"fire_tnt",
-			properties -> new BlockItem(
+			properties -> new WeirdBlockItem(
 					ModBlocks.FIRE_TNT,
-					properties.useBlockDescriptionPrefix().rarity(Rarity.RARE)
+					properties.useBlockDescriptionPrefix().rarity(Rarity.RARE),
+					Items.TNT
 			)
 	);
 	public static final Item WARDEN_GLOVES = registerItem(
@@ -134,6 +140,21 @@ public final class ModItems {
 							)
 			)
 	);
+	public static final Item WEIRD_GUY_MASK = registerItem(
+			"weird_guy_mask",
+			properties -> new WeirdGuyMaskItem(
+					properties
+							.stacksTo(1)
+							.rarity(Rarity.EPIC)
+							.component(
+									DataComponents.EQUIPPABLE,
+									Equippable.builder(EquipmentSlot.HEAD)
+											.setEquipSound(SoundEvents.ARMOR_EQUIP_LEATHER)
+											.setDamageOnHurt(false)
+											.build()
+							)
+			)
+	);
 
 	private ModItems() {
 	}
@@ -152,6 +173,7 @@ public final class ModItems {
 					output.accept(UNZOMBIFING_WAND);
 					output.accept(SUN_MOON_WAND);
 					output.accept(JETPACK);
+					output.accept(WEIRD_GUY_MASK);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
 				.register(output -> {
@@ -162,6 +184,7 @@ public final class ModItems {
 					output.accept(WEIRD_CHESTPLATE);
 					output.accept(WEIRD_LEGGINGS);
 					output.accept(WEIRD_BOOTS);
+					output.accept(WEIRD_GUY_MASK);
 					output.accept(FIRE_TNT);
 					output.accept(WARDEN_GLOVES);
 					output.accept(BLAZE_GAUNTLETS);

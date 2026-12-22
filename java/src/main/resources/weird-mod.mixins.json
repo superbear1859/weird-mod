@@ -4,10 +4,13 @@
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"CarvedPumpkinBlockMixin",
+		"CreeperAccessor",
 		"ExampleMixin",
 		"ItemStackMixin",
 		"MobMixin",
 		"PlayerMixin",
+		"PrimedTntAccessor",
+		"ServerCommonPacketListenerImplAccessor",
 		"ServerGamePacketListenerImplMixin"
 	],
 	"client": [

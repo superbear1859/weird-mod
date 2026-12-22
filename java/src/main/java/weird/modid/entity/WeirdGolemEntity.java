@@ -3,6 +3,9 @@ package weird.modid.entity;
 import java.util.EnumSet;
 import java.util.List;
 
+import eu.pb4.polymer.core.api.entity.PolymerEntity;
+import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -26,6 +29,7 @@ import net.minecraft.world.entity.Crackiness;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -41,6 +45,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.golem.AbstractGolem;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
@@ -57,12 +62,14 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import weird.modid.WandConfig;
+import weird.modid.polymer.WeirdGolemPolymerVisuals;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Lopsided Copper-Bulb Weird Golem with The Weird Guy's face that protects players
  * using random silly chaos attacks (sneeze shockwaves, copper laser zaps, and bubble floats).
  */
-public class WeirdGolemEntity extends AbstractGolem {
+public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	public static final int CHAOS_NONE = 0;
 	public static final int CHAOS_SNEEZE = 1;
 	public static final int CHAOS_LASER = 2;
@@ -85,6 +92,7 @@ public class WeirdGolemEntity extends AbstractGolem {
 			new DustParticleOptions(0xB84DFF, 1.8F)
 	};
 
+	private EntityAttachment polymerAttachment;
 	private int excitedTicks;
 	private int chaosAnimType;
 	private int chaosCooldownTicks;
@@ -95,6 +103,43 @@ public class WeirdGolemEntity extends AbstractGolem {
 
 	public WeirdGolemEntity(EntityType<? extends WeirdGolemEntity> entityType, Level level) {
 		super(entityType, level);
+	}
+
+	@Override
+	public EntityType<?> getPolymerEntityType(PacketContext context) {
+		return WeirdModPolymer.isSingleplayer(context) ? this.getType() : EntityTypes.IRON_GOLEM;
+	}
+
+	@Override
+	public void modifyRawTrackedData(
+			List<SynchedEntityData.DataValue<?>> data,
+			ServerPlayer player,
+			boolean initial
+	) {
+		if (WeirdModPolymer.isSingleplayer(player)) {
+			return;
+		}
+		data.removeIf(entry -> entry.id() == DATA_EXCITED_TICKS.id() || entry.id() == DATA_CHAOS_ANIM_TYPE.id());
+	}
+
+	@Override
+	public boolean isPolymerEntityInteraction(
+			ServerPlayer player,
+			InteractionHand hand,
+			ItemStack stack,
+			ServerLevel world,
+			InteractionResult actionResult
+	) {
+		return !WeirdModPolymer.isSingleplayer(player);
+	}
+
+	@Override
+	public void remove(RemovalReason reason) {
+		if (this.polymerAttachment != null) {
+			this.polymerAttachment.destroy();
+			this.polymerAttachment = null;
+		}
+		super.remove(reason);
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
@@ -188,6 +233,9 @@ public class WeirdGolemEntity extends AbstractGolem {
 	public void tick() {
 		super.tick();
 		if (this.level() instanceof ServerLevel) {
+			if (this.polymerAttachment == null && !this.isRemoved() && this.isAlive()) {
+				this.polymerAttachment = EntityAttachment.ofTicking(new WeirdGolemPolymerVisuals(this), this);
+			}
 			syncLiveAttributes();
 
 			if (this.excitedTicks > 0) {
@@ -448,7 +496,24 @@ public class WeirdGolemEntity extends AbstractGolem {
 	}
 
 	@Override
+	public boolean isClientAuthoritative() {
+		if (this.getControllingPassenger() instanceof ServerPlayer serverPlayer
+				&& !WeirdModPolymer.isSingleplayer(serverPlayer)) {
+			return false;
+		}
+		return super.isClientAuthoritative();
+	}
+
+	@Override
 	protected Vec3 getRiddenInput(Player driver, Vec3 travelVector) {
+		if (driver instanceof ServerPlayer serverPlayer && !WeirdModPolymer.isSingleplayer(serverPlayer)) {
+			Input keys = serverPlayer.getLastClientInput();
+			float rawStrafe = (keys.left() ? 1.0F : 0.0F) - (keys.right() ? 1.0F : 0.0F);
+			float rawForward = (keys.forward() ? 1.0F : 0.0F) - (keys.backward() ? 1.0F : 0.0F);
+			float strafe = rawStrafe * 0.65F;
+			float forward = rawForward <= 0.0F ? rawForward * 0.5F : rawForward;
+			return new Vec3(strafe, 0.0, forward);
+		}
 		float strafe = driver.xxa * 0.65F;
 		float forward = driver.zza <= 0.0F ? driver.zza * 0.5F : driver.zza;
 		return new Vec3(strafe, 0.0, forward);
@@ -465,7 +530,12 @@ public class WeirdGolemEntity extends AbstractGolem {
 		this.setRot(driver.getYRot(), driver.getXRot() * 0.5F);
 		this.yRotO = this.yBodyRot = this.yHeadRot = this.getYRot();
 
-		if (this.isLocalInstanceAuthoritative() && driver.isJumping()) {
+		boolean vanillaPilot = driver instanceof ServerPlayer sp && !WeirdModPolymer.isSingleplayer(sp);
+		boolean jumping = vanillaPilot
+				? ((ServerPlayer) driver).getLastClientInput().jump()
+				: driver.isJumping();
+
+		if (this.isLocalInstanceAuthoritative() && jumping) {
 			if (this.onGround()) {
 				double jumpY = Math.min(0.62 * Math.sqrt(WandConfig.getGolemPower()), 1.05);
 				Vec3 dm = this.getDeltaMovement();
@@ -475,6 +545,13 @@ public class WeirdGolemEntity extends AbstractGolem {
 			} else if (this.isInWater()) {
 				Vec3 dm = this.getDeltaMovement();
 				this.setDeltaMovement(dm.x, Math.max(dm.y, 0.25), dm.z);
+			}
+		}
+
+		if (vanillaPilot) {
+			ServerPlayer serverPlayer = (ServerPlayer) driver;
+			if (serverPlayer.getLastClientInput().sprint()) {
+				this.firePilotRangedAttack(serverPlayer);
 			}
 		}
 	}
@@ -702,6 +779,14 @@ public class WeirdGolemEntity extends AbstractGolem {
 			return InteractionResult.SUCCESS;
 		}
 
+		if (player.getVehicle() == this) {
+			if (player instanceof ServerPlayer serverPlayer && !WeirdModPolymer.isSingleplayer(serverPlayer)) {
+				this.firePilotRangedAttack(serverPlayer);
+				return InteractionResult.SUCCESS;
+			}
+			return InteractionResult.PASS;
+		}
+
 		if (!this.isVehicle()) {
 			if (!this.level().isClientSide() && player.startRiding(this)) {
 				this.playSound(SoundEvents.COPPER_BULB_TURN_ON, 1.0F, 1.15F);
@@ -716,8 +801,11 @@ public class WeirdGolemEntity extends AbstractGolem {
 					}
 				}
 				if (player instanceof ServerPlayer serverPlayer) {
+					String controlsHint = WeirdModPolymer.isSingleplayer(serverPlayer)
+							? "MECH MODE! WASD to move, Space to jump, HOLD Middle-Click for INFINITE BEAMS!"
+							: "MECH MODE! WASD to move, Space to jump, HOLD CTRL or press F for INFINITE BEAMS!";
 					serverPlayer.sendOverlayMessage(
-							Component.literal("MECH MODE! WASD to move, Space to jump, HOLD Middle-Click for INFINITE BEAMS!")
+							Component.literal(controlsHint)
 									.withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
 					);
 				}
