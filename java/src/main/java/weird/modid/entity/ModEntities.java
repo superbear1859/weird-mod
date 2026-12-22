@@ -1,7 +1,10 @@
 package weird.modid.entity;
 
+import eu.pb4.polymer.core.api.entity.PolymerEntityUtils;
+import eu.pb4.polymer.core.api.utils.PolymerSyncedObject;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -11,6 +14,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
@@ -19,6 +23,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import weird.modid.WeirdMod;
+import weird.modid.polymer.WeirdModPolymer;
 
 /**
  * Registers custom mod entity types and their default attributes.
@@ -116,14 +121,26 @@ public final class ModEntities {
 		}
 	};
 
+	private static void registerPolymerEntityType(EntityType<?> entityType, EntityType<?> vanillaFallback) {
+		PolymerEntityUtils.registerType(entityType, new PolymerSyncedObject<>() {
+			@Override
+			public EntityType<?> getPolymerReplacement(EntityType<?> original, PacketContext context) {
+				return WeirdModPolymer.hasModdedClient(context) ? original : vanillaFallback;
+			}
+
+			@Override
+			public boolean canSyncRawToClient(PacketContext context) {
+				return WeirdModPolymer.hasModdedClient(context);
+			}
+		});
+	}
+
 	public static void register() {
-		eu.pb4.polymer.core.api.entity.PolymerEntityUtils.registerType(
-				WEIRD_GOLEM,
-				NERF_DART,
-				HYPER_CREEPER,
-				PRIMED_FIRE_TNT,
-				FIRE_TNT_FIREBALL
-		);
+		registerPolymerEntityType(WEIRD_GOLEM, EntityTypes.IRON_GOLEM);
+		registerPolymerEntityType(NERF_DART, EntityTypes.SNOWBALL);
+		registerPolymerEntityType(HYPER_CREEPER, EntityTypes.CREEPER);
+		registerPolymerEntityType(PRIMED_FIRE_TNT, EntityTypes.TNT);
+		registerPolymerEntityType(FIRE_TNT_FIREBALL, EntityTypes.SNOWBALL);
 		FabricDefaultAttributeRegistry.register(WEIRD_GOLEM, WeirdGolemEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(HYPER_CREEPER, HyperCreeperEntity.createAttributes());
 		SpawnPlacements.register(
