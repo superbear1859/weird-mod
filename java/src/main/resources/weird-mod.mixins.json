@@ -13,6 +13,7 @@
 		"PlayerMixin",
 		"PrimedTntAccessor",
 		"ServerCommonPacketListenerImplAccessor",
+		"ServerCommonPacketListenerImplMixin",
 		"ServerGamePacketListenerImplMixin",
 		"SynchedEntityDataAccessor",
 		"ThrowableItemProjectileAccessor"

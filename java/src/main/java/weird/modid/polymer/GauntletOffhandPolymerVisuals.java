@@ -104,17 +104,10 @@ public final class GauntletOffhandPolymerVisuals extends ElementHolder {
 		if (this.owner.isRemoved() || !this.owner.isAlive()) {
 			return;
 		}
-		if (!WeirdModPolymer.isSingleplayer(this.owner) && this.owner.connection != null) {
-			boolean watching = this.getWatchingPlayers().contains(this.owner.connection);
-			float pitch = this.owner.getXRot();
-			// Hide from owner's own first-person camera when looking down at the ground; always show in F5 & to others.
-			if (pitch > 36.0F) {
-				if (watching) {
-					this.stopWatching(this.owner.connection);
-				}
-			} else if (pitch <= 32.0F && !watching) {
-				this.startWatching(this.owner.connection);
-			}
+		if (!WeirdModPolymer.isSingleplayer(this.owner)
+				&& this.owner.connection != null
+				&& !this.getWatchingPlayers().contains(this.owner.connection)) {
+			this.startWatching(this.owner.connection);
 		}
 		syncPose();
 		super.onTick();

@@ -1,35 +1,49 @@
 package weird.modid.item;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 import weird.modid.SkinConfig;
 import weird.modid.entity.WeirdGolemEntity;
+import weird.modid.mixin.EntityAccessor;
 import weird.modid.polymer.WeirdGuyPolymerAvatar;
 import weird.modid.polymer.WeirdModPolymer;
 
 /**
- * Drives the full 3D Weird Guy transformation on vanilla multiplayer clients — including
- * the giant comic 3D V-eyebrow mask (with reactive Resting/Excited expressions),
- * the articulated 5-part stick-figure body ({@link WeirdGuyPolymerAvatar}), and
- * silent vanilla body hiding — honoring {@code /weird-mod skin weird-guy|normal}
+ * Drives the full 6-part 3D Weird Guy skin on vanilla multiplayer clients — giant 3D comic head
+ * with V-eyebrows (reactive Resting/Excited expressions) plus articulated stick-figure torso,
+ * arms, and legs ({@link WeirdGuyPolymerAvatar}) — honoring {@code /weird-mod skin weird-guy|normal}
  * and {@code /weird-mod face auto|resting|excited}.
+ *
+ * <p>Does NOT touch the player's helmet slot and does NOT apply any {@code INVISIBILITY} potion
+ * status effect: the underlying vanilla Steve/Alex mesh is hidden purely via outbound entity-flag
+ * packets ({@code FLAG_INVISIBLE = 0x20}) so inventory effects, mob AI, milk, and real Invisibility
+ * potions all behave 100% natively.
  */
 public final class WeirdGuyMaskManager {
 	private static final Map<UUID, PlayerMaskState> STATES = new HashMap<>();
+	private static final Set<Integer> HIDDEN_VANILLA_BODY_ENTITY_IDS = ConcurrentHashMap.newKeySet();
 
 	private WeirdGuyMaskManager() {
 	}
@@ -42,8 +56,14 @@ public final class WeirdGuyMaskManager {
 			PlayerMaskState removed = STATES.remove(player.getUUID());
 			if (removed != null) {
 				cleanupAvatar(player, removed);
+			} else {
+				HIDDEN_VANILLA_BODY_ENTITY_IDS.remove(player.getId());
 			}
 		});
+	}
+
+	public static boolean hasAnyHiddenVanillaPlayers() {
+		return !HIDDEN_VANILLA_BODY_ENTITY_IDS.isEmpty();
 	}
 
 	public static boolean isFullBodyActive(ServerPlayer player) {
@@ -55,27 +75,76 @@ public final class WeirdGuyMaskManager {
 	}
 
 	/**
-	 * Returns true if the player has a real Invisibility potion or {@code /effect} active
-	 * (as opposed to our own silent 30-tick ambient body-hide effect used by the Weird Guy avatar).
+	 * Returns true if the player has a real Invisibility potion or {@code /effect} active.
+	 * Because the Weird Guy skin never applies {@code MobEffects.INVISIBILITY}, this check is exact.
 	 */
 	public static boolean hasRealInvisibility(ServerPlayer player) {
-		if (player == null) {
-			return false;
+		return player != null && player.hasEffect(MobEffects.INVISIBILITY);
+	}
+
+	/**
+	 * Rewrites outbound {@link ClientboundSetEntityDataPacket} (standalone or inside a
+	 * {@link ClientboundBundlePacket}) to set {@code FLAG_INVISIBLE} ({@code 0x20}) for players
+	 * currently using the Weird Guy skin on vanilla multiplayer clients.
+	 */
+	public static Packet<?> rewriteEntityDataPacket(Packet<?> packet) {
+		if (HIDDEN_VANILLA_BODY_ENTITY_IDS.isEmpty()) {
+			return packet;
 		}
-		MobEffectInstance inv = player.getEffect(MobEffects.INVISIBILITY);
-		if (inv == null) {
-			return false;
+		if (packet instanceof ClientboundSetEntityDataPacket dataPacket) {
+			return rewriteSingleDataPacket(dataPacket);
 		}
-		PlayerMaskState state = STATES.get(player.getUUID());
-		if (state == null || !state.appliedInvisibility) {
-			return true;
+		if (packet instanceof ClientboundBundlePacket bundle) {
+			boolean modified = false;
+			List<Packet<? super ClientGamePacketListener>> rebuilt = null;
+			for (Packet<? super ClientGamePacketListener> sub : bundle.subPackets()) {
+				Packet<? super ClientGamePacketListener> next = sub;
+				if (sub instanceof ClientboundSetEntityDataPacket dataPacket
+						&& HIDDEN_VANILLA_BODY_ENTITY_IDS.contains(dataPacket.id())) {
+					ClientboundSetEntityDataPacket rewritten = rewriteSingleDataPacket(dataPacket);
+					if (rewritten != dataPacket) {
+						next = rewritten;
+						if (!modified) {
+							modified = true;
+							rebuilt = new ArrayList<>();
+							for (Packet<? super ClientGamePacketListener> prev : bundle.subPackets()) {
+								if (prev == sub) {
+									break;
+								}
+								rebuilt.add(prev);
+							}
+						}
+					}
+				}
+				if (modified) {
+					rebuilt.add(next);
+				}
+			}
+			if (modified) {
+				return new ClientboundBundlePacket(rebuilt);
+			}
 		}
-		return inv.isInfiniteDuration()
-				|| inv.getDuration() > 35
-				|| inv.isVisible()
-				|| inv.showIcon()
-				|| inv.getAmplifier() > 0
-				|| !inv.isAmbient();
+		return packet;
+	}
+
+	private static ClientboundSetEntityDataPacket rewriteSingleDataPacket(ClientboundSetEntityDataPacket packet) {
+		if (!HIDDEN_VANILLA_BODY_ENTITY_IDS.contains(packet.id())) {
+			return packet;
+		}
+		EntityDataAccessor<Byte> flagsKey = EntityAccessor.weirdMod$getDataSharedFlagsId();
+		List<SynchedEntityData.DataValue<?>> items = packet.packedItems();
+		for (int i = 0; i < items.size(); i++) {
+			SynchedEntityData.DataValue<?> entry = items.get(i);
+			if (entry.id() == flagsKey.id() && entry.value() instanceof Byte flags) {
+				if ((flags & 0x20) != 0) {
+					return packet;
+				}
+				List<SynchedEntityData.DataValue<?>> copy = new ArrayList<>(items);
+				copy.set(i, SynchedEntityData.DataValue.create(flagsKey, (byte) (flags | 0x20)));
+				return new ClientboundSetEntityDataPacket(packet.id(), copy);
+			}
+		}
+		return packet;
 	}
 
 	public static SkinConfig.FaceMode getFaceMode(ServerPlayer player) {
@@ -92,64 +161,32 @@ public final class WeirdGuyMaskManager {
 		}
 		PlayerMaskState state = STATES.computeIfAbsent(player.getUUID(), id -> new PlayerMaskState());
 		state.mode = mode;
-		applyImmediateFace(player, mode);
+		applyImmediateFace(player, state, mode);
 	}
 
 	/**
-	 * Enables the full 3D Weird Guy skin for {@code player}: equips the 3D V-eyebrow mask
-	 * (safely stashing any existing helmet in inventory), hides the vanilla Steve/Alex body,
-	 * and attaches the articulated 3D stick-figure body.
+	 * Enables the full 6-part 3D Weird Guy skin (head + torso + stick arms + stick legs) for
+	 * {@code player} without touching their helmet slot or applying any status effect.
 	 */
 	public static boolean equipMask(ServerPlayer player) {
 		PlayerMaskState state = STATES.computeIfAbsent(player.getUUID(), id -> new PlayerMaskState());
-		state.fullBodyRequested = true;
-		ItemStack currentHead = player.getItemBySlot(EquipmentSlot.HEAD);
-		boolean equippedNew = false;
-		if (currentHead.is(ModItems.WEIRD_GUY_MASK)) {
-			setFaceMode(player, SkinConfig.FaceMode.AUTO);
-		} else {
-			if (!currentHead.isEmpty()) {
-				ItemStack stashed = currentHead.copy();
-				if (!player.getInventory().add(stashed)) {
-					player.drop(stashed, false, Prediction.SERVER_ONLY);
-				}
-			}
-			ItemStack mask = new ItemStack(ModItems.WEIRD_GUY_MASK);
-			SkinConfig.FaceMode mode = getFaceMode(player);
-			if (mode == SkinConfig.FaceMode.EXCITED) {
-				WeirdGuyMaskItem.setExcited(mask, true);
-			}
-			player.setItemSlot(EquipmentSlot.HEAD, mask);
-			player.getInventory().setChanged();
-			player.containerMenu.sendAllDataToRemote();
-			equippedNew = true;
-		}
+		boolean wasEnabled = state.weirdGuySkinEnabled;
+		state.weirdGuySkinEnabled = true;
 		ensureFullBodyActive(player, state);
-		return equippedNew;
+		return !wasEnabled;
 	}
 
 	/**
-	 * Disables the full 3D Weird Guy skin, removes any worn Weird Guy Mask back into inventory,
-	 * tears down the stick-figure body, and restores the player's normal visible body.
+	 * Disables the full 3D Weird Guy skin and immediately restores the player's normal vanilla
+	 * Minecraft skin without modifying their equipped helmet.
 	 */
 	public static boolean unequipMask(ServerPlayer player) {
 		PlayerMaskState state = STATES.get(player.getUUID());
 		boolean wasActive = false;
 		if (state != null) {
-			wasActive = state.fullBodyRequested || state.avatarAttachment != null;
-			state.fullBodyRequested = false;
+			wasActive = state.weirdGuySkinEnabled || state.avatarAttachment != null;
+			state.weirdGuySkinEnabled = false;
 			cleanupAvatar(player, state);
-		}
-		ItemStack currentHead = player.getItemBySlot(EquipmentSlot.HEAD);
-		if (currentHead.is(ModItems.WEIRD_GUY_MASK)) {
-			ItemStack removed = currentHead.copy();
-			player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-			if (!player.getInventory().add(removed)) {
-				player.drop(removed, false, Prediction.SERVER_ONLY);
-			}
-			player.getInventory().setChanged();
-			player.containerMenu.sendAllDataToRemote();
-			return true;
 		}
 		return wasActive;
 	}
@@ -158,30 +195,21 @@ public final class WeirdGuyMaskManager {
 		if (WeirdModPolymer.isSingleplayer(player) || !player.isAlive() || player.isSpectator()) {
 			return;
 		}
-		// If the player has real Invisibility (potion / effect), hide the virtual body too and keep their effect intact!
+		// If the player has real Invisibility (potion / effect), hide the virtual Weird Guy avatar too.
 		if (hasRealInvisibility(player)) {
 			destroyAvatarOnly(state);
-			state.appliedInvisibility = false;
+			setVanillaBodyHidden(player, state, false);
 			return;
 		}
-		// Keep vanilla Steve/Alex mesh hidden silently (no particles, no HUD icon) while Weird Guy body is shown.
-		MobEffectInstance existing = player.getEffect(MobEffects.INVISIBILITY);
-		if (existing == null || existing.getDuration() < 15) {
-			player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
-			state.appliedInvisibility = true;
-		}
-		// While piloting a Weird Golem, tuck only the 0.48x Weird Guy Mask head inside the chest cockpit circle
-		// without spawning full-size stick limbs that would poke outside the copper torso.
-		if (player.getVehicle() instanceof WeirdGolemEntity) {
-			destroyAvatarOnly(state);
-			return;
-		}
+		setVanillaBodyHidden(player, state, true);
+
 		boolean needsReattach = state.avatarAttachment == null
 				|| state.avatarOwner != player
 				|| state.avatarLevel != player.level();
 		if (needsReattach) {
 			destroyAvatarOnly(state);
 			WeirdGuyPolymerAvatar avatar = new WeirdGuyPolymerAvatar(player);
+			state.avatar = avatar;
 			state.avatarAttachment = EntityAttachment.ofTicking(avatar, player);
 			state.avatarOwner = player;
 			state.avatarLevel = player.level();
@@ -190,10 +218,42 @@ public final class WeirdGuyMaskManager {
 			if (!avatar.getWatchingPlayers().isEmpty()) {
 				avatar.sendPacket(new ClientboundSetPassengersPacket(player));
 			}
-			if (player.connection != null && player.getXRot() <= 36.0F) {
+			if (player.connection != null) {
 				avatar.startWatching(player.connection);
 			}
 		}
+	}
+
+	private static void setVanillaBodyHidden(ServerPlayer player, PlayerMaskState state, boolean hidden) {
+		int entityId = player.getId();
+		if (state.hiddenEntityId != -1 && state.hiddenEntityId != entityId) {
+			HIDDEN_VANILLA_BODY_ENTITY_IDS.remove(state.hiddenEntityId);
+			state.hiddenEntityId = -1;
+		}
+		if (hidden) {
+			boolean added = HIDDEN_VANILLA_BODY_ENTITY_IDS.add(entityId);
+			state.hiddenEntityId = entityId;
+			if (added) {
+				broadcastPlayerSharedFlags(player);
+			}
+		} else if (state.hiddenEntityId != -1) {
+			HIDDEN_VANILLA_BODY_ENTITY_IDS.remove(state.hiddenEntityId);
+			state.hiddenEntityId = -1;
+			broadcastPlayerSharedFlags(player);
+		}
+	}
+
+	private static void broadcastPlayerSharedFlags(ServerPlayer player) {
+		if (player == null || player.isRemoved() || !(player.level() instanceof ServerLevel level)) {
+			return;
+		}
+		EntityDataAccessor<Byte> flagsKey = EntityAccessor.weirdMod$getDataSharedFlagsId();
+		byte realFlags = player.getEntityData().get(flagsKey);
+		ClientboundSetEntityDataPacket packet = new ClientboundSetEntityDataPacket(
+				player.getId(),
+				List.of(SynchedEntityData.DataValue.create(flagsKey, realFlags))
+		);
+		level.getChunkSource().sendToTrackingPlayersAndSelf(player, packet);
 	}
 
 	private static void destroyAvatarOnly(PlayerMaskState state) {
@@ -201,40 +261,41 @@ public final class WeirdGuyMaskManager {
 			state.avatarAttachment.destroy();
 			state.avatarAttachment = null;
 		}
+		state.avatar = null;
 		state.avatarOwner = null;
 		state.avatarLevel = null;
 	}
 
 	private static void cleanupAvatar(ServerPlayer player, PlayerMaskState state) {
-		boolean realInvis = hasRealInvisibility(player);
 		destroyAvatarOnly(state);
-		if (state.appliedInvisibility) {
-			state.appliedInvisibility = false;
-			if (!realInvis && player != null && !player.isRemoved()) {
-				player.removeEffect(MobEffects.INVISIBILITY);
-			}
+		if (player != null) {
+			setVanillaBodyHidden(player, state, false);
+		} else if (state.hiddenEntityId != -1) {
+			HIDDEN_VANILLA_BODY_ENTITY_IDS.remove(state.hiddenEntityId);
+			state.hiddenEntityId = -1;
 		}
 	}
 
-	private static void applyImmediateFace(ServerPlayer player, SkinConfig.FaceMode mode) {
+	private static void applyImmediateFace(ServerPlayer player, PlayerMaskState state, SkinConfig.FaceMode mode) {
+		boolean desired = switch (mode) {
+			case EXCITED -> true;
+			case RESTING -> false;
+			case AUTO -> isPlayerExcitedNow(player);
+		};
+		if (state.avatar != null) {
+			state.avatar.setExcited(desired);
+		}
 		boolean changed = false;
 		ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-		if (head.is(ModItems.WEIRD_GUY_MASK)) {
-			boolean desired = switch (mode) {
-				case EXCITED -> true;
-				case RESTING -> false;
-				case AUTO -> isPlayerExcitedNow(player);
-			};
-			if (WeirdGuyMaskItem.isExcited(head) != desired) {
-				WeirdGuyMaskItem.setExcited(head, desired);
-				changed = true;
-			}
+		if (head.is(ModItems.WEIRD_GUY_MASK) && WeirdGuyMaskItem.isExcited(head) != desired) {
+			WeirdGuyMaskItem.setExcited(head, desired);
+			changed = true;
 		}
 		ItemStack main = player.getMainHandItem();
 		if (main.is(ModItems.WEIRD_GUY_MASK) && mode != SkinConfig.FaceMode.AUTO) {
-			boolean desired = mode == SkinConfig.FaceMode.EXCITED;
-			if (WeirdGuyMaskItem.isExcited(main) != desired) {
-				WeirdGuyMaskItem.setExcited(main, desired);
+			boolean handDesired = mode == SkinConfig.FaceMode.EXCITED;
+			if (WeirdGuyMaskItem.isExcited(main) != handDesired) {
+				WeirdGuyMaskItem.setExcited(main, handDesired);
 				changed = true;
 			}
 		}
@@ -250,22 +311,21 @@ public final class WeirdGuyMaskManager {
 			ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
 			boolean wearingMask = head.is(ModItems.WEIRD_GUY_MASK);
 			PlayerMaskState state = STATES.get(player.getUUID());
-			boolean wantFullBody = wearingMask || (state != null && state.fullBodyRequested);
+			boolean skinActive = state != null && state.weirdGuySkinEnabled;
 
-			if (!player.isAlive() || player.isSpectator() || !wantFullBody) {
-				if (state != null && (state.avatarAttachment != null || state.appliedInvisibility)) {
+			if (!player.isAlive() || player.isSpectator() || !skinActive) {
+				if (state != null && (state.avatarAttachment != null || state.hiddenEntityId != -1)) {
 					cleanupAvatar(player, state);
 				}
-				continue;
+			} else {
+				ensureFullBodyActive(player, state);
 			}
 
+			if (!skinActive && !wearingMask) {
+				continue;
+			}
 			if (state == null) {
 				state = STATES.computeIfAbsent(player.getUUID(), id -> new PlayerMaskState());
-			}
-			ensureFullBodyActive(player, state);
-
-			if (!wearingMask) {
-				continue;
 			}
 
 			boolean desiredExcited;
@@ -282,7 +342,10 @@ public final class WeirdGuyMaskManager {
 				desiredExcited = state.excitedHoldTicks > 0;
 			}
 
-			if (WeirdGuyMaskItem.isExcited(head) != desiredExcited) {
+			if (state.avatar != null) {
+				state.avatar.setExcited(desiredExcited);
+			}
+			if (wearingMask && WeirdGuyMaskItem.isExcited(head) != desiredExcited) {
 				WeirdGuyMaskItem.setExcited(head, desiredExcited);
 				player.getInventory().setChanged();
 				player.inventoryMenu.broadcastChanges();
@@ -304,8 +367,9 @@ public final class WeirdGuyMaskManager {
 	private static final class PlayerMaskState {
 		SkinConfig.FaceMode mode = SkinConfig.getFaceMode();
 		int excitedHoldTicks;
-		boolean fullBodyRequested;
-		boolean appliedInvisibility;
+		boolean weirdGuySkinEnabled;
+		int hiddenEntityId = -1;
+		WeirdGuyPolymerAvatar avatar;
 		EntityAttachment avatarAttachment;
 		ServerPlayer avatarOwner;
 		ServerLevel avatarLevel;

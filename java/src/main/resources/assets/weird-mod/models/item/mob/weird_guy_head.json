@@ -1,0 +1,48 @@
+{
+  "textures": {
+    "front": "weird-mod:item/weird_guy_mask_resting",
+    "side": "weird-mod:item/weird_guy_mask_side",
+    "brow": "weird-mod:item/mob/weird_guy_stick",
+    "particle": "weird-mod:item/weird_guy_mask_resting"
+  },
+  "elements": [
+    {
+      "from": [ 3.0, 3.2, 4.5 ],
+      "to": [ 13.0, 15.2, 11.5 ],
+      "faces": {
+        "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#front" },
+        "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" },
+        "east": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" },
+        "west": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" },
+        "up": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" },
+        "down": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" }
+      }
+    },
+    {
+      "from": [ 7.4, 14.6, 3.8 ],
+      "to": [ 8.6, 18.8, 4.9 ],
+      "rotation": { "origin": [ 8.0, 14.8, 4.35 ], "axis": "z", "angle": 45 },
+      "faces": {
+        "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "east": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "west": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "up": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "down": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" }
+      }
+    },
+    {
+      "from": [ 7.4, 14.6, 3.8 ],
+      "to": [ 8.6, 18.8, 4.9 ],
+      "rotation": { "origin": [ 8.0, 14.8, 4.35 ], "axis": "z", "angle": -45 },
+      "faces": {
+        "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "east": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "west": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "up": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" },
+        "down": { "uv": [ 0, 0, 16, 16 ], "texture": "#brow" }
+      }
+    }
+  ]
+}

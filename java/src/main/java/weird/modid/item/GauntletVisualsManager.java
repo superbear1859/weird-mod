@@ -77,7 +77,7 @@ public final class GauntletVisualsManager {
 				if (!holder.getWatchingPlayers().isEmpty()) {
 					holder.sendPacket(new ClientboundSetPassengersPacket(player));
 				}
-				if (player.connection != null && player.getXRot() <= 36.0F) {
+				if (player.connection != null) {
 					holder.startWatching(player.connection);
 				}
 				STATES.put(id, new State(holder, attachment, player, level));

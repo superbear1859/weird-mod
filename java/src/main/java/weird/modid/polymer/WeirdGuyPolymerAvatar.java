@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -21,25 +22,35 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import weird.modid.WeirdMod;
+import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.item.JetpackItem;
 import weird.modid.item.ModItems;
 
 /**
- * Renders the full articulated 3D stick-figure Weird Guy body (skinny white comic torso +
- * skinny black stick arms + skinny black stick legs) onto vanilla multiplayer players
- * when {@code /weird-mod skin weird-guy} is active.
+ * Renders the full 6-part articulated 3D stick-figure Weird Guy skin (giant comic head with
+ * 3D V-eyebrows + skinny white comic torso + skinny black stick arms + skinny black stick legs)
+ * onto vanilla multiplayer players when {@code /weird-mod skin weird-guy} is active — without
+ * touching the player's helmet slot or applying any status effect.
  *
- * <p>All 5 parts ride the player as virtual passengers so the client locks their world XYZ
+ * <p>All 6 parts ride the player as virtual passengers so the client locks their world XYZ
  * position to the player at native 60+ FPS with zero trailing lag even during 64+ bl/s Jetpack
- * Ultra-Turbo flight.
+ * Ultra-Turbo flight. The head pivots at exact eye height and the torso/limb top caps are omitted,
+ * so every part is 100% backface-culled from the player's own first-person camera at all pitch
+ * angles while staying 100% visible in F5 third-person even when looking straight down.
  */
 public final class WeirdGuyPolymerAvatar extends ElementHolder {
 	private static final float ARM_LENGTH = 10.5F / 16.0F;
+	private static final Vector3f ZERO_SCALE = new Vector3f(0.0F, 0.0F, 0.0F);
+	private static final Vector3f ONE_SCALE = new Vector3f(1.0F, 1.0F, 1.0F);
+
+	private static ItemStack headRestingStack;
+	private static ItemStack headExcitedStack;
 	private static ItemStack torsoStack;
 	private static ItemStack armStack;
 	private static ItemStack legStack;
 
 	private final ServerPlayer owner;
+	private final ItemDisplayElement head;
 	private final ItemDisplayElement torso;
 	private final ItemDisplayElement rightArm;
 	private final ItemDisplayElement leftArm;
@@ -49,6 +60,9 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 	private Vec3 lastPos;
 	private float walkPhase;
 	private float walkIntensity;
+	private boolean excited;
+	private float lastHeadScale = -1.0F;
+	private boolean lastLimbsHidden;
 	private float lastRightArmScaleY = 1.0F;
 	private float lastLeftArmScaleY = 1.0F;
 	private int animTick;
@@ -56,18 +70,41 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 	public WeirdGuyPolymerAvatar(ServerPlayer owner) {
 		this.owner = owner;
 		this.lastPos = owner.position();
+		this.head = createPart(getHeadRestingStack());
 		this.torso = createPart(getTorsoStack());
 		this.rightArm = createPart(getArmStack());
 		this.leftArm = createPart(getArmStack());
 		this.rightLeg = createPart(getLegStack());
 		this.leftLeg = createPart(getLegStack());
 
+		this.addPassengerElement(this.head);
 		this.addPassengerElement(this.torso);
 		this.addPassengerElement(this.rightArm);
 		this.addPassengerElement(this.leftArm);
 		this.addPassengerElement(this.rightLeg);
 		this.addPassengerElement(this.leftLeg);
 		syncPose();
+	}
+
+	public void setExcited(boolean excited) {
+		if (this.excited != excited) {
+			this.excited = excited;
+			this.head.setItem(excited ? getHeadExcitedStack() : getHeadRestingStack());
+		}
+	}
+
+	private static ItemStack getHeadRestingStack() {
+		if (headRestingStack == null) {
+			headRestingStack = createPartStack("mob/weird_guy_head");
+		}
+		return headRestingStack;
+	}
+
+	private static ItemStack getHeadExcitedStack() {
+		if (headExcitedStack == null) {
+			headExcitedStack = createPartStack("mob/weird_guy_head_excited");
+		}
+		return headExcitedStack;
 	}
 
 	private static ItemStack getTorsoStack() {
@@ -129,19 +166,12 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		if (this.owner.isRemoved() || !this.owner.isAlive()) {
 			return;
 		}
-		// Show full Weird Guy body in F5 third-person, but hide from owner's own first-person camera
-		// whenever looking sharply down at the ground so the torso never blocks downward view.
-		// Other players always see the full Weird Guy body at all pitch angles!
-		if (!WeirdModPolymer.isSingleplayer(this.owner) && this.owner.connection != null) {
-			boolean watching = this.getWatchingPlayers().contains(this.owner.connection);
-			float pitch = this.owner.getXRot();
-			if (pitch > 36.0F) {
-				if (watching) {
-					this.stopWatching(this.owner.connection);
-				}
-			} else if (pitch <= 32.0F && !watching) {
-				this.startWatching(this.owner.connection);
-			}
+		// Keep owner always watching so F5 third-person shows the full Weird Guy body at ALL pitch angles
+		// (first-person downward view stays unobstructed via eye-pivoted head & omitted top-cap backface culling).
+		if (!WeirdModPolymer.isSingleplayer(this.owner)
+				&& this.owner.connection != null
+				&& !this.getWatchingPlayers().contains(this.owner.connection)) {
+			this.startWatching(this.owner.connection);
 		}
 		syncPose();
 		super.onTick();
@@ -153,6 +183,52 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		double dx = pos.x - this.lastPos.x;
 		double dz = pos.z - this.lastPos.z;
 		this.lastPos = pos;
+
+		boolean pilotingGolem = this.owner.getVehicle() instanceof WeirdGolemEntity;
+		float riderBaseY = this.owner.getBbHeight();
+
+		// 1. Giant 3D Weird Guy Head (pivoted at exact eye level so all 6 faces are 100% backface-culled in 1st person).
+		// If the player manually equips the cosmetic Weird Guy Mask helmet item, hide the duplicate virtual head.
+		boolean wearingMaskHelmet = this.owner.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.WEIRD_GUY_MASK);
+		float targetHeadScale = wearingMaskHelmet
+				? 0.0F
+				: (pilotingGolem ? 0.34F : 0.94F * this.owner.getScale());
+		if (Math.abs(targetHeadScale - this.lastHeadScale) > 0.005F) {
+			this.lastHeadScale = targetHeadScale;
+			this.head.setScale(new Vector3f(targetHeadScale, targetHeadScale, targetHeadScale));
+		}
+		float headLocalY = this.owner.getEyeHeight() - riderBaseY;
+		Quaternionf headRot = new Quaternionf()
+				.rotateY(-this.owner.getYHeadRot() * Mth.DEG_TO_RAD)
+				.rotateX(this.owner.getXRot() * Mth.DEG_TO_RAD);
+		this.head.setTranslation(new Vector3f(0.0F, headLocalY, 0.0F));
+		this.head.setLeftRotation(headRot);
+		this.head.startInterpolationIfDirty();
+
+		// While piloting a Weird Golem, tuck only the 0.34x head inside the chest cockpit circle and hide the stick limbs.
+		if (pilotingGolem) {
+			if (!this.lastLimbsHidden) {
+				this.lastLimbsHidden = true;
+				this.torso.setScale(ZERO_SCALE);
+				this.rightArm.setScale(ZERO_SCALE);
+				this.leftArm.setScale(ZERO_SCALE);
+				this.rightLeg.setScale(ZERO_SCALE);
+				this.leftLeg.setScale(ZERO_SCALE);
+				this.lastRightArmScaleY = 0.0F;
+				this.lastLeftArmScaleY = 0.0F;
+			}
+			return;
+		}
+		if (this.lastLimbsHidden) {
+			this.lastLimbsHidden = false;
+			this.torso.setScale(ONE_SCALE);
+			this.rightArm.setScale(ONE_SCALE);
+			this.leftArm.setScale(ONE_SCALE);
+			this.rightLeg.setScale(ONE_SCALE);
+			this.leftLeg.setScale(ONE_SCALE);
+			this.lastRightArmScaleY = 1.0F;
+			this.lastLeftArmScaleY = 1.0F;
+		}
 
 		double horizSpeed = Math.hypot(dx, dz);
 		boolean inAir = !this.owner.onGround() && !this.owner.isPassenger();
@@ -169,8 +245,6 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 
 		boolean crouching = this.owner.isCrouching();
 		boolean sitting = this.owner.isPassenger();
-		// Passenger origin sits at (owner.x, owner.y + owner.getBbHeight(), owner.z) on the client.
-		float riderBaseY = this.owner.getBbHeight();
 
 		float bodyYawDeg = this.owner.yBodyRot;
 		float bodyYawRad = -bodyYawDeg * Mth.DEG_TO_RAD;
@@ -179,7 +253,7 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		float idleSway = 0.03F * Mth.cos(this.animTick * 0.12F);
 		float limbSwing = Mth.sin(this.walkPhase) * 1.15F * this.walkIntensity;
 
-		// Torso: hangs down from neck pivot at y = 1.32 (1.14 when crouching) cleanly below head mask chin
+		// 2. Torso: hangs down from neck pivot at y = 1.32 (1.14 when crouching) cleanly below head chin
 		float torsoPitch = crouching ? 0.35F : 0.0F;
 		float torsoY = (crouching ? 1.14F : (sitting ? 1.00F : 1.32F)) - riderBaseY;
 		placePart(
@@ -191,9 +265,7 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 				new Quaternionf().rotateX(torsoPitch)
 		);
 
-		// Right & Left stick arms: hang down (-Y) from shoulder pivot at (±0.18, 1.24, 0).
-		// Note: In entity space facing +Z, player's RIGHT is -X, player's LEFT is +X.
-		// rotateZ(-r) moves -Y outward toward -X (right); rotateX(-p) swings -Y forward toward +Z.
+		// 3. Right & Left stick arms: hang down (-Y) from shoulder pivot at (±0.18, 1.24, 0).
 		float rightArmPitch = -limbSwing;
 		float leftArmPitch = limbSwing;
 		float rightArmYaw = 0.0F;
@@ -267,7 +339,7 @@ public final class WeirdGuyPolymerAvatar extends ElementHolder {
 		}
 		placePart(this.leftArm, bodyRot, 0.18F, shoulderY, 0.0F, leftArmRot);
 
-		// Right & Left stick legs: hang down (-Y) from hip pivot at (±0.085, 0.75, 0)
+		// 4. Right & Left stick legs: hang down (-Y) from hip pivot at (±0.085, 0.75, 0)
 		float rightLegPitch;
 		float leftLegPitch;
 		if (sitting) {

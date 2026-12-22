@@ -101,14 +101,14 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 	private static final Identifier PILOT_COCKPIT_SCALE_ID = WeirdMod.id("weird_golem_cockpit_scale");
 	private static final Identifier PILOT_COCKPIT_CAM_ID = WeirdMod.id("weird_golem_cockpit_camera");
-	// Matches singleplayer AvatarRendererMixin's 0.48x pilot tuck so the player's head fits inside the
-	// 0.469-block circular chest window (exact circle center = 1.78125 blocks above ground).
-	// On vanilla clients (IRON_GOLEM height 2.7), golemScale = 0.467 gives passengerAttachY = 1.2609;
-	// minus Avatar VEHICLE offset (0.6 * 0.48 = 0.288) -> playerY = 0.9729 ->
-	// normal head center = 1.761, eyes = 1.751, Weird Guy Mask center = 1.817 (dead inside [1.547..2.016]!).
-	private static final double PILOT_SCALE_MODIFIER = -0.52;
-	private static final double PILOT_CAMERA_BONUS = 4.6;
-	private static final double GOLEM_COCKPIT_SCALE = 0.467;
+	// Scale pilot to 0.34x and disguised IRON_GOLEM to 0.535x (seatY = 1.4445, playerY = 1.2405) so:
+	//  - Pilot's head (1.719..1.878, center 1.799) & eyes (1.791) sit dead-center in the 1.78125 chest circle.
+	//  - Sitting bare & armored legs stay in Y >= 1.392 (> chest bottom 1.375) and Z <= 0.254 (< chest front 0.281,
+	//    strictly below the circular window opening at Y >= 1.547) so zero leg/boot clipping ever occurs!
+	//  - F5 camera distance = 0.34 * (4.0 + 9.5) = 4.59 blocks so the whole Weird Golem stays cleanly framed.
+	private static final double PILOT_SCALE_MODIFIER = -0.66;
+	private static final double PILOT_CAMERA_BONUS = 9.5;
+	private static final double GOLEM_COCKPIT_SCALE = 0.535;
 	private static final double GOLEM_COCKPIT_SEAT_Y = 2.7 * GOLEM_COCKPIT_SCALE;
 
 	private EntityAttachment polymerAttachment;
