@@ -1,0 +1,360 @@
+{
+  "resource_pack_name": "weird_mod",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "weird_mod_pig_zombifier_wand": {
+      "textures": "textures/items/pig_zombifier_wand"
+    },
+    "weird_mod_unzombifing_wand": {
+      "textures": "textures/items/unzombifing_wand"
+    },
+    "weird_mod_infinity_quake_sword": {
+      "textures": "textures/items/infinity_quake_sword"
+    },
+    "weird_mod_weird_helmet": {
+      "textures": "textures/items/weird_helmet"
+    },
+    "weird_mod_weird_chestplate": {
+      "textures": "textures/items/weird_chestplate"
+    },
+    "weird_mod_weird_leggings": {
+      "textures": "textures/items/weird_leggings"
+    },
+    "weird_mod_weird_boots": {
+      "textures": "textures/items/weird_boots"
+    },
+    "weird_mod_weird_golem_spawn_egg": {
+      "textures": "textures/items/weird_golem_spawn_egg"
+    },
+    "weird_mod_nerf_gun": {
+      "textures": "textures/items/nerf_gun"
+    },
+    "weird_mod_nerf_dart": {
+      "textures": "textures/items/nerf_dart"
+    },
+    "weird_mod_nerf_stamp": {
+      "textures": "textures/items/nerf_stamp"
+    },
+    "weird_mod_jetpack": {
+      "textures": "textures/items/jetpack"
+    },
+    "weird_mod_warden_gloves": {
+      "textures": "textures/items/warden_gloves"
+    },
+    "weird_mod_hyper_creeper_spawn_egg": {
+      "textures": "textures/items/hyper_creeper_spawn_egg"
+    },
+    "weird_mod_sun_moon_wand": {
+      "textures": "textures/items/sun_moon_wand"
+    },
+    "weird_mod_fiery_gunpowder": {
+      "textures": "textures/items/fiery_gunpowder"
+    },
+    "weird_mod_mech_laser_remote": {
+      "textures": "textures/items/mech_laser_remote"
+    },
+    "weird_mod_weird_guy_head": {
+      "textures": "textures/items/weird_guy_head"
+    },
+    "weird_mod_nerf_gun_1": {
+      "textures": "textures/items/nerf_gun_1"
+    },
+    "weird_mod_nerf_gun_2": {
+      "textures": "textures/items/nerf_gun_2"
+    },
+    "weird_mod_nerf_gun_3": {
+      "textures": "textures/items/nerf_gun_3"
+    },
+    "weird_mod_nerf_gun_4": {
+      "textures": "textures/items/nerf_gun_4"
+    },
+    "weird_mod_nerf_gun_5": {
+      "textures": "textures/items/nerf_gun_5"
+    },
+    "weird_mod_nerf_gun_6": {
+      "textures": "textures/items/nerf_gun_6"
+    },
+    "weird_mod_nerf_gun_7": {
+      "textures": "textures/items/nerf_gun_7"
+    },
+    "weird_mod_nerf_gun_8": {
+      "textures": "textures/items/nerf_gun_8"
+    },
+    "weird_mod_nerf_gun_9": {
+      "textures": "textures/items/nerf_gun_9"
+    },
+    "weird_mod_nerf_gun_10": {
+      "textures": "textures/items/nerf_gun_10"
+    },
+    "weird_mod_nerf_gun_11": {
+      "textures": "textures/items/nerf_gun_11"
+    },
+    "weird_mod_nerf_gun_12": {
+      "textures": "textures/items/nerf_gun_12"
+    },
+    "weird_mod_nerf_gun_13": {
+      "textures": "textures/items/nerf_gun_13"
+    },
+    "weird_mod_nerf_gun_14": {
+      "textures": "textures/items/nerf_gun_14"
+    },
+    "weird_mod_nerf_gun_15": {
+      "textures": "textures/items/nerf_gun_15"
+    },
+    "weird_mod_nerf_gun_16": {
+      "textures": "textures/items/nerf_gun_16"
+    },
+    "weird_mod_nerf_gun_17": {
+      "textures": "textures/items/nerf_gun_17"
+    },
+    "weird_mod_nerf_gun_18": {
+      "textures": "textures/items/nerf_gun_18"
+    },
+    "weird_mod_nerf_gun_19": {
+      "textures": "textures/items/nerf_gun_19"
+    },
+    "weird_mod_nerf_gun_20": {
+      "textures": "textures/items/nerf_gun_20"
+    },
+    "weird_mod_nerf_gun_21": {
+      "textures": "textures/items/nerf_gun_21"
+    },
+    "weird_mod_nerf_gun_22": {
+      "textures": "textures/items/nerf_gun_22"
+    },
+    "weird_mod_nerf_gun_23": {
+      "textures": "textures/items/nerf_gun_23"
+    },
+    "weird_mod_nerf_gun_24": {
+      "textures": "textures/items/nerf_gun_24"
+    },
+    "weird_mod_nerf_gun_25": {
+      "textures": "textures/items/nerf_gun_25"
+    },
+    "weird_mod_nerf_gun_26": {
+      "textures": "textures/items/nerf_gun_26"
+    },
+    "weird_mod_nerf_gun_27": {
+      "textures": "textures/items/nerf_gun_27"
+    },
+    "weird_mod_nerf_gun_28": {
+      "textures": "textures/items/nerf_gun_28"
+    },
+    "weird_mod_nerf_gun_29": {
+      "textures": "textures/items/nerf_gun_29"
+    },
+    "weird_mod_nerf_gun_30": {
+      "textures": "textures/items/nerf_gun_30"
+    },
+    "weird_mod_nerf_gun_31": {
+      "textures": "textures/items/nerf_gun_31"
+    },
+    "weird_mod_nerf_gun_32": {
+      "textures": "textures/items/nerf_gun_32"
+    },
+    "weird_mod_nerf_gun_33": {
+      "textures": "textures/items/nerf_gun_33"
+    },
+    "weird_mod_nerf_gun_34": {
+      "textures": "textures/items/nerf_gun_34"
+    },
+    "weird_mod_nerf_gun_35": {
+      "textures": "textures/items/nerf_gun_35"
+    },
+    "weird_mod_nerf_gun_36": {
+      "textures": "textures/items/nerf_gun_36"
+    },
+    "weird_mod_nerf_gun_37": {
+      "textures": "textures/items/nerf_gun_37"
+    },
+    "weird_mod_nerf_gun_38": {
+      "textures": "textures/items/nerf_gun_38"
+    },
+    "weird_mod_nerf_gun_39": {
+      "textures": "textures/items/nerf_gun_39"
+    },
+    "weird_mod_nerf_gun_40": {
+      "textures": "textures/items/nerf_gun_40"
+    },
+    "weird_mod_nerf_gun_41": {
+      "textures": "textures/items/nerf_gun_41"
+    },
+    "weird_mod_nerf_gun_42": {
+      "textures": "textures/items/nerf_gun_42"
+    },
+    "weird_mod_nerf_gun_43": {
+      "textures": "textures/items/nerf_gun_43"
+    },
+    "weird_mod_nerf_gun_44": {
+      "textures": "textures/items/nerf_gun_44"
+    },
+    "weird_mod_nerf_gun_45": {
+      "textures": "textures/items/nerf_gun_45"
+    },
+    "weird_mod_nerf_gun_46": {
+      "textures": "textures/items/nerf_gun_46"
+    },
+    "weird_mod_nerf_gun_47": {
+      "textures": "textures/items/nerf_gun_47"
+    },
+    "weird_mod_nerf_gun_48": {
+      "textures": "textures/items/nerf_gun_48"
+    },
+    "weird_mod_nerf_gun_49": {
+      "textures": "textures/items/nerf_gun_49"
+    },
+    "weird_mod_nerf_gun_50": {
+      "textures": "textures/items/nerf_gun_50"
+    },
+    "weird_mod_nerf_gun_51": {
+      "textures": "textures/items/nerf_gun_51"
+    },
+    "weird_mod_nerf_gun_52": {
+      "textures": "textures/items/nerf_gun_52"
+    },
+    "weird_mod_nerf_gun_53": {
+      "textures": "textures/items/nerf_gun_53"
+    },
+    "weird_mod_nerf_gun_54": {
+      "textures": "textures/items/nerf_gun_54"
+    },
+    "weird_mod_nerf_gun_55": {
+      "textures": "textures/items/nerf_gun_55"
+    },
+    "weird_mod_nerf_gun_56": {
+      "textures": "textures/items/nerf_gun_56"
+    },
+    "weird_mod_nerf_gun_57": {
+      "textures": "textures/items/nerf_gun_57"
+    },
+    "weird_mod_nerf_gun_58": {
+      "textures": "textures/items/nerf_gun_58"
+    },
+    "weird_mod_nerf_gun_59": {
+      "textures": "textures/items/nerf_gun_59"
+    },
+    "weird_mod_nerf_gun_60": {
+      "textures": "textures/items/nerf_gun_60"
+    },
+    "weird_mod_nerf_gun_61": {
+      "textures": "textures/items/nerf_gun_61"
+    },
+    "weird_mod_nerf_gun_62": {
+      "textures": "textures/items/nerf_gun_62"
+    },
+    "weird_mod_nerf_gun_63": {
+      "textures": "textures/items/nerf_gun_63"
+    },
+    "weird_mod_nerf_gun_64": {
+      "textures": "textures/items/nerf_gun_64"
+    },
+    "weird_mod_nerf_gun_65": {
+      "textures": "textures/items/nerf_gun_65"
+    },
+    "weird_mod_nerf_gun_66": {
+      "textures": "textures/items/nerf_gun_66"
+    },
+    "weird_mod_nerf_gun_67": {
+      "textures": "textures/items/nerf_gun_67"
+    },
+    "weird_mod_nerf_gun_68": {
+      "textures": "textures/items/nerf_gun_68"
+    },
+    "weird_mod_nerf_gun_69": {
+      "textures": "textures/items/nerf_gun_69"
+    },
+    "weird_mod_nerf_gun_70": {
+      "textures": "textures/items/nerf_gun_70"
+    },
+    "weird_mod_nerf_gun_71": {
+      "textures": "textures/items/nerf_gun_71"
+    },
+    "weird_mod_nerf_gun_72": {
+      "textures": "textures/items/nerf_gun_72"
+    },
+    "weird_mod_nerf_gun_73": {
+      "textures": "textures/items/nerf_gun_73"
+    },
+    "weird_mod_nerf_gun_74": {
+      "textures": "textures/items/nerf_gun_74"
+    },
+    "weird_mod_nerf_gun_75": {
+      "textures": "textures/items/nerf_gun_75"
+    },
+    "weird_mod_nerf_gun_76": {
+      "textures": "textures/items/nerf_gun_76"
+    },
+    "weird_mod_nerf_gun_77": {
+      "textures": "textures/items/nerf_gun_77"
+    },
+    "weird_mod_nerf_gun_78": {
+      "textures": "textures/items/nerf_gun_78"
+    },
+    "weird_mod_nerf_gun_79": {
+      "textures": "textures/items/nerf_gun_79"
+    },
+    "weird_mod_nerf_gun_80": {
+      "textures": "textures/items/nerf_gun_80"
+    },
+    "weird_mod_nerf_gun_81": {
+      "textures": "textures/items/nerf_gun_81"
+    },
+    "weird_mod_nerf_gun_82": {
+      "textures": "textures/items/nerf_gun_82"
+    },
+    "weird_mod_nerf_gun_83": {
+      "textures": "textures/items/nerf_gun_83"
+    },
+    "weird_mod_nerf_gun_84": {
+      "textures": "textures/items/nerf_gun_84"
+    },
+    "weird_mod_nerf_gun_85": {
+      "textures": "textures/items/nerf_gun_85"
+    },
+    "weird_mod_nerf_gun_86": {
+      "textures": "textures/items/nerf_gun_86"
+    },
+    "weird_mod_nerf_gun_87": {
+      "textures": "textures/items/nerf_gun_87"
+    },
+    "weird_mod_nerf_gun_88": {
+      "textures": "textures/items/nerf_gun_88"
+    },
+    "weird_mod_nerf_gun_89": {
+      "textures": "textures/items/nerf_gun_89"
+    },
+    "weird_mod_nerf_gun_90": {
+      "textures": "textures/items/nerf_gun_90"
+    },
+    "weird_mod_nerf_gun_91": {
+      "textures": "textures/items/nerf_gun_91"
+    },
+    "weird_mod_nerf_gun_92": {
+      "textures": "textures/items/nerf_gun_92"
+    },
+    "weird_mod_nerf_gun_93": {
+      "textures": "textures/items/nerf_gun_93"
+    },
+    "weird_mod_nerf_gun_94": {
+      "textures": "textures/items/nerf_gun_94"
+    },
+    "weird_mod_nerf_gun_95": {
+      "textures": "textures/items/nerf_gun_95"
+    },
+    "weird_mod_nerf_gun_96": {
+      "textures": "textures/items/nerf_gun_96"
+    },
+    "weird_mod_nerf_gun_97": {
+      "textures": "textures/items/nerf_gun_97"
+    },
+    "weird_mod_nerf_gun_98": {
+      "textures": "textures/items/nerf_gun_98"
+    },
+    "weird_mod_nerf_gun_99": {
+      "textures": "textures/items/nerf_gun_99"
+    },
+    "weird_mod_nerf_gun_plus": {
+      "textures": "textures/items/nerf_gun_plus"
+    }
+  }
+}

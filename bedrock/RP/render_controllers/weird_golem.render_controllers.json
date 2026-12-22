@@ -1,0 +1,35 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.weird_mod.weird_golem": {
+      "arrays": {
+        "textures": {
+          "array.skins": [
+            "Texture.resting",
+            "Texture.resting_low",
+            "Texture.resting_medium",
+            "Texture.resting_high",
+            "Texture.excited",
+            "Texture.excited_low",
+            "Texture.excited_medium",
+            "Texture.excited_high"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "array.skins[query.property('weird_mod:excited') * 4 + query.property('weird_mod:crackiness')]"
+      ],
+      "part_visibility": [
+        {
+          "cockpit_bulb": "!query.property('weird_mod:has_pilot')"
+        }
+      ]
+    }
+  }
+}

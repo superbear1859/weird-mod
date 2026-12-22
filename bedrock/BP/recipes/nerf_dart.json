@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "weird_mod:nerf_dart"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "O",
+      "B",
+      "P"
+    ],
+    "key": {
+      "B": {
+        "item": "minecraft:blue_wool"
+      },
+      "O": {
+        "item": "minecraft:orange_wool"
+      },
+      "P": {
+        "item": "minecraft:paper"
+      }
+    },
+    "unlock": [
+      {
+        "item": "weird_mod:nerf_gun"
+      },
+      {
+        "item": "minecraft:orange_wool"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:nerf_dart",
+      "count": 16
+    }
+  }
+}

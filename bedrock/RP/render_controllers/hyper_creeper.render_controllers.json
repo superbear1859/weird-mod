@@ -1,0 +1,30 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.weird_mod.hyper_creeper": {
+      "geometry": "Geometry.default",
+      "materials": [
+        { "*": "Material.default" }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "overlay_color": {
+        "r": "(variable.hc_charged || variable.hc_swell) ? 1.0 : 0.0",
+        "g": "(variable.hc_charged || variable.hc_swell) ? 0.92 : 0.0",
+        "b": "(variable.hc_charged || variable.hc_swell) ? 0.72 : 0.0",
+        "a": "(variable.hc_charged || variable.hc_swell) ? (0.28 + 0.25 * math.abs(math.sin(query.life_time * 720.0))) : 0.0"
+      }
+    },
+    "controller.render.weird_mod.hyper_creeper_glow": {
+      "geometry": "Geometry.default",
+      "materials": [
+        { "*": "Material.glow" }
+      ],
+      "textures": [
+        "Texture.glow"
+      ],
+      "ignore_lighting": true
+    }
+  }
+}

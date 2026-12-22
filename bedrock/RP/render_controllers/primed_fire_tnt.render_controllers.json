@@ -1,0 +1,23 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.weird_mod.primed_fire_tnt": {
+      "arrays": {
+        "textures": {
+          "array.tnt_tex": [
+            "Texture.default",
+            "Texture.flash"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        { "*": "Material.default" }
+      ],
+      "textures": [
+        "array.tnt_tex[(variable.tnt_flash ?? 0.0) ? 1 : 0]"
+      ],
+      "ignore_lighting": false
+    }
+  }
+}

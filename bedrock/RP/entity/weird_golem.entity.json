@@ -1,0 +1,48 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "weird_mod:weird_golem",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "resting": "textures/entity/weird_golem/weird_golem",
+        "resting_low": "textures/entity/weird_golem/weird_golem_low",
+        "resting_medium": "textures/entity/weird_golem/weird_golem_medium",
+        "resting_high": "textures/entity/weird_golem/weird_golem_high",
+        "excited": "textures/entity/weird_golem/weird_golem_excited",
+        "excited_low": "textures/entity/weird_golem/weird_golem_excited_low",
+        "excited_medium": "textures/entity/weird_golem/weird_golem_excited_medium",
+        "excited_high": "textures/entity/weird_golem/weird_golem_excited_high"
+      },
+      "geometry": {
+        "default": "geometry.weird_mod.weird_golem"
+      },
+      "animations": {
+        "idle_walk": "animation.weird_golem.idle_walk",
+        "chaos_sneeze": "animation.weird_golem.chaos_sneeze",
+        "chaos_laser": "animation.weird_golem.chaos_laser",
+        "chaos_bubbles": "animation.weird_golem.chaos_bubbles",
+        "chaos_punch": "animation.weird_golem.chaos_punch",
+        "controller_chaos": "controller.animation.weird_golem.chaos"
+      },
+      "scripts": {
+        "pre_animation": [
+          "variable.excited = query.property('weird_mod:excited');"
+        ],
+        "animate": [
+          "idle_walk",
+          "controller_chaos"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.weird_mod.weird_golem"
+      ],
+      "spawn_egg": {
+        "texture": "weird_mod_weird_golem_spawn_egg",
+        "texture_index": 0
+      }
+    }
+  }
+}

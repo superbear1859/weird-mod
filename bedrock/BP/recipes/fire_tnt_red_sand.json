@@ -1,0 +1,32 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "weird_mod:fire_tnt_red_sand"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "X#X",
+      "#X#",
+      "X#X"
+    ],
+    "key": {
+      "X": {
+        "item": "weird_mod:fiery_gunpowder"
+      },
+      "#": {
+        "item": "minecraft:red_sand"
+      }
+    },
+    "unlock": [
+      {
+        "item": "weird_mod:fiery_gunpowder"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:fire_tnt"
+    }
+  }
+}

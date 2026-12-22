@@ -1,0 +1,17 @@
+{
+  "resource_pack_name": "weird_mod",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "weird_mod_fire_tnt_top": {
+      "textures": "textures/blocks/fire_tnt_top"
+    },
+    "weird_mod_fire_tnt_bottom": {
+      "textures": "textures/blocks/fire_tnt_bottom"
+    },
+    "weird_mod_fire_tnt_side": {
+      "textures": "textures/blocks/fire_tnt_side"
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.weird_guy_player.first_person": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "position": [
+            "(v.wg_gloves ?? 0.0) ? -1.2 : -2.4",
+            "(v.wg_gloves_charge ?? 0.0) ? 3.5 : 1.5",
+            "(v.wg_gloves_charge ?? 0.0) ? -2.0 : 0.0"
+          ],
+          "rotation": [
+            "(v.wg_gloves_charge ?? 0.0) ? (-55.0 + math.sin(query.life_time * 1080.0) * 3.0) : 0.0",
+            0,
+            0
+          ],
+          "scale": [
+            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_gloves ?? 0.0)) ? 1.15 : 1.0",
+            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_gloves ?? 0.0)) ? 1.10 : 1.0",
+            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_gloves ?? 0.0)) ? 1.15 : 1.0"
+          ]
+        },
+        "leftArm": {
+          "position": [
+            "(v.wg_gloves ?? 0.0) ? 1.2 : 2.4",
+            "(v.wg_gloves_charge ?? 0.0) ? 3.5 : 1.5",
+            "(v.wg_gloves_charge ?? 0.0) ? -2.0 : 0.0"
+          ],
+          "rotation": [
+            "(v.wg_gloves_charge ?? 0.0) ? (-55.0 - math.sin(query.life_time * 1080.0) * 3.0) : 0.0",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.weird_guy_player.expressive": {
+      "loop": true,
+      "bones": {
+        "eyebrow_left": {
+          "rotation": [
+            0,
+            0,
+            "-(((variable.wg_excited ?? 0) ? 45.0 : 52.0) + ((variable.wg_excited ?? 0) ? 5.5 : 2.0) * math.sin(query.life_time * ((variable.wg_excited ?? 0) ? 660.0 : 183.0)))"
+          ],
+          "position": [
+            0,
+            "(variable.wg_excited ?? 0) ? 0.45 : 0.0",
+            0
+          ]
+        },
+        "eyebrow_right": {
+          "rotation": [
+            0,
+            0,
+            "((variable.wg_excited ?? 0) ? 45.0 : 52.0) + ((variable.wg_excited ?? 0) ? 5.5 : 2.0) * math.sin(query.life_time * ((variable.wg_excited ?? 0) ? 660.0 : 183.0))"
+          ],
+          "position": [
+            0,
+            "(variable.wg_excited ?? 0) ? 0.45 : 0.0",
+            0
+          ]
+        },
+        "waist": {
+          "position": [
+            0,
+            "(variable.wg_sprint ?? 0) * math.abs(math.sin(query.modified_distance_moved * 38.17)) * 1.1",
+            0
+          ],
+          "scale": [
+            "(variable.wg_air ?? 0) ? 0.92 : 1.0",
+            "(variable.wg_air ?? 0) ? 1.09 : 1.0",
+            "(variable.wg_air ?? 0) ? 0.92 : 1.0"
+          ]
+        },
+        "body": {
+          "rotation": [
+            "(variable.wg_sprint ?? 0) * 12.0 + (variable.wg_quake ?? 0) * math.sin((variable.attack_time ?? 0) * 180.0) * 18.0",
+            0,
+            "(variable.wg_sprint ?? 0) * math.sin(query.modified_distance_moved * 38.17) * 5.0"
+          ]
+        },
+        "head": {
+          "position": [
+            0,
+            "(v.wg_in_golem ?? 0.0) ? -2.2 : 0.0",
+            "(v.wg_in_golem ?? 0.0) ? -2.0 : 0.0"
+          ],
+          "rotation": [
+            "(variable.wg_air ?? 0) * -6.0",
+            0,
+            "(variable.wg_air ?? 0) * math.sin(query.life_time * 720.0) * 6.0 - (variable.wg_sprint ?? 0) * math.sin(query.modified_distance_moved * 38.17) * 4.0"
+          ],
+          "scale": "(v.wg_in_golem ?? 0.0) ? 0.50 : 1.0"
+        },
+        "rightItem": {
+          "position": [
+            "(v.wg_in_golem ?? 0.0) ? 6.0 : 3.2",
+            "(v.wg_in_golem ?? 0.0) ? 2.0 : ((v.wg_nerf ?? 0.0) ? -7.0 : -2.5)",
+            "(v.wg_in_golem ?? 0.0) ? 3.0 : 0.0"
+          ],
+          "rotation": [
+            "(v.wg_nerf ?? 0.0) ? (-53.0 - this) : 0.0",
+            "(v.wg_nerf ?? 0.0) ? (0.0 - this) : 0.0",
+            "(v.wg_nerf ?? 0.0) ? (0.0 - this) : 0.0"
+          ],
+          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves')) ? 0.001 : 1.0"
+        },
+        "leftItem": {
+          "position": [
+            "(v.wg_in_golem ?? 0.0) ? -6.0 : -3.2",
+            "(v.wg_in_golem ?? 0.0) ? 2.0 : -2.5",
+            "(v.wg_in_golem ?? 0.0) ? 3.0 : 0.0"
+          ],
+          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:warden_gloves')) ? 0.001 : 1.0"
+        },
+        "rightArm": {
+          "rotation": [
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (-87.0 + query.target_x_rotation + math.sin(query.life_time * 1080.0) * 3.5 - this) : ((v.wg_nerf ?? 0.0) ? (-85.0 + query.target_x_rotation - this) : ((v.wg_jp_thrust ?? 0.0) ? (14.0 - this) : ((variable.wg_air ?? 0) * (query.get_equipped_item_name(0, 1) == '' ? (-115.0 + math.sin(query.life_time * 900.0) * 18.0) : (-45.0 + math.sin(query.life_time * 800.0) * 10.0)) - (variable.wg_quake ?? 0) * math.sin((1.0 - (variable.attack_time ?? 0)) * 180.0) * 110.0 - ((v.wg_gloves ?? 0.0) ? 16.0 : 0.0)))))",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (math.clamp(query.target_y_rotation, -40.0, 40.0) - 10.0 - this) : ((v.wg_nerf ?? 0.0) ? (math.clamp(query.target_y_rotation, -60.0, 45.0) - this) : 0.0))",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (-6.0 - this) : ((v.wg_nerf ?? 0.0) ? (0.0 - this) : ((v.wg_jp_thrust ?? 0.0) ? (24.0 + math.sin(query.life_time * 820.0) * 3.0 - this) : ((variable.wg_normal ?? 0) * (12.5 + math.cos(query.life_time * 103.0) * 1.8) + (variable.wg_air ?? 0) * 22.0))))"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (-87.0 + query.target_x_rotation - math.sin(query.life_time * 1080.0) * 3.5 - this) : ((v.wg_jp_thrust ?? 0.0) ? (14.0 - this) : ((variable.wg_air ?? 0) * (-115.0 - math.sin(query.life_time * 900.0) * 18.0) - ((v.wg_gloves ?? 0.0) ? 16.0 : 0.0))))",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (math.clamp(query.target_y_rotation, -40.0, 40.0) + 10.0 - this) : 0.0)",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (6.0 - this) : ((v.wg_jp_thrust ?? 0.0) ? (-24.0 - math.sin(query.life_time * 820.0) * 3.0 - this) : ((variable.wg_normal ?? 0) * (-12.5 - math.cos(query.life_time * 103.0) * 1.8) - (variable.wg_air ?? 0) * 22.0)))"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "(v.wg_jp_thrust ?? 0.0) ? (16.0 + math.sin(query.life_time * 820.0) * 4.5) : ((variable.wg_air ?? 0) * math.sin(query.life_time * 820.0) * 22.0)",
+            0,
+            "(v.wg_jp_thrust ?? 0.0) ? 4.5 : (((variable.wg_normal ?? 0) && !query.is_riding) ? 5.5 : 0.0)"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "(v.wg_jp_thrust ?? 0.0) ? (24.0 - math.sin(query.life_time * 820.0) * 4.5) : ((variable.wg_air ?? 0) * -math.sin(query.life_time * 820.0) * 22.0)",
+            0,
+            "(v.wg_jp_thrust ?? 0.0) ? -4.5 : (((variable.wg_normal ?? 0) && !query.is_riding) ? -5.5 : 0.0)"
+          ]
+        },
+        "jp_flame_left": {
+          "scale": [
+            "0.92 + 0.14 * math.cos(query.life_time * 1100.0)",
+            "1.0 + 0.35 * math.sin(query.life_time * 1050.0)",
+            "0.92 + 0.14 * math.cos(query.life_time * 1100.0)"
+          ]
+        },
+        "jp_flame_right": {
+          "scale": [
+            "0.92 + 0.14 * math.cos(query.life_time * 1100.0 + 95.0)",
+            "1.0 + 0.35 * math.sin(query.life_time * 1050.0 + 95.0)",
+            "0.92 + 0.14 * math.cos(query.life_time * 1100.0 + 95.0)"
+          ]
+        },
+        "jp_turbo_left": {
+          "scale": [
+            "0.94 + 0.16 * math.cos(query.life_time * 1300.0)",
+            "1.05 + 0.38 * math.sin(query.life_time * 1250.0)",
+            "0.94 + 0.16 * math.cos(query.life_time * 1300.0)"
+          ]
+        },
+        "jp_turbo_right": {
+          "scale": [
+            "0.94 + 0.16 * math.cos(query.life_time * 1300.0 + 95.0)",
+            "1.05 + 0.38 * math.sin(query.life_time * 1250.0 + 95.0)",
+            "0.94 + 0.16 * math.cos(query.life_time * 1300.0 + 95.0)"
+          ]
+        }
+      }
+    }
+  }
+}

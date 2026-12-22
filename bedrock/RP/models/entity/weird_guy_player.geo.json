@@ -1,0 +1,142 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.weird_mod.weird_guy_player",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 2.5,
+        "visible_bounds_height": 3.5,
+        "visible_bounds_offset": [0, 1.5, 0]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [0, 0, 0]
+        },
+        {
+          "name": "waist",
+          "parent": "root",
+          "pivot": [0, 12, 0]
+        },
+        {
+          "name": "body",
+          "parent": "waist",
+          "pivot": [0, 24, 0],
+          "cubes": [
+            {
+              "origin": [-2.5, 12.0, -1.5],
+              "size": [5, 10, 3],
+              "uv": [0, 22]
+            }
+          ]
+        },
+        {
+          "name": "cape",
+          "parent": "body",
+          "pivot": [0, 22, 1.5]
+        },
+        {
+          "name": "head",
+          "parent": "body",
+          "pivot": [0, 22.0, 0],
+          "cubes": [
+            {
+              "origin": [-5.0, 22.0, -3.5],
+              "size": [10, 12, 7],
+              "uv": [0, 0]
+            }
+          ]
+        },
+        {
+          "name": "hat",
+          "parent": "head",
+          "pivot": [0, 22.0, 0]
+        },
+        {
+          "name": "eyebrow_left",
+          "parent": "head",
+          "pivot": [0, 31.4, -3.45],
+          "cubes": [
+            {
+              "origin": [-0.5, 31.2, -4.0],
+              "size": [1.0, 3.8, 1.0],
+              "uv": [40, 0]
+            }
+          ]
+        },
+        {
+          "name": "eyebrow_right",
+          "parent": "head",
+          "pivot": [0, 31.4, -3.45],
+          "cubes": [
+            {
+              "origin": [-0.5, 31.2, -4.0],
+              "size": [1.0, 3.8, 1.0],
+              "uv": [40, 0]
+            }
+          ]
+        },
+        {
+          "name": "rightArm",
+          "parent": "body",
+          "pivot": [-2.6, 20.5, 0.0],
+          "cubes": [
+            {
+              "origin": [-3.3, 10.2, -0.7],
+              "size": [1.4, 10.5, 1.4],
+              "uv": [40, 0]
+            }
+          ]
+        },
+        {
+          "name": "rightItem",
+          "parent": "rightArm",
+          "pivot": [-2.6, 12.2, 1.0]
+        },
+        {
+          "name": "leftArm",
+          "parent": "body",
+          "pivot": [2.6, 20.5, 0.0],
+          "cubes": [
+            {
+              "origin": [1.9, 10.2, -0.7],
+              "size": [1.4, 10.5, 1.4],
+              "uv": [40, 0]
+            }
+          ]
+        },
+        {
+          "name": "leftItem",
+          "parent": "leftArm",
+          "pivot": [2.6, 12.2, 1.0]
+        },
+        {
+          "name": "rightLeg",
+          "parent": "root",
+          "pivot": [-1.2, 12.0, 0.0],
+          "cubes": [
+            {
+              "origin": [-1.95, 0.0, -0.75],
+              "size": [1.5, 12.0, 1.5],
+              "uv": [40, 0]
+            }
+          ]
+        },
+        {
+          "name": "leftLeg",
+          "parent": "root",
+          "pivot": [1.2, 12.0, 0.0],
+          "cubes": [
+            {
+              "origin": [0.45, 0.0, -0.75],
+              "size": [1.5, 12.0, 1.5],
+              "uv": [40, 0]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

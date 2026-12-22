@@ -1,0 +1,24 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.weird_mod.weird_guy_head": {
+      "arrays": {
+        "textures": {
+          "array.faces": [
+            "Texture.resting",
+            "Texture.excited"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "array.faces[(variable.wg_excited ?? 0) ? 1 : 0]"
+      ]
+    }
+  }
+}

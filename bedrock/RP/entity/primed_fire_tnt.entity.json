@@ -1,0 +1,29 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "weird_mod:primed_fire_tnt",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/primed_fire_tnt",
+        "flash": "textures/entity/primed_fire_tnt_flash"
+      },
+      "geometry": {
+        "default": "geometry.weird_mod.primed_fire_tnt"
+      },
+      "scripts": {
+        "initialize": [
+          "variable.tnt_flash = 0.0;"
+        ],
+        "pre_animation": [
+          "variable.tnt_flash = query.property('weird_mod:flash');"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.weird_mod.primed_fire_tnt"
+      ]
+    }
+  }
+}

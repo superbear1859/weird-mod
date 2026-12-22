@@ -1,0 +1,54 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.weird_golem.chaos": {
+      "initial_state": "default",
+      "states": {
+        "default": {
+          "transitions": [
+            { "sneeze": "query.property('weird_mod:anim_type') == 1" },
+            { "laser": "query.property('weird_mod:anim_type') == 2" },
+            { "bubbles": "query.property('weird_mod:anim_type') == 3" },
+            { "punch": "query.property('weird_mod:anim_type') == 4" }
+          ]
+        },
+        "sneeze": {
+          "animations": ["chaos_sneeze"],
+          "transitions": [
+            { "default": "query.property('weird_mod:anim_type') == 0" },
+            { "laser": "query.property('weird_mod:anim_type') == 2" },
+            { "bubbles": "query.property('weird_mod:anim_type') == 3" },
+            { "punch": "query.property('weird_mod:anim_type') == 4" }
+          ]
+        },
+        "laser": {
+          "animations": ["chaos_laser"],
+          "transitions": [
+            { "default": "query.property('weird_mod:anim_type') == 0" },
+            { "sneeze": "query.property('weird_mod:anim_type') == 1" },
+            { "bubbles": "query.property('weird_mod:anim_type') == 3" },
+            { "punch": "query.property('weird_mod:anim_type') == 4" }
+          ]
+        },
+        "bubbles": {
+          "animations": ["chaos_bubbles"],
+          "transitions": [
+            { "default": "query.property('weird_mod:anim_type') == 0" },
+            { "sneeze": "query.property('weird_mod:anim_type') == 1" },
+            { "laser": "query.property('weird_mod:anim_type') == 2" },
+            { "punch": "query.property('weird_mod:anim_type') == 4" }
+          ]
+        },
+        "punch": {
+          "animations": ["chaos_punch"],
+          "transitions": [
+            { "default": "query.property('weird_mod:anim_type') == 0" },
+            { "sneeze": "query.property('weird_mod:anim_type') == 1" },
+            { "laser": "query.property('weird_mod:anim_type') == 2" },
+            { "bubbles": "query.property('weird_mod:anim_type') == 3" }
+          ]
+        }
+      }
+    }
+  }
+}

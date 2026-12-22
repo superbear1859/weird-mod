@@ -1,0 +1,32 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "weird_mod:invisible_weird_boots"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "GGG",
+      "GAG",
+      "GGG"
+    ],
+    "key": {
+      "G": {
+        "item": "minecraft:glass"
+      },
+      "A": {
+        "item": "weird_mod:weird_boots"
+      }
+    },
+    "unlock": [
+      {
+        "item": "weird_mod:weird_boots"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:invisible_weird_boots"
+    }
+  }
+}

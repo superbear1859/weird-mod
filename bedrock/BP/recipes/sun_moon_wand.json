@@ -1,0 +1,44 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "weird_mod:sun_moon_wand"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "GCA",
+      " B ",
+      " S "
+    ],
+    "key": {
+      "G": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "C": {
+        "item": "minecraft:clock"
+      },
+      "A": {
+        "item": "minecraft:amethyst_shard"
+      },
+      "B": {
+        "item": "minecraft:blaze_rod"
+      },
+      "S": {
+        "item": "minecraft:stick"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:clock"
+      },
+      {
+        "item": "minecraft:blaze_rod"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:sun_moon_wand"
+    }
+  }
+}

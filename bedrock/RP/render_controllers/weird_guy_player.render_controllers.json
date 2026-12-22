@@ -1,0 +1,228 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.weird_mod.weird_guy_first_person": {
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.wg_resting"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "rightArm": "query.get_equipped_item_name(0, 1) == '' || v.mainhand_map_or_photo || (v.wg_gloves ?? 0.0)"
+        },
+        {
+          "leftArm": "v.two_handed_map || (v.wg_gloves ?? 0.0) || (!query.item_is_charged && (v.offhand_map_or_photo || (variable.item_use_normalized > 0 && variable.item_use_normalized < 1.0)))"
+        }
+      ]
+    },
+    "controller.render.weird_mod.weird_guy_third_person": {
+      "arrays": {
+        "textures": {
+          "array.wg_faces": [
+            "Texture.wg_resting",
+            "Texture.wg_excited"
+          ]
+        }
+      },
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "array.wg_faces[(variable.wg_excited ?? 0) ? 1 : 0]"
+      ],
+      "part_visibility": [
+        {
+          "*": "!v.wg_in_golem"
+        },
+        {
+          "head": true
+        },
+        {
+          "eyebrow_left": true
+        },
+        {
+          "eyebrow_right": true
+        }
+      ]
+    },
+    "controller.render.weird_mod.weird_guy_items": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "rightItem": "!v.wg_in_golem && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves')"
+        },
+        {
+          "leftItem": "!v.wg_in_golem && !query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:warden_gloves')"
+        }
+      ]
+    },
+    "controller.render.weird_mod.warden_gloves_hidden": {
+      "geometry": "Geometry.default",
+      "materials": [
+        { "*": "Material.default" }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        { "*": false }
+      ]
+    },
+    "controller.render.weird_mod.warden_gloves": {
+      "geometry": "Geometry.warden_gloves",
+      "materials": [
+        { "*": "Material.default" }
+      ],
+      "textures": [
+        "Texture.wg_gloves"
+      ],
+      "part_visibility": [
+        { "*": false },
+        { "rightArm": true },
+        { "leftArm": "!variable.is_first_person || (v.wg_gloves ?? 0.0)" }
+      ]
+    },
+    "controller.render.weird_mod.warden_gloves_glow": {
+      "geometry": "Geometry.warden_gloves",
+      "materials": [
+        { "*": "Material.default" }
+      ],
+      "textures": [
+        "Texture.wg_gloves_glow"
+      ],
+      "ignore_lighting": true,
+      "part_visibility": [
+        { "*": false },
+        { "rightArm": true },
+        { "leftArm": "!variable.is_first_person || (v.wg_gloves ?? 0.0)" }
+      ]
+    },
+    "controller.render.weird_mod.jetpack": {
+      "geometry": "Geometry.jetpack",
+      "materials": [
+        { "*": "Material.default" }
+      ],
+      "textures": [
+        "Texture.wg_jetpack"
+      ],
+      "part_visibility": [
+        { "*": true },
+        { "jp_flame_left": false },
+        { "jp_flame_right": false },
+        { "jp_turbo_left": false },
+        { "jp_turbo_right": false }
+      ]
+    },
+    "controller.render.weird_mod.jetpack_glow": {
+      "geometry": "Geometry.jetpack",
+      "materials": [
+        { "*": "Material.default" }
+      ],
+      "textures": [
+        "Texture.wg_jetpack_glow"
+      ],
+      "ignore_lighting": true,
+      "part_visibility": [
+        { "*": true },
+        { "jp_flame_left": "(v.wg_jp_thrust ?? 0.0) && !(v.wg_jp_turbo ?? 0.0)" },
+        { "jp_flame_right": "(v.wg_jp_thrust ?? 0.0) && !(v.wg_jp_turbo ?? 0.0)" },
+        { "jp_turbo_left": "v.wg_jp_turbo ?? 0.0" },
+        { "jp_turbo_right": "v.wg_jp_turbo ?? 0.0" }
+      ]
+    },
+    "controller.render.weird_mod.weird_guy_first_person_spectator": {
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.wg_resting"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        }
+      ]
+    },
+    "controller.render.weird_mod.weird_guy_third_person_spectator": {
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.spectator"
+        }
+      ],
+      "textures": [
+        "Texture.wg_resting"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "head": true
+        },
+        {
+          "eyebrow_left": true
+        },
+        {
+          "eyebrow_right": true
+        }
+      ],
+      "color": {
+        "r": "1.0f",
+        "g": "1.0f",
+        "b": "1.0f",
+        "a": "0.3f"
+      }
+    },
+    "controller.render.weird_mod.weird_guy_map": {
+      "geometry": "Geometry.weird_guy",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.wg_resting"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "head": true
+        },
+        {
+          "eyebrow_left": true
+        },
+        {
+          "eyebrow_right": true
+        }
+      ]
+    }
+  }
+}

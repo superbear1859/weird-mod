@@ -1,0 +1,45 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "weird_mod:nerf_dart",
+      "materials": {
+        "default": "arrow"
+      },
+      "textures": {
+        "default": "textures/entity/nerf_dart"
+      },
+      "geometry": {
+        "default": "geometry.arrow"
+      },
+      "animations": {
+        "move": "animation.weird_mod.nerf_dart.fly"
+      },
+      "scripts": {
+        "initialize": [
+          "variable.shake = 0.0;",
+          "variable.shake_power = 0.0;",
+          "variable.dart_yaw = query.body_y_rotation;",
+          "variable.dart_pitch = query.body_x_rotation;"
+        ],
+        "pre_animation": [
+          "variable.shake = query.shake_time - query.frame_alpha;",
+          "variable.shake_power = variable.shake > 0.0 ? -math.sin(variable.shake * 200.0) * variable.shake : 0.0;",
+          "temp.dx = query.position_delta(0);",
+          "temp.dy = query.position_delta(1);",
+          "temp.dz = query.position_delta(2);",
+          "temp.hspeed = math.sqrt(temp.dx * temp.dx + temp.dz * temp.dz);",
+          "temp.speed = math.sqrt(temp.hspeed * temp.hspeed + temp.dy * temp.dy);",
+          "variable.dart_yaw = temp.speed > 0.02 ? math.atan2(-temp.dx, temp.dz) : variable.dart_yaw;",
+          "variable.dart_pitch = temp.speed > 0.02 ? -math.atan2(temp.dy, temp.hspeed) : variable.dart_pitch;"
+        ],
+        "animate": [
+          "move"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.weird_mod.nerf_dart"
+      ]
+    }
+  }
+}
