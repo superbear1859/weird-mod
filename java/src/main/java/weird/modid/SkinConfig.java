@@ -15,7 +15,7 @@ public final class SkinConfig {
 		HIDDEN
 	}
 
-	private static volatile boolean weirdGuySkinEnabled = true;
+	private static volatile boolean weirdGuySkinEnabled = false;
 	private static volatile FaceMode faceMode = FaceMode.AUTO;
 	private static volatile ArmorMode armorMode = ArmorMode.FITTED;
 

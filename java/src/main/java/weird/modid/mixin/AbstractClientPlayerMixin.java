@@ -5,6 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.PlayerModelType;
@@ -16,8 +17,8 @@ import weird.modid.client.JetpackClientController;
 import weird.modid.client.WeirdGuyRenderHelper;
 
 /**
- * Applies The Weird Guy character skin (animated between happy and shocked faces) to the local player
- * in singleplayer and to every synced Weird Guy player in multiplayer (including the E inventory view),
+ * Applies The Weird Guy character skin (animated between happy and shocked faces) only when
+ * synchronized by a Weird Mod server or explicitly activated locally in singleplayer,
  * and adds a dynamic speed-rush FOV kick during ultra-speed Jetpack flight.
  */
 @Mixin(AbstractClientPlayer.class)
@@ -39,7 +40,9 @@ public abstract class AbstractClientPlayerMixin {
 						: WeirdGuyRenderHelper.RESTING_ASSET;
 			}
 		} else {
-			if (!SkinConfig.isWeirdGuySkinEnabled() || !(self instanceof LocalPlayer localPlayer)) {
+			if (!Minecraft.getInstance().isLocalServer()
+					|| !SkinConfig.isWeirdGuySkinEnabled()
+					|| !(self instanceof LocalPlayer localPlayer)) {
 				return;
 			}
 			weirdTexture = WeirdGuyRenderHelper.getTextureForPlayer(localPlayer);
