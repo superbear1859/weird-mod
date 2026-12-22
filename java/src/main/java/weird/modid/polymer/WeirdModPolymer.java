@@ -11,6 +11,7 @@ import java.util.Optional;
 import eu.pb4.polymer.core.api.item.PolymerCreativeModeTabUtils;
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import eu.pb4.polymer.core.api.item.PolymerItemUtils;
+import eu.pb4.polymer.core.impl.ui.CreativeTabUi;
 import eu.pb4.polymer.networking.api.server.PolymerServerNetworking;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import net.fabricmc.api.EnvType;
@@ -25,6 +26,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
@@ -86,6 +89,7 @@ public final class WeirdModPolymer {
 	);
 
 	private static boolean registered;
+	private static CreativeModeTab weirdModTab;
 
 	private WeirdModPolymer() {
 	}
@@ -222,9 +226,42 @@ public final class WeirdModPolymer {
 					output.accept(ModItems.FIRE_TNT);
 					output.accept(ModItems.WEIRD_GOLEM_SPAWN_EGG);
 					output.accept(ModItems.HYPER_CREEPER_SPAWN_EGG);
+					output.accept(ModItems.WEIRD_MOD_CATALOG);
 				})
 				.build();
+		weirdModTab = weirdTab;
 		PolymerCreativeModeTabUtils.registerPolymerCreativeModeTab(WeirdMod.id("weird_mod"), weirdTab);
+	}
+
+	/**
+	 * Opens the server-side Weird Mod Creative item menu directly for a Creative player.
+	 */
+	public static boolean openWeirdModCatalog(ServerPlayer player) {
+		if (player == null) {
+			return false;
+		}
+		if (!player.isCreative()) {
+			player.sendSystemMessage(
+					Component.literal("The Weird Mod Catalog menu is for Creative mode! In Survival, craft Weird Mod gear at a Crafting Table.")
+							.withStyle(ChatFormatting.YELLOW)
+			);
+			return false;
+		}
+		if (weirdModTab == null) {
+			return false;
+		}
+		player.level().playSound(
+				null,
+				player.getX(),
+				player.getY(),
+				player.getZ(),
+				SoundEvents.BOOK_PAGE_TURN,
+				SoundSource.PLAYERS,
+				0.9F,
+				1.15F
+		);
+		new CreativeTabUi(player, weirdModTab);
+		return true;
 	}
 
 	/**

@@ -19,6 +19,7 @@ import weird.modid.SkinConfig;
 import weird.modid.WandConfig;
 import weird.modid.item.InvisibleArmorHelper;
 import weird.modid.item.ModItems;
+import weird.modid.item.WeirdCatalogManager;
 import weird.modid.item.WeirdGuyMaskManager;
 import weird.modid.polymer.WeirdModPolymer;
 
@@ -30,7 +31,7 @@ public final class WeirdModCommands {
 	}
 
 	public static void register() {
-		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 				dispatcher.register(
 						Commands.literal("weird-mod")
 								.then(Commands.literal("set")
@@ -1127,10 +1128,48 @@ public final class WeirdModCommands {
 											return 1;
 										})
 								)
+								.then(Commands.literal("items")
+										.executes(ctx -> {
+											ServerPlayer player = ctx.getSource().getPlayerOrException();
+											return WeirdModPolymer.openWeirdModCatalog(player) ? 1 : 0;
+										})
+								)
+								.then(Commands.literal("catalog")
+										.executes(ctx -> {
+											ServerPlayer player = ctx.getSource().getPlayerOrException();
+											if (!player.isCreative()) {
+												ctx.getSource().sendFailure(
+														Component.literal("The Weird Mod Catalog is for Creative mode! In Survival, craft Weird Mod gear at a Crafting Table.")
+												);
+												return 0;
+											}
+											WeirdCatalogManager.giveCatalog(player);
+											ctx.getSource().sendSuccess(
+													() -> Component.literal("Gave you the Weird Mod Catalog! Right-click it anytime to open all Weird Mod items!")
+															.withStyle(ChatFormatting.GOLD),
+													false
+											);
+											return 1;
+										})
+								)
 								.then(Commands.literal("selftest")
 										.executes(ctx -> WeirdModSelfTest.run(ctx.getSource()))
 								)
-				)
-		);
+				);
+				dispatcher.register(
+						Commands.literal("weird")
+								.executes(ctx -> {
+									ServerPlayer player = ctx.getSource().getPlayerOrException();
+									return WeirdModPolymer.openWeirdModCatalog(player) ? 1 : 0;
+								})
+				);
+				dispatcher.register(
+						Commands.literal("items")
+								.executes(ctx -> {
+									ServerPlayer player = ctx.getSource().getPlayerOrException();
+									return WeirdModPolymer.openWeirdModCatalog(player) ? 1 : 0;
+								})
+				);
+		});
 	}
 }

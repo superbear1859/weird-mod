@@ -52,5 +52,8 @@
   "item.weird-mod.weird_guy_mask": "Weird Guy Mask",
   "item.weird-mod.weird_guy_mask.tooltip": "Right-click to wear (or run /weird-mod skin weird-guy)!",
   "item.weird-mod.weird_guy_mask.tooltip2": "Jump/fly for EXCITED face, sneak + right-click, or use /weird-mod face auto|resting|excited!",
+  "item.weird-mod.weird_mod_catalog": "Weird Mod Catalog",
+  "item.weird-mod.weird_mod_catalog.tooltip": "Right-click in Creative mode to open all Weird Mod items!",
+  "item.weird-mod.weird_mod_catalog.tooltip2": "Or type /weird (or /items) in chat anytime!",
   "itemGroup.weird-mod.weird_mod": "Weird Mod"
 }

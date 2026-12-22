@@ -92,7 +92,8 @@ public final class WeirdModSelfTest {
 				ModItems.WARDEN_GLOVES,
 				ModItems.BLAZE_GAUNTLETS,
 				ModItems.JETPACK,
-				ModItems.WEIRD_GUY_MASK
+				ModItems.WEIRD_GUY_MASK,
+				ModItems.WEIRD_MOD_CATALOG
 		};
 		for (Item item : allItems) {
 			Identifier realId = BuiltInRegistries.ITEM.getKey(item);

@@ -155,6 +155,10 @@ public final class ModItems {
 							)
 			)
 	);
+	public static final Item WEIRD_MOD_CATALOG = registerItem(
+			"weird_mod_catalog",
+			properties -> new WeirdModCatalogItem(properties.stacksTo(1).rarity(Rarity.EPIC))
+	);
 
 	private ModItems() {
 	}
@@ -169,6 +173,7 @@ public final class ModItems {
 	public static void register() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> {
+					output.accept(WEIRD_MOD_CATALOG);
 					output.accept(PIG_ZOMBIFIER_WAND);
 					output.accept(UNZOMBIFING_WAND);
 					output.accept(SUN_MOON_WAND);

@@ -22,6 +22,7 @@ import weird.modid.item.ModItems;
 import weird.modid.item.QuakeSlamManager;
 import weird.modid.item.SunMoonWandManager;
 import weird.modid.item.WeirdArmorManager;
+import weird.modid.item.WeirdCatalogManager;
 import weird.modid.item.WeirdGuyMaskManager;
 import weird.modid.network.JetpackInputPayload;
 import weird.modid.network.WeirdGolemFirePayload;
@@ -54,6 +55,7 @@ public class WeirdMod implements ModInitializer {
 		JetpackManager.register();
 		WeirdGuyMaskManager.register();
 		GauntletVisualsManager.register();
+		WeirdCatalogManager.register();
 		WeirdModCommands.register();
 
 		PayloadTypeRegistry.serverboundPlay().register(
