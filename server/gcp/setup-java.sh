@@ -206,7 +206,7 @@ if ! gcloud compute firewall-rules describe allow-minecraft-bedrock-weird-mod --
     --priority=1000 \
     --network=default \
     --action=ALLOW \
-    --rules=udp:19132 \
+    --rules=tcp:19132,udp:19132 \
     --source-ranges="0.0.0.0/0" \
     --target-tags="$VM_TAG"
 fi
