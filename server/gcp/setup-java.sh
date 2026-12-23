@@ -38,7 +38,7 @@ if [[ -z "${MC_MEMORY:-}" ]]; then
   if [[ "$MACHINE_TYPE" == "e2-medium" ]]; then
     MC_MEMORY="3G"
   else
-    MC_MEMORY="6G"
+    MC_MEMORY="4G"
   fi
 fi
 
@@ -199,6 +199,18 @@ if ! gcloud compute firewall-rules describe allow-minecraft-java-weird-mod --pro
     --target-tags="$VM_TAG"
 fi
 
+if ! gcloud compute firewall-rules describe allow-minecraft-bedrock-weird-mod --project="$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud compute firewall-rules create allow-minecraft-bedrock-weird-mod \
+    --project="$PROJECT_ID" \
+    --direction=INGRESS \
+    --priority=1000 \
+    --network=default \
+    --action=ALLOW \
+    --rules=udp:19132 \
+    --source-ranges="0.0.0.0/0" \
+    --target-tags="$VM_TAG"
+fi
+
 if ! gcloud compute firewall-rules describe deny-all-ingress-weird-mod --project="$PROJECT_ID" >/dev/null 2>&1; then
   gcloud compute firewall-rules create deny-all-ingress-weird-mod \
     --project="$PROJECT_ID" \
@@ -333,7 +345,7 @@ services:
       TYPE: "FABRIC"
       VERSION: "${MC_VERSION}"
       FABRIC_LOADER_VERSION: "${FABRIC_LOADER_VERSION}"
-      MODRINTH_PROJECTS: "fabric-api"
+      MODRINTH_PROJECTS: "fabric-api,lithium,ferrite-core"
       MEMORY: "${MC_MEMORY}"
       USE_AIKAR_FLAGS: "true"
       ONLINE_MODE: "TRUE"

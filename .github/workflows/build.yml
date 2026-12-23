@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       sync_allowlist_only:
-        description: 'Sync MC_WHITELIST / MC_OPS live without rebuilding or restarting the server'
+        description: 'Sync allowlist / OPs secrets live (Java & Bedrock) without rebuilding or restarting'
         type: boolean
         default: false
 
@@ -373,14 +373,285 @@ jobs:
                 fi
               fi
 
-              if [ \"\$COMPOSE_CHANGED\" = true ]; then
-                sudo docker compose -f \"\$COMPOSE_FILE\" up -d
-              elif sudo docker compose -f \"\$COMPOSE_FILE\" ps --status running --quiet | grep -q .; then
-                sudo docker compose -f \"\$COMPOSE_FILE\" restart
-              else
-                sudo docker compose -f \"\$COMPOSE_FILE\" up -d
-              fi"
+              sudo docker compose -f "\$COMPOSE_FILE" up -d --force-recreate"
           echo "Deployed ${JAR_NAME} (Minecraft ${MC_VERSION}) to GCP VM ${VM_NAME}!"
+
+  deploy-bedrock-gcp:
+    name: Deploy Bedrock Add-On to GCP VM (WIF + IAP)
+    needs: build-bedrock
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'push' && needs.build-bedrock.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && (needs.build-bedrock.result == 'success' || (inputs.sync_allowlist_only && needs.build-bedrock.result == 'skipped')))
+      )
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: deploy-bedrock-gcp
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check GCP deployment configuration
+        id: check
+        env:
+          WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$SERVICE_ACCOUNT" ] || [ -z "$PROJECT_ID" ] || [ -z "$ZONE" ] || [ -z "$VM_NAME" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping GCP Bedrock deploy: GCP secrets not configured."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check if Bedrock add-on changed
+        id: changes
+        if: steps.check.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          SYNC_ONLY: ${{ inputs.sync_allowlist_only || false }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$SYNC_ONLY" = "true" ]; then
+            echo "deploy_packs=false" >> "$GITHUB_OUTPUT"
+            echo "sync_access=true" >> "$GITHUB_OUTPUT"
+            echo "Allowlist/OP sync-only mode — skipping Bedrock pack deploy and restart."
+            exit 0
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "deploy_packs=true" >> "$GITHUB_OUTPUT"
+            echo "sync_access=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED="$(gh api "repos/${REPO}/compare/${BEFORE_SHA}...${AFTER_SHA}" --jq '.files[].filename')"
+          if printf '%s\n' "$CHANGED" | grep -q '^bedrock/'; then
+            echo "deploy_packs=true" >> "$GITHUB_OUTPUT"
+            echo "sync_access=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy_packs=false" >> "$GITHUB_OUTPUT"
+            echo "sync_access=false" >> "$GITHUB_OUTPUT"
+            echo "No changes under bedrock/ — skipping live Bedrock server deploy."
+          fi
+
+      - name: Authenticate to Google Cloud (WIF)
+        if: steps.check.outputs.configured == 'true' && (steps.changes.outputs.deploy_packs == 'true' || steps.changes.outputs.sync_access == 'true')
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud CLI
+        if: steps.check.outputs.configured == 'true' && (steps.changes.outputs.deploy_packs == 'true' || steps.changes.outputs.sync_access == 'true')
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+
+      - name: Check GCP VM status
+        id: vm
+        if: steps.check.outputs.configured == 'true' && (steps.changes.outputs.deploy_packs == 'true' || steps.changes.outputs.sync_access == 'true')
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          STATUS="$(gcloud compute instances describe "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --format='value(status)')"
+          echo "VM ${VM_NAME} status: ${STATUS}"
+          if [ "$STATUS" = "RUNNING" ]; then
+            echo "running=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "running=false" >> "$GITHUB_OUTPUT"
+            echo "VM is not RUNNING — skipping Bedrock deploy."
+          fi
+
+      - name: Sync Bedrock allowlist & OPs via IAP (live, no restart)
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.sync_access == 'true' && steps.vm.outputs.running == 'true'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          MC_BEDROCK_ALLOWLIST: ${{ secrets.MC_BEDROCK_ALLOWLIST }}
+          MC_BEDROCK_OPS: ${{ secrets.MC_BEDROCK_OPS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MC_BEDROCK_ALLOWLIST:-}" ] && [ -z "${MC_BEDROCK_OPS:-}" ]; then
+            echo "MC_BEDROCK_ALLOWLIST and MC_BEDROCK_OPS secrets are not set — skipping Bedrock access sync."
+            exit 0
+          fi
+
+          PAYLOAD="$(python3 - <<'PY'
+          import json, os, re, sys
+
+          def parse_gamertags(raw, label):
+              if not raw or not raw.strip():
+                  return None
+              names = [n.strip() for n in re.split(r'[\r\n,;]+', raw.strip()) if n.strip()]
+              seen = {}
+              for n in names:
+                  if not re.fullmatch(r'[A-Za-z0-9 _-]{1,20}', n):
+                      print(f"Invalid Xbox Gamertag in {label} secret.", file=sys.stderr)
+                      sys.exit(1)
+                  seen.setdefault(n.lower(), n)
+              return list(seen.values())
+
+          print(json.dumps({
+              "allowlist": parse_gamertags(os.environ.get("MC_BEDROCK_ALLOWLIST", ""), "MC_BEDROCK_ALLOWLIST"),
+              "ops": parse_gamertags(os.environ.get("MC_BEDROCK_OPS", ""), "MC_BEDROCK_OPS"),
+          }))
+          PY
+          )"
+
+          REMOTE_PY='
+          import json, os, subprocess, sys
+
+          payload = json.loads(sys.stdin.read())
+          state = subprocess.run(
+              ["docker", "inspect", "-f", "{{.State.Running}}", "weird-mod-bedrock"],
+              capture_output=True, text=True
+          )
+          if state.returncode != 0 or state.stdout.strip() != "true":
+              print("Container weird-mod-bedrock is not running — skipping live Bedrock sync.")
+              sys.exit(0)
+
+          def send_cmd(cmd):
+              res = subprocess.run(
+                  ["docker", "exec", "weird-mod-bedrock", "send-command", cmd],
+                  capture_output=True, text=True
+              )
+              if res.returncode != 0:
+                  print(f"Bedrock send-command failed (exit {res.returncode})", file=sys.stderr)
+                  sys.exit(res.returncode)
+
+          allow = payload.get("allowlist")
+          if allow is not None:
+              path = "/opt/weird-mod-bedrock/data/allowlist.json"
+              current = {}
+              if os.path.exists(path):
+                  with open(path, "r", encoding="utf-8") as f:
+                      entries = json.load(f)
+                  current = {e["name"].lower(): e["name"] for e in entries if isinstance(e, dict) and e.get("name")}
+              desired = {n.lower(): n for n in allow}
+              to_add = [n for k, n in desired.items() if k not in current]
+              to_remove = [n for k, n in current.items() if k not in desired]
+              for n in to_add:
+                  send_cmd('allowlist add "' + n + '"')
+              for n in to_remove:
+                  send_cmd('allowlist remove "' + n + '"')
+              if to_add or to_remove:
+                  send_cmd("allowlist reload")
+              print(f"Bedrock allowlist synced: +{len(to_add)} added, -{len(to_remove)} removed ({len(desired)} total)")
+
+          ops = payload.get("ops")
+          if ops is not None:
+              for n in ops:
+                  send_cmd('op "' + n + '"')
+              print(f"Bedrock OPs ensured: {len(ops)} total")
+          '
+
+          REMOTE_B64="$(printf '%s' "$REMOTE_PY" | base64 -w0)"
+          printf '%s\n' "$PAYLOAD" | gcloud compute ssh "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet \
+            --command="sudo python3 -c \"import base64; exec(base64.b64decode('${REMOTE_B64}').decode())\""
+
+      - name: Download packaged Bedrock add-on
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy_packs == 'true' && steps.vm.outputs.running == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: weird-mod-bedrock
+          path: dist-bedrock
+
+      - name: Upload Bedrock BP/RP via IAP & restart Bedrock container
+        if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy_packs == 'true' && steps.vm.outputs.running == 'true'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          set -euo pipefail
+          MCADDON_PATH="dist-bedrock/WeirdMod.mcaddon"
+          if [ ! -f "$MCADDON_PATH" ]; then
+            echo "No WeirdMod.mcaddon found in dist-bedrock/" >&2
+            exit 1
+          fi
+
+          echo "Uploading WeirdMod.mcaddon to ${VM_NAME} via IAP..."
+          gcloud compute scp "$MCADDON_PATH" "${VM_NAME}:/tmp/WeirdMod.mcaddon" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet
+
+          REMOTE_DEPLOY='
+          import json, os, shutil, subprocess, sys, tempfile, zipfile
+
+          compose = "/opt/weird-mod-bedrock/docker-compose.yml"
+          if not os.path.exists(compose):
+              print("Bedrock server not provisioned on VM (/opt/weird-mod-bedrock/docker-compose.yml missing) — skipping.")
+              if os.path.exists("/tmp/WeirdMod.mcaddon"):
+                  os.remove("/tmp/WeirdMod.mcaddon")
+              sys.exit(0)
+
+          data_dir = "/opt/weird-mod-bedrock/data"
+          bp_dest = os.path.join(data_dir, "behavior_packs", "weird_mod_bp")
+          rp_dest = os.path.join(data_dir, "resource_packs", "weird_mod_rp")
+          world_dir = os.path.join(data_dir, "worlds", "Bedrock level")
+
+          with tempfile.TemporaryDirectory() as tmp:
+              with zipfile.ZipFile("/tmp/WeirdMod.mcaddon", "r") as zf:
+                  zf.extractall(tmp)
+              os.remove("/tmp/WeirdMod.mcaddon")
+
+              os.makedirs(os.path.dirname(bp_dest), exist_ok=True)
+              os.makedirs(os.path.dirname(rp_dest), exist_ok=True)
+              os.makedirs(world_dir, exist_ok=True)
+
+              shutil.rmtree(bp_dest, ignore_errors=True)
+              shutil.rmtree(rp_dest, ignore_errors=True)
+              shutil.copytree(os.path.join(tmp, "BP"), bp_dest)
+              shutil.copytree(os.path.join(tmp, "RP"), rp_dest)
+
+              with open(os.path.join(bp_dest, "manifest.json"), "r", encoding="utf-8") as f:
+                  bp_manifest = json.load(f)
+              with open(os.path.join(rp_dest, "manifest.json"), "r", encoding="utf-8") as f:
+                  rp_manifest = json.load(f)
+
+              bp_entry = [{"pack_id": bp_manifest["header"]["uuid"], "version": bp_manifest["header"]["version"]}]
+              rp_entry = [{"pack_id": rp_manifest["header"]["uuid"], "version": rp_manifest["header"]["version"]}]
+
+              with open(os.path.join(world_dir, "world_behavior_packs.json"), "w", encoding="utf-8") as f:
+                  json.dump(bp_entry, f, indent=2)
+              with open(os.path.join(world_dir, "world_resource_packs.json"), "w", encoding="utf-8") as f:
+                  json.dump(rp_entry, f, indent=2)
+
+          subprocess.run(["docker", "compose", "-f", compose, "up", "-d", "--force-recreate"], check=True)
+          ver = ".".join(str(x) for x in bp_entry[0]["version"])
+          print(f"Deployed Bedrock BP/RP v{ver} and restarted weird-mod-bedrock!")
+          '
+
+          REMOTE_B64="$(printf '%s' "$REMOTE_DEPLOY" | base64 -w0)"
+          gcloud compute ssh "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet \
+            --command="sudo python3 -c \"import base64; exec(base64.b64decode('${REMOTE_B64}').decode())\""
 
   publish-release:
     name: Publish Latest GitHub Release (Java + Bedrock)

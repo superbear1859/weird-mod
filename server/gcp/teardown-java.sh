@@ -49,6 +49,7 @@ for rule in \
   allow-iap-ssh-weird-mod \
   deny-public-ssh-weird-mod \
   allow-minecraft-java-weird-mod \
+  allow-minecraft-bedrock-weird-mod \
   deny-all-ingress-weird-mod \
   allow-https-egress-weird-mod \
   allow-dns-egress-weird-mod \
