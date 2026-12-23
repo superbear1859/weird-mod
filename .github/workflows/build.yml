@@ -512,7 +512,7 @@ jobs:
           PY
           )"
 
-          REMOTE_PY='
+          REMOTE_B64="$(base64 -w0 <<'PY'
           import json, os, subprocess, sys
 
           payload = json.loads(sys.stdin.read())
@@ -557,9 +557,8 @@ jobs:
               for n in ops:
                   send_cmd('op "' + n + '"')
               print(f"Bedrock OPs ensured: {len(ops)} total")
-          '
-
-          REMOTE_B64="$(printf '%s' "$REMOTE_PY" | base64 -w0)"
+          PY
+          )"
           printf '%s\n' "$PAYLOAD" | gcloud compute ssh "$VM_NAME" \
             --project="$PROJECT_ID" \
             --zone="$ZONE" \
@@ -597,7 +596,7 @@ jobs:
             --ssh-key-expire-after=10m \
             --quiet
 
-          REMOTE_DEPLOY='
+          REMOTE_B64="$(base64 -w0 <<'PY'
           import json, os, shutil, subprocess, sys, tempfile, zipfile
 
           compose = "/opt/weird-mod-bedrock/docker-compose.yml"
@@ -642,9 +641,8 @@ jobs:
           subprocess.run(["docker", "compose", "-f", compose, "up", "-d", "--force-recreate"], check=True)
           ver = ".".join(str(x) for x in bp_entry[0]["version"])
           print(f"Deployed Bedrock BP/RP v{ver} and restarted weird-mod-bedrock!")
-          '
-
-          REMOTE_B64="$(printf '%s' "$REMOTE_DEPLOY" | base64 -w0)"
+          PY
+          )"
           gcloud compute ssh "$VM_NAME" \
             --project="$PROJECT_ID" \
             --zone="$ZONE" \
