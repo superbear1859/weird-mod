@@ -135,8 +135,9 @@ jobs:
             echo "ERROR: VM started but no external IPv4 was assigned." >&2
             exit 1
           fi
+          echo "::add-mask::${EXTERNAL_IP}"
           echo "external_ip=${EXTERNAL_IP}" >> "$GITHUB_OUTPUT"
-          echo "VM ${VM_NAME} is RUNNING with external IP ${EXTERNAL_IP}"
+          echo "VM ${VM_NAME} is RUNNING with external IPv4 assigned."
 
       - name: Stop VM cleanly (if action=stop)
         id: stop_vm
@@ -220,6 +221,9 @@ jobs:
               --zone="$ZONE" \
               --format='get(networkInterfaces[0].accessConfigs[0].natIP)')"
           fi
+          if [ -n "$EXTERNAL_IP" ]; then
+            echo "::add-mask::${EXTERNAL_IP}"
+          fi
 
           DNS_NAME="${DNS_RECORD%.}."
           CURRENT_IP="$(gcloud dns record-sets describe "$DNS_NAME" \
@@ -227,6 +231,9 @@ jobs:
             --zone="$DNS_ZONE" \
             --project="$PROJECT_ID" \
             --format='value(rrdatas[0])' 2>/dev/null || true)"
+          if [ -n "$CURRENT_IP" ]; then
+            echo "::add-mask::${CURRENT_IP}"
+          fi
           CURRENT_TTL="$(gcloud dns record-sets describe "$DNS_NAME" \
             --type=A \
             --zone="$DNS_ZONE" \
@@ -234,7 +241,7 @@ jobs:
             --format='value(ttl)' 2>/dev/null || true)"
 
           if [ -z "$CURRENT_IP" ]; then
-            echo "Creating Cloud DNS A record (TTL ${DNS_TTL}s) -> ${EXTERNAL_IP}..."
+            echo "Creating Cloud DNS A record (TTL ${DNS_TTL}s)..."
             gcloud dns record-sets create "$DNS_NAME" \
               --type=A \
               --ttl="$DNS_TTL" \
@@ -244,7 +251,7 @@ jobs:
               --quiet
             echo "result=created" >> "$GITHUB_OUTPUT"
           elif [ "$CURRENT_IP" != "$EXTERNAL_IP" ] || [ "$CURRENT_TTL" != "$DNS_TTL" ]; then
-            echo "Updating Cloud DNS A record: ${CURRENT_IP} -> ${EXTERNAL_IP} (TTL ${DNS_TTL}s)..."
+            echo "Updating Cloud DNS A record to current VM IP (TTL ${DNS_TTL}s)..."
             gcloud dns record-sets update "$DNS_NAME" \
               --type=A \
               --ttl="$DNS_TTL" \
@@ -254,10 +261,9 @@ jobs:
               --quiet
             echo "result=updated" >> "$GITHUB_OUTPUT"
           else
-            echo "Cloud DNS A record already points to ${EXTERNAL_IP} (TTL ${DNS_TTL}s)."
+            echo "Cloud DNS A record already matches current VM IP (TTL ${DNS_TTL}s)."
             echo "result=unchanged" >> "$GITHUB_OUTPUT"
           fi
-          echo "ip=${EXTERNAL_IP}" >> "$GITHUB_OUTPUT"
 
       - name: Sync idle auto-shutdown timer & ensure Minecraft containers are up (start)
         id: idle_setup
@@ -374,19 +380,34 @@ jobs:
             --project="$PROJECT_ID" \
             --zone="$ZONE" \
             --format='get(networkInterfaces[0].accessConfigs[0].natIP)' || true)"
+          if [ -n "$EXTERNAL_IP" ]; then
+            echo "::add-mask::${EXTERNAL_IP}"
+          fi
 
-          DNS_IP="<not configured>"
+          DNS_SYNC="Not configured"
           if [ "$DNS_CONFIGURED" = "true" ]; then
             DNS_NAME="${DNS_RECORD%.}."
             DNS_IP="$(gcloud dns record-sets describe "$DNS_NAME" \
               --type=A \
               --zone="$DNS_ZONE" \
               --project="$PROJECT_ID" \
-              --format='value(rrdatas[0])' 2>/dev/null || echo '<missing>')"
+              --format='value(rrdatas[0])' 2>/dev/null || true)"
+            if [ -n "$DNS_IP" ]; then
+              echo "::add-mask::${DNS_IP}"
+            fi
+            if [ -z "$DNS_IP" ]; then
+              DNS_SYNC="Missing"
+            elif [ -n "$EXTERNAL_IP" ] && [ "$DNS_IP" = "$EXTERNAL_IP" ]; then
+              DNS_SYNC="In sync (TTL ${DNS_TTL}s${DNS_RESULT:+, ${DNS_RESULT}})"
+            elif [ -z "$EXTERNAL_IP" ]; then
+              DNS_SYNC="Present (VM stopped, TTL ${DNS_TTL}s)"
+            else
+              DNS_SYNC="Out of sync (TTL ${DNS_TTL}s)"
+            fi
           fi
 
           IDLE_STATUS=""
-          SERVICES_STATUS=""
+          CONTAINERS_STATUS=""
           if [ "$ACTION" = "status" ] && [ "$STATUS" = "RUNNING" ]; then
             IDLE_STATUS="$(gcloud compute ssh "$VM_NAME" \
               --project="$PROJECT_ID" \
@@ -395,47 +416,26 @@ jobs:
               --ssh-key-expire-after=10m \
               --quiet \
               --command='if [ -x /usr/local/bin/weird-mod-idle-shutdown.py ]; then sudo /usr/bin/python3 /usr/local/bin/weird-mod-idle-shutdown.py --status; else echo "idle monitor not installed yet"; fi' 2>/dev/null || echo 'unavailable')"
-            SERVICES_STATUS="$(gcloud compute ssh "$VM_NAME" \
+            CONTAINERS_STATUS="$(gcloud compute ssh "$VM_NAME" \
               --project="$PROJECT_ID" \
               --zone="$ZONE" \
               --tunnel-through-iap \
               --ssh-key-expire-after=10m \
               --quiet \
-              --command='
-                echo "=== DOCKER CONTAINERS ==="
-                sudo docker ps -a --format "{{.Names}} | {{.Status}} | {{.Image}}" || true
-                for c in $(sudo docker ps -aq 2>/dev/null || true); do
-                  sudo docker inspect -f "restart={{.HostConfig.RestartPolicy.Name}} name={{.Name}} compose={{index .Config.Labels \"com.docker.compose.project.config_files\"}}" "$c" || true
-                done
-                echo "=== /opt DIRECTORIES ==="
-                ls -la /opt 2>/dev/null || true
-                echo "=== MCXBOXBROADCAST UNITS/CONFIGS ==="
-                systemctl list-unit-files "*xbox*" "*broadcast*" --no-pager 2>/dev/null || true
-                sudo find /opt /etc /home -maxdepth 4 \( -iname "*xbox*" -o -iname "*broadcast*" \) 2>/dev/null | head -n 30 || true
-                for cfg in $(sudo find /opt -maxdepth 4 -name "config.yml" 2>/dev/null || true); do
-                  echo "--- $cfg ---"
-                  sudo grep -E "^[[:space:]]*(ip|port|remote-address|remote-port|query-server|host-name|world-name|update-interval):" "$cfg" 2>/dev/null || true
-                done
-              ' 2>/dev/null || echo 'unavailable')"
+              --command='sudo docker ps -a --format "{{.Names}}: {{.Status}}" | sort' 2>/dev/null || echo 'unavailable')"
           fi
 
-          IP_TYPE="none"
-          RESERVED_IPS=""
+          IP_TYPE="None (stopped)"
           if [ -n "$EXTERNAL_IP" ]; then
             MATCHING_ADDR="$(gcloud compute addresses list \
               --project="$PROJECT_ID" \
               --filter="address=${EXTERNAL_IP}" \
-              --format='value(name,region,status)' 2>/dev/null || true)"
+              --format='value(name)' 2>/dev/null || true)"
             if [ -n "$MATCHING_ADDR" ]; then
-              IP_TYPE="STATIC / RESERVED (${MATCHING_ADDR})"
+              IP_TYPE="STATIC / RESERVED"
             else
               IP_TYPE="Ephemeral (free)"
             fi
-          fi
-          if [ "$ACTION" = "status" ]; then
-            RESERVED_IPS="$(gcloud compute addresses list \
-              --project="$PROJECT_ID" \
-              --format='table(name,address,addressType,region,status,users)' 2>/dev/null || true)"
           fi
 
           {
@@ -443,14 +443,9 @@ jobs:
             echo ""
             echo "| Field | Value |"
             echo "| :--- | :--- |"
-            echo "| **VM** | \`${VM_NAME}\` (${ZONE}) |"
             echo "| **VM Status** | **${STATUS}** |"
-            echo "| **External IP** | \`${EXTERNAL_IP:-none (stopped)}\` (${IP_TYPE}) |"
-            if [ "$DNS_CONFIGURED" = "true" ]; then
-              echo "| **Cloud DNS A Record** | \`${DNS_IP}\` (TTL ${DNS_TTL}s${DNS_RESULT:+, ${DNS_RESULT}}) |"
-            else
-              echo "| **Cloud DNS** | Not configured (set \`GCP_DNS_ZONE\` and \`GCP_DNS_RECORD\`) |"
-            fi
+            echo "| **External IP** | ${IP_TYPE} *(hidden in public logs)* |"
+            echo "| **Cloud DNS A Record** | ${DNS_SYNC} |"
             if [ "$ACTION" = "start" ]; then
               if [ "$IDLE_MINUTES" -gt 0 ]; then
                 echo "| **Idle Auto-Shutdown** | Enabled (${IDLE_MINUTES} min with 0 players) |"
@@ -462,13 +457,12 @@ jobs:
             if [ -n "$IDLE_STATUS" ]; then
               echo "| **Live Players / Idle** | \`${IDLE_STATUS}\` |"
             fi
+            if [ -n "$CONTAINERS_STATUS" ]; then
+              echo "| **Containers** | \`$(printf '%s' "$CONTAINERS_STATUS" | tr '\n' '; ' | sed 's/; $//')\` |"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "VM Status: ${STATUS} | External IP: ${EXTERNAL_IP:-none} (${IP_TYPE}) | Cloud DNS IP: ${DNS_IP}"
-          if [ -n "$RESERVED_IPS" ]; then
-            echo "=== RESERVED GCP ADDRESSES ==="
-            printf '%s\n' "$RESERVED_IPS"
-          fi
-          if [ -n "$SERVICES_STATUS" ]; then
-            printf '%s\n' "$SERVICES_STATUS"
+          echo "VM Status: ${STATUS} | External IP: ${IP_TYPE} | Cloud DNS: ${DNS_SYNC}"
+          if [ -n "$CONTAINERS_STATUS" ]; then
+            printf '%s\n' "$CONTAINERS_STATUS"
           fi
