@@ -383,6 +383,7 @@ jobs:
           fi
 
           IDLE_STATUS=""
+          SERVICES_STATUS=""
           if [ "$ACTION" = "status" ] && [ "$STATUS" = "RUNNING" ]; then
             IDLE_STATUS="$(gcloud compute ssh "$VM_NAME" \
               --project="$PROJECT_ID" \
@@ -391,6 +392,28 @@ jobs:
               --ssh-key-expire-after=10m \
               --quiet \
               --command='if [ -x /usr/local/bin/weird-mod-idle-shutdown.py ]; then sudo /usr/bin/python3 /usr/local/bin/weird-mod-idle-shutdown.py --status; else echo "idle monitor not installed yet"; fi' 2>/dev/null || echo 'unavailable')"
+            SERVICES_STATUS="$(gcloud compute ssh "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --tunnel-through-iap \
+              --ssh-key-expire-after=10m \
+              --quiet \
+              --command='
+                echo "=== DOCKER CONTAINERS ==="
+                sudo docker ps -a --format "{{.Names}} | {{.Status}} | {{.Image}}" || true
+                for c in $(sudo docker ps -aq 2>/dev/null || true); do
+                  sudo docker inspect -f "restart={{.HostConfig.RestartPolicy.Name}} name={{.Name}} compose={{index .Config.Labels \"com.docker.compose.project.config_files\"}}" "$c" || true
+                done
+                echo "=== /opt DIRECTORIES ==="
+                ls -la /opt 2>/dev/null || true
+                echo "=== MCXBOXBROADCAST UNITS/CONFIGS ==="
+                systemctl list-unit-files "*xbox*" "*broadcast*" --no-pager 2>/dev/null || true
+                sudo find /opt /etc /home -maxdepth 4 \( -iname "*xbox*" -o -iname "*broadcast*" \) 2>/dev/null | head -n 30 || true
+                for cfg in $(sudo find /opt -maxdepth 4 -name "config.yml" 2>/dev/null || true); do
+                  echo "--- $cfg ---"
+                  sudo grep -E "^[[:space:]]*(ip|port|remote-address|remote-port|query-server|host-name|world-name|update-interval):" "$cfg" 2>/dev/null || true
+                done
+              ' 2>/dev/null || echo 'unavailable')"
           fi
 
           {
@@ -420,3 +443,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "VM Status: ${STATUS} | External IP: ${EXTERNAL_IP:-none} | Cloud DNS IP: ${DNS_IP}"
+          if [ -n "$SERVICES_STATUS" ]; then
+            printf '%s\n' "$SERVICES_STATUS"
+          fi
