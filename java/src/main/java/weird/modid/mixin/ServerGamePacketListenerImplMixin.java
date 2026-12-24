@@ -26,6 +26,7 @@ import org.spongepowered.asm.mixin.Unique;
 import weird.modid.entity.WeirdGolemEntity;
 import weird.modid.item.InvisibleArmorHelper;
 import weird.modid.item.JetpackItem;
+import weird.modid.item.KnockbackStickManager;
 import weird.modid.item.QuakeSlamManager;
 import weird.modid.polymer.WeirdModPolymer;
 
@@ -34,7 +35,7 @@ import weird.modid.polymer.WeirdModPolymer;
  * forwards empty-hand mech swings to Weird Golem's full-strength punch,
  * lets vanilla mech pilots fire Copper Laser beams with F (Swap Offhand),
  * lets players Sneak + Right-Click held Glass-Cloaked gear to toggle visibility in both Survival and Creative,
- * and disables speed rubber-banding while wearing the ultra-speed Jetpack.
+ * and disables speed rubber-banding while wearing the ultra-speed Jetpack or flying from the Knockback 10000 Stick.
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin {
@@ -46,7 +47,8 @@ public abstract class ServerGamePacketListenerImplMixin {
 
 	@Inject(method = "shouldCheckPlayerMovement", at = @At("HEAD"), cancellable = true)
 	private void weirdMod$allowUltraSpeedJetpack(boolean isFallFlying, CallbackInfoReturnable<Boolean> cir) {
-		if (JetpackItem.isWearingJetpack(this.player)) {
+		if (JetpackItem.isWearingJetpack(this.player)
+				|| KnockbackStickManager.isExemptFromMovementCheck(this.player)) {
 			cir.setReturnValue(false);
 		}
 	}

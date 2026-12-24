@@ -4365,7 +4365,7 @@ function launchKnockbackStickTarget(attacker, target) {
   const dim = target.dimension;
   const center = { x: target.location.x, y: target.location.y + 0.9, z: target.location.z };
 
-  applySafeKnockback(target, dirX, dirZ, launchStrength, 0.28);
+  applySafeKnockback(target, dirX, dirZ, launchStrength, 0.42);
 
   safePlaySound(dim, "wind_charge.burst", center, { volume: 1.0, pitch: 1.25 });
   safePlaySound(dim, "mob.breeze.shoot", center, { volume: 1.0, pitch: 1.15 });
@@ -4376,6 +4376,7 @@ function launchKnockbackStickTarget(attacker, target) {
     const totalTicks = Math.min(55, Math.max(4, Math.round(scale * 7.5)));
     knockbackStickFlights.set(target.id, {
       entity: target,
+      isPlayer: target instanceof Player,
       dirX,
       dirZ,
       baseStrength: Math.min(5.5, 0.9 + scale * 0.95),
@@ -4396,9 +4397,11 @@ function tickKnockbackStickFlights() {
       continue;
     }
     const loc = entity.location;
+    const elapsed = flight.totalTicks - flight.ticksLeft;
+    const graceTicks = flight.isPlayer ? 6 : 2;
     const moved = Math.hypot(loc.x - flight.lastX, loc.z - flight.lastZ);
-    // If the flying mob smacks into a solid wall, stop flight with a wind poof
-    if (flight.ticksLeft < flight.totalTicks - 2 && moved < 0.12) {
+    // If the flying mob/player smacks into a solid wall, stop flight with a wind poof
+    if (elapsed >= graceTicks && moved < 0.15) {
       spawnColorBurst(entity.dimension, { x: loc.x, y: loc.y + 0.8, z: loc.z }, 0.85, 0.97, 1.0, 0.18, 8, 0.45);
       knockbackStickFlights.delete(id);
       continue;
@@ -4406,9 +4409,9 @@ function tickKnockbackStickFlights() {
     flight.lastX = loc.x;
     flight.lastZ = loc.z;
 
-    const progress = 1 - flight.ticksLeft / flight.totalTicks;
+    const progress = elapsed / flight.totalTicks;
     const strength = flight.baseStrength * (1 - 0.38 * progress);
-    applySafeKnockback(entity, flight.dirX, flight.dirZ, strength, 0.06);
+    applySafeKnockback(entity, flight.dirX, flight.dirZ, strength, flight.isPlayer ? 0.14 : 0.08);
 
     const trailPos = { x: loc.x, y: loc.y + 0.8, z: loc.z };
     spawnColorDust(entity.dimension, trailPos, 0.9, 0.98, 1.0, 0.18, 2, 0.22, 0.15, 0.22);
