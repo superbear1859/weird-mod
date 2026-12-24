@@ -554,9 +554,44 @@ jobs:
 
           ops = payload.get("ops")
           if ops is not None:
+              allow_path = "/opt/weird-mod-bedrock/data/allowlist.json"
+              xuid_by_name = {}
+              if os.path.exists(allow_path):
+                  with open(allow_path, "r", encoding="utf-8") as f:
+                      for e in json.load(f):
+                          if isinstance(e, dict) and e.get("name") and e.get("xuid"):
+                              xuid_by_name[e["name"].lower()] = str(e["xuid"])
+
+              perm_path = "/opt/weird-mod-bedrock/data/permissions.json"
+              perms = []
+              if os.path.exists(perm_path):
+                  try:
+                      with open(perm_path, "r", encoding="utf-8") as f:
+                          loaded = json.load(f)
+                      if isinstance(loaded, list):
+                          perms = loaded
+                  except Exception:
+                      perms = []
+
+              perms_by_xuid = {
+                  str(p["xuid"]): p
+                  for p in perms
+                  if isinstance(p, dict) and p.get("xuid")
+              }
+              updated_perms = False
               for n in ops:
+                  xuid = xuid_by_name.get(n.lower())
+                  if xuid:
+                      if perms_by_xuid.get(xuid, {}).get("permission") != "operator":
+                          perms_by_xuid[xuid] = {"permission": "operator", "xuid": xuid}
+                          updated_perms = True
                   send_cmd('op "' + n + '"')
-              print(f"Bedrock OPs ensured: {len(ops)} total")
+
+              if updated_perms:
+                  with open(perm_path, "w", encoding="utf-8") as f:
+                      json.dump(list(perms_by_xuid.values()), f, indent=2)
+                  send_cmd("permission reload")
+              print(f"Bedrock OPs ensured: {len(ops)} total (permissions.json updated={updated_perms})")
           PY
           )"
           printf '%s\n' "$PAYLOAD" | gcloud compute ssh "$VM_NAME" \
