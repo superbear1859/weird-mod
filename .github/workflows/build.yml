@@ -744,7 +744,17 @@ jobs:
           data_dir = "/opt/weird-mod-bedrock/data"
           bp_dest = os.path.join(data_dir, "behavior_packs", "weird_mod_bp")
           rp_dest = os.path.join(data_dir, "resource_packs", "weird_mod_rp")
-          world_dir = os.path.join(data_dir, "worlds", "Bedrock level")
+          level_name = "Bedrock level"
+          props_path = os.path.join(data_dir, "server.properties")
+          if os.path.exists(props_path):
+              with open(props_path, "r", encoding="utf-8") as f:
+                  for line in f:
+                      if line.startswith("level-name="):
+                          val = line.split("=", 1)[1].strip()
+                          if val:
+                              level_name = val
+                          break
+          world_dir = os.path.join(data_dir, "worlds", level_name)
 
           def is_running():
               st = subprocess.run(
