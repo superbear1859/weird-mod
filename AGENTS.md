@@ -47,6 +47,8 @@ gh workflow run server-power.yml --repo superbear1859/weird-mod -f action=status
 gh workflow run server-power.yml --repo superbear1859/weird-mod -f action=sync-dns
 ```
 
+- **Duration requests → `idle_shutdown_minutes`:** When the user asks to start the server for a specific duration (e.g., "start the server for 2.5 hours"), assume they want `idle_shutdown_minutes` set to that duration in minutes (e.g., `-f idle_shutdown_minutes=150`). Do not schedule a separate hard-stop trigger unless the user explicitly asks to force-stop the server even while players are online.
+
 ### Idle Auto-Shutdown Behavior (`weird-mod-idle-shutdown.py`)
 - Running `server-power.yml` with `action=start` automatically installs/updates `/usr/local/bin/weird-mod-idle-shutdown.py`, writes `/etc/default/weird-mod-idle-shutdown`, resets `/run/weird-mod-last-active`, and enables `weird-mod-idle-shutdown.timer` (runs every 5 minutes).
 - **Dual-edition player detection:**
