@@ -55,5 +55,8 @@
   "item.weird-mod.weird_mod_catalog": "Weird Mod Catalog",
   "item.weird-mod.weird_mod_catalog.tooltip": "Right-click in Creative mode to open all Weird Mod items!",
   "item.weird-mod.weird_mod_catalog.tooltip2": "Or type /weird (or /items) in chat anytime!",
+  "item.weird-mod.knockback_stick": "Knockback 10000 Stick",
+  "item.weird-mod.knockback_stick.tooltip": "A windy baseball bat of pure chaos!",
+  "item.weird-mod.knockback_stick.tooltip2": "Smack any mob to launch them straight across the map like a baseball!",
   "itemGroup.weird-mod.weird_mod": "Weird Mod"
 }

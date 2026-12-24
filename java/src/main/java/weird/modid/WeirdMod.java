@@ -18,6 +18,7 @@ import weird.modid.item.BlueDustSprayManager;
 import weird.modid.item.GauntletVisualsManager;
 import weird.modid.item.InvisibleArmorRecipe;
 import weird.modid.item.JetpackManager;
+import weird.modid.item.KnockbackStickManager;
 import weird.modid.item.ModItems;
 import weird.modid.item.QuakeSlamManager;
 import weird.modid.item.SunMoonWandManager;
@@ -52,6 +53,7 @@ public class WeirdMod implements ModInitializer {
 		BlueDustSprayManager.register();
 		SunMoonWandManager.register();
 		QuakeSlamManager.register();
+		KnockbackStickManager.register();
 		WeirdArmorManager.register();
 		JetpackManager.register();
 		WeirdGuyMaskManager.register();

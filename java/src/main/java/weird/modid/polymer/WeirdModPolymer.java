@@ -321,6 +321,7 @@ public final class WeirdModPolymer {
 					output.accept(ModItems.UNZOMBIFING_WAND);
 					output.accept(ModItems.SUN_MOON_WAND);
 					output.accept(ModItems.INFINITY_QUAKE_SWORD);
+					output.accept(ModItems.KNOCKBACK_STICK);
 					output.accept(ModItems.NERF_GUN);
 					output.accept(ModItems.NERF_DART);
 					output.accept(ModItems.WARDEN_GLOVES);

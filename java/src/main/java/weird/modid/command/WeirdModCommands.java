@@ -783,6 +783,22 @@ public final class WeirdModCommands {
 													return 1;
 												}))
 										)
+										.then(Commands.literal("knockback_stick_power")
+												.then(Commands.argument(
+														"power",
+														IntegerArgument.integer(WandConfig.MIN_KNOCKBACK_STICK_POWER, WandConfig.MAX_KNOCKBACK_STICK_POWER)
+												).executes(ctx -> {
+													int power = WandConfig.setKnockbackStickPower(
+															IntegerArgument.getInteger(ctx, "power")
+													);
+													ctx.getSource().sendSuccess(
+															() -> Component.literal("Knockback Stick power set to " + power + "!")
+																	.withStyle(ChatFormatting.AQUA),
+															true
+													);
+													return 1;
+												}))
+										)
 								)
 								.then(Commands.literal("skin")
 										.then(Commands.literal("weird-guy")
@@ -1105,7 +1121,9 @@ public final class WeirdModCommands {
 																	+ WandConfig.getBlazeChargeTicks()
 																	+ ", blaze_cooldown: "
 																	+ WandConfig.getBlazeCooldown()
-																	+ " ticks, skin: "
+																	+ " ticks, knockback_stick_power: "
+																	+ WandConfig.getKnockbackStickPower()
+																	+ ", skin: "
 																	+ (SkinConfig.isWeirdGuySkinEnabled() ? "weird-guy" : "normal")
 																	+ ", face: "
 																	+ SkinConfig.getFaceMode().name().toLowerCase()

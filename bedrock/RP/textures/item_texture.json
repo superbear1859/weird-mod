@@ -11,6 +11,9 @@
     "weird_mod_infinity_quake_sword": {
       "textures": "textures/items/infinity_quake_sword"
     },
+    "weird_mod_knockback_stick": {
+      "textures": "textures/items/knockback_stick"
+    },
     "weird_mod_weird_helmet": {
       "textures": "textures/items/weird_helmet"
     },

@@ -159,6 +159,15 @@ public final class ModItems {
 			"weird_mod_catalog",
 			properties -> new WeirdModCatalogItem(properties.stacksTo(1).rarity(Rarity.EPIC))
 	);
+	public static final Item KNOCKBACK_STICK = registerItem(
+			"knockback_stick",
+			properties -> new KnockbackStickItem(
+					properties
+							.stacksTo(1)
+							.rarity(Rarity.EPIC)
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+			)
+	);
 
 	private ModItems() {
 	}
@@ -183,6 +192,7 @@ public final class ModItems {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
 				.register(output -> {
 					output.accept(INFINITY_QUAKE_SWORD);
+					output.accept(KNOCKBACK_STICK);
 					output.accept(NERF_GUN);
 					output.accept(NERF_DART);
 					output.accept(WEIRD_HELMET);

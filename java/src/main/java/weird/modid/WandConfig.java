@@ -188,6 +188,10 @@ public final class WandConfig {
 	public static final int MIN_BLAZE_COOLDOWN = 0;
 	public static final int MAX_BLAZE_COOLDOWN = 200;
 
+	public static final int DEFAULT_KNOCKBACK_STICK_POWER = 10000;
+	public static final int MIN_KNOCKBACK_STICK_POWER = 1;
+	public static final int MAX_KNOCKBACK_STICK_POWER = 100000;
+
 	private static volatile double range = DEFAULT_RANGE;
 	private static volatile int cooldown = DEFAULT_COOLDOWN;
 	private static volatile double radius = DEFAULT_RADIUS;
@@ -245,6 +249,8 @@ public final class WandConfig {
 	private static volatile double blazeSpeed = DEFAULT_BLAZE_SPEED;
 	private static volatile int blazeChargeTicks = DEFAULT_BLAZE_CHARGE_TICKS;
 	private static volatile int blazeCooldown = DEFAULT_BLAZE_COOLDOWN;
+
+	private static volatile int knockbackStickPower = DEFAULT_KNOCKBACK_STICK_POWER;
 
 	private WandConfig() {
 	}
@@ -663,6 +669,15 @@ public final class WandConfig {
 		return blazeCooldown;
 	}
 
+	public static int getKnockbackStickPower() {
+		return knockbackStickPower;
+	}
+
+	public static int setKnockbackStickPower(int value) {
+		knockbackStickPower = Math.clamp(value, MIN_KNOCKBACK_STICK_POWER, MAX_KNOCKBACK_STICK_POWER);
+		return knockbackStickPower;
+	}
+
 	public static void reset() {
 		range = DEFAULT_RANGE;
 		cooldown = DEFAULT_COOLDOWN;
@@ -710,5 +725,6 @@ public final class WandConfig {
 		blazeSpeed = DEFAULT_BLAZE_SPEED;
 		blazeChargeTicks = DEFAULT_BLAZE_CHARGE_TICKS;
 		blazeCooldown = DEFAULT_BLAZE_COOLDOWN;
+		knockbackStickPower = DEFAULT_KNOCKBACK_STICK_POWER;
 	}
 }

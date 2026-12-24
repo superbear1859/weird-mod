@@ -68,6 +68,7 @@ const CONFIG_DEFS = {
   blaze_speed: { default: 1.6, min: 0.5, max: 5.0, isInt: false, color: "§6", label: "Blaze Gauntlets fireball speed", unit: "" },
   blaze_charge_ticks: { default: 24, min: 1, max: 100, isInt: true, color: "§6", label: "Blaze Gauntlets charge time", unit: " ticks" },
   blaze_cooldown: { default: 16, min: 0, max: 200, isInt: true, color: "§6", label: "Blaze Gauntlets cooldown", unit: " ticks" },
+  knockback_stick_power: { default: 10000, min: 1, max: 100000, isInt: true, color: "§b", label: "Knockback Stick power", unit: "" },
 };
 
 const SETTING_KEYS = Object.keys(CONFIG_DEFS);
@@ -4331,6 +4332,97 @@ world.afterEvents.entityHitBlock.subscribe((event) => {
   }
 });
 
+const knockbackStickFlights = new Map();
+
+function launchKnockbackStickTarget(attacker, target) {
+  if (!isValidEntity(attacker) || !isValidEntity(target)) return;
+
+  let dirX = 0;
+  let dirZ = 0;
+  try {
+    const view = attacker.getViewDirection();
+    dirX = view.x;
+    dirZ = view.z;
+  } catch {}
+
+  let horizLen = Math.hypot(dirX, dirZ);
+  if (horizLen < 1e-4) {
+    dirX = target.location.x - attacker.location.x;
+    dirZ = target.location.z - attacker.location.z;
+    horizLen = Math.hypot(dirX, dirZ);
+  }
+  if (horizLen < 1e-4) {
+    dirX = 1;
+    dirZ = 0;
+  } else {
+    dirX /= horizLen;
+    dirZ /= horizLen;
+  }
+
+  const power = getConfig("knockback_stick_power");
+  const scale = Math.log10(Math.max(1, power) + 1);
+  const launchStrength = Math.min(7.5, 0.8 + scale * 1.15);
+  const dim = target.dimension;
+  const center = { x: target.location.x, y: target.location.y + 0.9, z: target.location.z };
+
+  applySafeKnockback(target, dirX, dirZ, launchStrength, 0.28);
+
+  safePlaySound(dim, "wind_charge.burst", center, { volume: 1.0, pitch: 1.25 });
+  safePlaySound(dim, "mob.breeze.shoot", center, { volume: 1.0, pitch: 1.15 });
+  spawnColorBurst(dim, center, 0.45, 0.88, 1.0, 0.24, 14, 0.75);
+  spawnColorBurst(dim, center, 0.92, 0.98, 1.0, 0.18, 10, 0.55);
+
+  if (power >= 20) {
+    const totalTicks = Math.min(55, Math.max(4, Math.round(scale * 7.5)));
+    knockbackStickFlights.set(target.id, {
+      entity: target,
+      dirX,
+      dirZ,
+      baseStrength: Math.min(5.5, 0.9 + scale * 0.95),
+      totalTicks,
+      ticksLeft: totalTicks,
+      lastX: target.location.x,
+      lastZ: target.location.z,
+    });
+  }
+}
+
+function tickKnockbackStickFlights() {
+  if (knockbackStickFlights.size === 0) return;
+  for (const [id, flight] of knockbackStickFlights.entries()) {
+    const entity = flight.entity;
+    if (!isValidEntity(entity)) {
+      knockbackStickFlights.delete(id);
+      continue;
+    }
+    const loc = entity.location;
+    const moved = Math.hypot(loc.x - flight.lastX, loc.z - flight.lastZ);
+    // If the flying mob smacks into a solid wall, stop flight with a wind poof
+    if (flight.ticksLeft < flight.totalTicks - 2 && moved < 0.12) {
+      spawnColorBurst(entity.dimension, { x: loc.x, y: loc.y + 0.8, z: loc.z }, 0.85, 0.97, 1.0, 0.18, 8, 0.45);
+      knockbackStickFlights.delete(id);
+      continue;
+    }
+    flight.lastX = loc.x;
+    flight.lastZ = loc.z;
+
+    const progress = 1 - flight.ticksLeft / flight.totalTicks;
+    const strength = flight.baseStrength * (1 - 0.38 * progress);
+    applySafeKnockback(entity, flight.dirX, flight.dirZ, strength, 0.06);
+
+    const trailPos = { x: loc.x, y: loc.y + 0.8, z: loc.z };
+    spawnColorDust(entity.dimension, trailPos, 0.9, 0.98, 1.0, 0.18, 2, 0.22, 0.15, 0.22);
+    if (flight.ticksLeft % 2 === 0) {
+      spawnColorDust(entity.dimension, trailPos, 0.45, 0.88, 1.0, 0.2, 1, 0.25, 0.18, 0.25);
+    }
+
+    flight.ticksLeft -= 1;
+    if (flight.ticksLeft <= 0) {
+      knockbackStickFlights.delete(id);
+    }
+  }
+}
+
 world.afterEvents.entityHitEntity.subscribe((event) => {
   const { damagingEntity, hitEntity } = event;
   if (!isValidEntity(damagingEntity)) return;
@@ -4384,6 +4476,10 @@ world.afterEvents.entityHitEntity.subscribe((event) => {
 
   if (damagingEntity instanceof Player) {
     const held = getMainHandItem(damagingEntity);
+    if (held?.typeId === "weird_mod:knockback_stick" && isValidEntity(hitEntity)) {
+      launchKnockbackStickTarget(damagingEntity, hitEntity);
+      return;
+    }
     const golem = getRidingGolem(damagingEntity);
     if (golem && !held) {
       if (isValidEntity(hitEntity) && hitEntity.id === golem.id) {
@@ -4802,6 +4898,7 @@ system.runInterval(() => {
   tickPrimedFireTnts();
   tickFireTntFireballs();
   tickMechLasers();
+  tickKnockbackStickFlights();
   tickActiveDarts(onlinePlayerInfos);
   tickWeirdGolems(onlinePlayerInfos, activeDimensions);
   tickHyperCreepers(onlinePlayerInfos, activeDimensions);
