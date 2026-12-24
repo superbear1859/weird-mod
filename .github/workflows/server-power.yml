@@ -463,6 +463,24 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "VM Status: ${STATUS} | External IP: ${IP_TYPE} | Cloud DNS: ${DNS_SYNC}"
+          if [ -n "$IDLE_STATUS" ]; then
+            echo "Idle Monitor: ${IDLE_STATUS}"
+          fi
           if [ -n "$CONTAINERS_STATUS" ]; then
             printf '%s\n' "$CONTAINERS_STATUS"
+          fi
+          if [ "$ACTION" = "status" ] && [ "$STATUS" = "RUNNING" ]; then
+            gcloud compute ssh "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --tunnel-through-iap \
+              --ssh-key-expire-after=10m \
+              --quiet \
+              --command='
+                echo "=== IDLE TIMER ==="
+                systemctl is-enabled weird-mod-idle-shutdown.timer 2>&1 || true
+                systemctl is-active weird-mod-idle-shutdown.timer 2>&1 || true
+                echo "=== IDLE SERVICE LOGS (LAST 12) ==="
+                sudo journalctl -u weird-mod-idle-shutdown.service -n 12 --no-pager -o cat 2>&1 || true
+              ' 2>/dev/null || true
           fi
