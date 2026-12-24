@@ -6,7 +6,7 @@
       "bones": {
         "rightArm": {
           "position": [
-            "(v.wg_gloves ?? 0.0) ? -1.2 : -2.4",
+            "(v.wg_any_gloves ?? 0.0) ? -1.2 : -2.4",
             "(v.wg_gloves_charge ?? 0.0) ? 3.5 : 1.5",
             "(v.wg_gloves_charge ?? 0.0) ? -2.0 : 0.0"
           ],
@@ -16,14 +16,14 @@
             0
           ],
           "scale": [
-            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_gloves ?? 0.0)) ? 1.15 : 1.0",
-            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_gloves ?? 0.0)) ? 1.10 : 1.0",
-            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_gloves ?? 0.0)) ? 1.15 : 1.0"
+            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_any_gloves ?? 0.0)) ? 1.15 : 1.0",
+            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_any_gloves ?? 0.0)) ? 1.10 : 1.0",
+            "(query.get_equipped_item_name(0, 1) == '' || (v.wg_any_gloves ?? 0.0)) ? 1.15 : 1.0"
           ]
         },
         "leftArm": {
           "position": [
-            "(v.wg_gloves ?? 0.0) ? 1.2 : 2.4",
+            "(v.wg_any_gloves ?? 0.0) ? 1.2 : 2.4",
             "(v.wg_gloves_charge ?? 0.0) ? 3.5 : 1.5",
             "(v.wg_gloves_charge ?? 0.0) ? -2.0 : 0.0"
           ],
@@ -105,7 +105,7 @@
             "(v.wg_nerf ?? 0.0) ? (0.0 - this) : 0.0",
             "(v.wg_nerf ?? 0.0) ? (0.0 - this) : 0.0"
           ],
-          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves')) ? 0.001 : 1.0"
+          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets')) ? 0.001 : 1.0"
         },
         "leftItem": {
           "position": [
@@ -113,18 +113,18 @@
             "(v.wg_in_golem ?? 0.0) ? 2.0 : -2.5",
             "(v.wg_in_golem ?? 0.0) ? 3.0 : 0.0"
           ],
-          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:warden_gloves')) ? 0.001 : 1.0"
+          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:warden_gloves') || query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:blaze_gauntlets')) ? 0.001 : 1.0"
         },
         "rightArm": {
           "rotation": [
-            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (-87.0 + query.target_x_rotation + math.sin(query.life_time * 1080.0) * 3.5 - this) : ((v.wg_nerf ?? 0.0) ? (-85.0 + query.target_x_rotation - this) : ((v.wg_jp_thrust ?? 0.0) ? (14.0 - this) : ((variable.wg_air ?? 0) * (query.get_equipped_item_name(0, 1) == '' ? (-115.0 + math.sin(query.life_time * 900.0) * 18.0) : (-45.0 + math.sin(query.life_time * 800.0) * 10.0)) - (variable.wg_quake ?? 0) * math.sin((1.0 - (variable.attack_time ?? 0)) * 180.0) * 110.0 - ((v.wg_gloves ?? 0.0) ? 16.0 : 0.0)))))",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (-87.0 + query.target_x_rotation + math.sin(query.life_time * 1080.0) * 3.5 - this) : ((v.wg_nerf ?? 0.0) ? (-85.0 + query.target_x_rotation - this) : ((v.wg_jp_thrust ?? 0.0) ? (14.0 - this) : ((variable.wg_air ?? 0) * (query.get_equipped_item_name(0, 1) == '' ? (-115.0 + math.sin(query.life_time * 900.0) * 18.0) : (-45.0 + math.sin(query.life_time * 800.0) * 10.0)) - (variable.wg_quake ?? 0) * math.sin((1.0 - (variable.attack_time ?? 0)) * 180.0) * 110.0 - ((v.wg_any_gloves ?? 0.0) ? 16.0 : 0.0)))))",
             "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (math.clamp(query.target_y_rotation, -40.0, 40.0) - 10.0 - this) : ((v.wg_nerf ?? 0.0) ? (math.clamp(query.target_y_rotation, -60.0, 45.0) - this) : 0.0))",
             "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (-6.0 - this) : ((v.wg_nerf ?? 0.0) ? (0.0 - this) : ((v.wg_jp_thrust ?? 0.0) ? (24.0 + math.sin(query.life_time * 820.0) * 3.0 - this) : ((variable.wg_normal ?? 0) * (12.5 + math.cos(query.life_time * 103.0) * 1.8) + (variable.wg_air ?? 0) * 22.0))))"
           ]
         },
         "leftArm": {
           "rotation": [
-            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (-87.0 + query.target_x_rotation - math.sin(query.life_time * 1080.0) * 3.5 - this) : ((v.wg_jp_thrust ?? 0.0) ? (14.0 - this) : ((variable.wg_air ?? 0) * (-115.0 - math.sin(query.life_time * 900.0) * 18.0) - ((v.wg_gloves ?? 0.0) ? 16.0 : 0.0))))",
+            "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (-87.0 + query.target_x_rotation - math.sin(query.life_time * 1080.0) * 3.5 - this) : ((v.wg_jp_thrust ?? 0.0) ? (14.0 - this) : ((variable.wg_air ?? 0) * (-115.0 - math.sin(query.life_time * 900.0) * 18.0) - ((v.wg_any_gloves ?? 0.0) ? 16.0 : 0.0))))",
             "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (math.clamp(query.target_y_rotation, -40.0, 40.0) + 10.0 - this) : 0.0)",
             "(v.wg_in_golem ?? 0.0) ? (0.0 - this) : ((v.wg_gloves_charge ?? 0.0) ? (6.0 - this) : ((v.wg_jp_thrust ?? 0.0) ? (-24.0 - math.sin(query.life_time * 820.0) * 3.0 - this) : ((variable.wg_normal ?? 0) * (-12.5 - math.cos(query.life_time * 103.0) * 1.8) - (variable.wg_air ?? 0) * 22.0)))"
           ]

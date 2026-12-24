@@ -1,0 +1,24 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "weird_mod:uncloak_jetpack"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "weird_mod:invisible_jetpack"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "weird_mod:invisible_jetpack"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:jetpack"
+    }
+  }
+}

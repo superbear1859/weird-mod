@@ -38,8 +38,20 @@
     "weird_mod_jetpack": {
       "textures": "textures/items/jetpack"
     },
+    "weird_mod_jetpack_cloaked": {
+      "textures": "textures/items/jetpack_cloaked"
+    },
     "weird_mod_warden_gloves": {
       "textures": "textures/items/warden_gloves"
+    },
+    "weird_mod_warden_gloves_cloaked": {
+      "textures": "textures/items/warden_gloves_cloaked"
+    },
+    "weird_mod_blaze_gauntlets": {
+      "textures": "textures/items/blaze_gauntlets"
+    },
+    "weird_mod_blaze_gauntlets_cloaked": {
+      "textures": "textures/items/blaze_gauntlets_cloaked"
     },
     "weird_mod_hyper_creeper_spawn_egg": {
       "textures": "textures/items/hyper_creeper_spawn_egg"

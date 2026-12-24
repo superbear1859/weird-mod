@@ -1,0 +1,41 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "weird_mod:blaze_gauntlets",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "Blaze Gauntlets"
+      },
+      "minecraft:icon": {
+        "textures": {
+          "default": "weird_mod_blaze_gauntlets"
+        }
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:rarity": "epic",
+      "minecraft:glint": true,
+      "minecraft:hand_equipped": false,
+      "minecraft:tags": {
+        "tags": [
+          "weird_mod:blaze_gauntlets"
+        ]
+      },
+      "minecraft:use_animation": "bow",
+      "minecraft:use_modifiers": {
+        "use_duration": 3600,
+        "movement_modifier": 0.75
+      },
+      "minecraft:food": {
+        "can_always_eat": true,
+        "nutrition": 0,
+        "saturation_modifier": 0
+      },
+      "weird_mod:blaze_gauntlets_use": {}
+    }
+  }
+}

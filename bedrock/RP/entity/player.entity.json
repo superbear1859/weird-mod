@@ -16,6 +16,8 @@
         "wg_excited": "textures/entity/weird_guy/weird_guy_excited",
         "wg_gloves": "textures/entity/warden_gloves/warden_gloves",
         "wg_gloves_glow": "textures/entity/warden_gloves/warden_gloves_glow",
+        "wg_blaze_gloves": "textures/entity/blaze_gauntlets/blaze_gauntlets",
+        "wg_blaze_gloves_glow": "textures/entity/blaze_gauntlets/blaze_gauntlets_glow",
         "wg_jetpack": "textures/entity/jetpack/jetpack",
         "wg_jetpack_glow": "textures/entity/jetpack/jetpack_glow"
       },
@@ -47,6 +49,8 @@
           "v.wg_in_golem = 0.0;",
           "v.wg_nerf = 0.0;",
           "v.wg_gloves = 0.0;",
+          "v.wg_blaze_gloves = 0.0;",
+          "v.wg_any_gloves = 0.0;",
           "v.wg_gloves_charge = 0.0;",
           "v.wg_jetpack = 0.0;",
           "v.wg_jp_thrust = 0.0;",
@@ -129,7 +133,9 @@
           "v.wg_in_golem = (!(variable.is_paperdoll ?? 0.0) && query.is_riding_any_entity_of_type('weird_mod:weird_golem')) ? 1.0 : 0.0;",
           "v.wg_nerf = (!(variable.is_paperdoll ?? 0.0) && !(v.wg_in_golem ?? 0.0) && !query.is_swimming && !query.is_crawling && !query.is_gliding && !query.is_sleeping && query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:nerf_gun')) ? 1.0 : 0.0;",
           "v.wg_gloves = (!(v.wg_in_golem ?? 0.0) && (query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') || query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:warden_gloves'))) ? 1.0 : 0.0;",
-          "v.wg_gloves_charge = (v.wg_gloves && query.is_using_item) ? 1.0 : 0.0;",
+          "v.wg_blaze_gloves = (!(v.wg_in_golem ?? 0.0) && !v.wg_gloves && (query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets') || query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:blaze_gauntlets'))) ? 1.0 : 0.0;",
+          "v.wg_any_gloves = (v.wg_gloves || v.wg_blaze_gloves) ? 1.0 : 0.0;",
+          "v.wg_gloves_charge = (v.wg_any_gloves && query.is_using_item) ? 1.0 : 0.0;",
           "v.wg_jetpack = query.is_item_name_any('slot.armor.chest', 'weird_mod:jetpack') ? 1.0 : 0.0;",
           "v.wg_jp_thrust = (!(variable.is_paperdoll ?? 0.0) && v.wg_jetpack && !query.is_on_ground && !(v.wg_in_golem ?? 0.0) && !query.is_swimming) ? 1.0 : 0.0;",
           "v.wg_jp_turbo = (v.wg_jp_thrust && (query.is_sprinting || query.ground_speed > 0.85 || math.sqrt(math.pow(query.position_delta(0), 2.0) + math.pow(query.position_delta(2), 2.0)) > 0.45)) ? 1.0 : 0.0;"
@@ -250,6 +256,12 @@
         },
         {
           "controller.render.weird_mod.warden_gloves_glow": "!variable.map_face_icon && !query.is_spectator && !v.wg_in_golem && v.wg_gloves"
+        },
+        {
+          "controller.render.weird_mod.blaze_gauntlets": "!variable.map_face_icon && !query.is_spectator && !v.wg_in_golem && v.wg_blaze_gloves"
+        },
+        {
+          "controller.render.weird_mod.blaze_gauntlets_glow": "!variable.map_face_icon && !query.is_spectator && !v.wg_in_golem && v.wg_blaze_gloves"
         },
         {
           "controller.render.weird_mod.jetpack": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && !v.wg_in_golem && v.wg_jetpack"

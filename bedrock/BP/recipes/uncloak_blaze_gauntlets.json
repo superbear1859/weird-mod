@@ -1,0 +1,24 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "weird_mod:uncloak_blaze_gauntlets"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "weird_mod:cloaked_blaze_gauntlets"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "weird_mod:cloaked_blaze_gauntlets"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:blaze_gauntlets"
+    }
+  }
+}

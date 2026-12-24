@@ -64,6 +64,10 @@ const CONFIG_DEFS = {
   fire_tnt_power: { default: 5.5, min: 1.0, max: 16.0, isInt: false, color: "§c", label: "Fire TNT boom power", unit: "" },
   fire_tnt_fireballs: { default: 12, min: 0, max: 40, isInt: true, color: "§6", label: "Fire TNT fireballs", unit: "" },
   fire_tnt_fuse: { default: 80, min: 5, max: 200, isInt: true, color: "§c", label: "Fire TNT fuse time", unit: " ticks" },
+  blaze_burst_count: { default: 3, min: 1, max: 20, isInt: true, color: "§6", label: "Blaze Gauntlets volley count", unit: "" },
+  blaze_speed: { default: 1.6, min: 0.5, max: 5.0, isInt: false, color: "§6", label: "Blaze Gauntlets fireball speed", unit: "" },
+  blaze_charge_ticks: { default: 24, min: 1, max: 100, isInt: true, color: "§6", label: "Blaze Gauntlets charge time", unit: " ticks" },
+  blaze_cooldown: { default: 16, min: 0, max: 200, isInt: true, color: "§6", label: "Blaze Gauntlets cooldown", unit: " ticks" },
 };
 
 const SETTING_KEYS = Object.keys(CONFIG_DEFS);
@@ -276,6 +280,23 @@ let lastGolemReconcileTick = -9999;
 let nextGolemStagger = 0;
 let lastDartHitSoundTick = -9999;
 const activeWardenChargers = new Map();
+const activeBlazeChargers = new Map();
+const CLOAK_TOGGLE_MAP = {
+  "weird_mod:weird_helmet": { next: "weird_mod:invisible_weird_helmet", cloaked: true, label: "Weird Helmet" },
+  "weird_mod:invisible_weird_helmet": { next: "weird_mod:weird_helmet", cloaked: false, label: "Weird Helmet" },
+  "weird_mod:weird_chestplate": { next: "weird_mod:invisible_weird_chestplate", cloaked: true, label: "Weird Chestplate" },
+  "weird_mod:invisible_weird_chestplate": { next: "weird_mod:weird_chestplate", cloaked: false, label: "Weird Chestplate" },
+  "weird_mod:weird_leggings": { next: "weird_mod:invisible_weird_leggings", cloaked: true, label: "Weird Leggings" },
+  "weird_mod:invisible_weird_leggings": { next: "weird_mod:weird_leggings", cloaked: false, label: "Weird Leggings" },
+  "weird_mod:weird_boots": { next: "weird_mod:invisible_weird_boots", cloaked: true, label: "Weird Boots" },
+  "weird_mod:invisible_weird_boots": { next: "weird_mod:weird_boots", cloaked: false, label: "Weird Boots" },
+  "weird_mod:jetpack": { next: "weird_mod:invisible_jetpack", cloaked: true, label: "Jetpack" },
+  "weird_mod:invisible_jetpack": { next: "weird_mod:jetpack", cloaked: false, label: "Jetpack" },
+  "weird_mod:warden_gloves": { next: "weird_mod:cloaked_warden_gloves", cloaked: true, label: "Warden Gloves charge particles" },
+  "weird_mod:cloaked_warden_gloves": { next: "weird_mod:warden_gloves", cloaked: false, label: "Warden Gloves charge particles" },
+  "weird_mod:blaze_gauntlets": { next: "weird_mod:cloaked_blaze_gauntlets", cloaked: true, label: "Blaze Gauntlets charge particles" },
+  "weird_mod:cloaked_blaze_gauntlets": { next: "weird_mod:blaze_gauntlets", cloaked: false, label: "Blaze Gauntlets charge particles" },
+};
 const jetpackStates = new Map();
 const hyperStates = new Map();
 let activeSkySpin = null;
@@ -2062,7 +2083,7 @@ function performGolemSneezeYeet(golem, primaryTarget, power) {
   const dim = golem.dimension;
   const pos = golem.location;
   safePlaySound(dim, "mob.panda.sneeze", pos, { volume: 1.2, pitch: 0.9 });
-  safePlaySound(dim, "mob.slime.big", pos, { volume: 0.9, pitch: 1.15 });
+  safePlaySound(dim, "block.copper_bulb.turn_on", pos, { volume: 0.9, pitch: 1.15 });
   safePlaySound(dim, "mob.irongolem.throw", pos, { volume: 0.85, pitch: 1.2 });
 
   spawnParticleBurst(dim, "minecraft:basic_smoke_particle", { x: pos.x, y: pos.y + 1.5, z: pos.z }, 6, 1.2, 0.5, 1.2);
@@ -2121,7 +2142,7 @@ function performGolemBubbleFloat(golem, primaryTarget, power) {
   const dim = golem.dimension;
   const pos = golem.location;
   safePlaySound(dim, "bubble.pop", pos, { volume: 1.15, pitch: 1.15 });
-  safePlaySound(dim, "mob.slime.jump", pos, { volume: 0.9, pitch: 1.25 });
+  safePlaySound(dim, "mob.irongolem.walk", pos, { volume: 0.9, pitch: 1.15 });
   safePlaySound(dim, "mob.allay.ambient", pos, { volume: 0.95, pitch: 1.3 });
 
   applySafeKnockback(golem, 0, 0, 0, 0.42);
@@ -2613,12 +2634,32 @@ function ensurePilotHasLaserRemote(player) {
 // ---------------------------------------------------------------------------
 // Warden Gloves (Charge-Up Piercing Sonic Boom)
 // ---------------------------------------------------------------------------
+function isWardenGlovesId(typeId) {
+  return typeId === "weird_mod:warden_gloves" || typeId === "weird_mod:cloaked_warden_gloves";
+}
+
+function isBlazeGauntletsId(typeId) {
+  return typeId === "weird_mod:blaze_gauntlets" || typeId === "weird_mod:cloaked_blaze_gauntlets";
+}
+
 function isHoldingWardenGloves(player) {
   const held = getMainHandItem(player);
-  if (held?.typeId === "weird_mod:warden_gloves") return true;
+  if (isWardenGlovesId(held?.typeId)) return true;
   try {
     const eq = player.getComponent(EntityComponentTypes.Equippable);
-    return eq?.getEquipment(EquipmentSlot.Offhand)?.typeId === "weird_mod:warden_gloves";
+    return isWardenGlovesId(eq?.getEquipment(EquipmentSlot.Offhand)?.typeId);
+  } catch {
+    return false;
+  }
+}
+
+function hasCloakedWardenGloves(player) {
+  const held = getMainHandItem(player);
+  if (held?.typeId === "weird_mod:cloaked_warden_gloves") return true;
+  if (held?.typeId === "weird_mod:warden_gloves") return false;
+  try {
+    const eq = player.getComponent(EntityComponentTypes.Equippable);
+    return eq?.getEquipment(EquipmentSlot.Offhand)?.typeId === "weird_mod:cloaked_warden_gloves";
   } catch {
     return false;
   }
@@ -2627,6 +2668,7 @@ function isHoldingWardenGloves(player) {
 function fireWardenSonicBoom(player, powerScale) {
   if (!isValidEntity(player) || !(player instanceof Player)) return;
   const dim = player.dimension;
+  const ridingGolem = getRidingGolem(player);
   const start = addVec(player.getHeadLocation(), { x: 0, y: -0.25, z: 0 });
   const dir = normalizeVec(player.getViewDirection());
   const range = getConfig("warden_range") * (0.55 + 0.45 * powerScale);
@@ -2661,6 +2703,7 @@ function fireWardenSonicBoom(player, powerScale) {
     excludeTypes: NON_COMBAT_TYPES,
   })) {
     if (!isValidEntity(t) || t.id === player.id) continue;
+    if (ridingGolem && t.id === ridingGolem.id) continue;
     if (t instanceof Player) {
       const gm = t.getGameMode();
       if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
@@ -2683,7 +2726,9 @@ function fireWardenSonicBoom(player, powerScale) {
   }
 
   // Gentle sonic recoil
-  applySafeKnockback(player, -dir.x, -dir.z, 0.25, 0.08);
+  if (!ridingGolem) {
+    applySafeKnockback(player, -dir.x, -dir.z, 0.25, 0.08);
+  }
   player.onScreenDisplay.setActionBar(hits > 0 ? `§bSONIC BOOM! Hit ${hits}!` : "§bSONIC BOOM!");
   setPlayerCooldown(player.id, "warden_gloves", getConfig("warden_cooldown"));
 }
@@ -2732,25 +2777,27 @@ function tickWardenChargers() {
     const elapsed = system.currentTick - state.startTick;
     const frac = Math.min(1.0, elapsed / chargeTicks);
     const dim = player.dimension;
-    const dir = normalizeVec(player.getViewDirection());
-    const center = addVec(addVec(player.getHeadLocation(), scaleVec(dir, 0.85)), { x: 0, y: -0.25, z: 0 });
-    const { right, up } = getOrthoBasis(dir);
-    const orbitR = 1.1 - 0.78 * frac;
-    const ang = elapsed * 0.65;
-    for (let i = 0; i < 2; i++) {
-      const th = ang + i * Math.PI;
-      const p = addVec(center, addVec(scaleVec(right, Math.cos(th) * orbitR), scaleVec(up, Math.sin(th) * orbitR)));
-      if (i === 0) {
-        spawnColorDust(dim, p, 0.15, 1.0, 0.95, 0.2, 1);
-      } else {
-        spawnColorDust(dim, p, 0.05, 0.6, 0.65, 0.18, 1);
+    if (!hasCloakedWardenGloves(player)) {
+      const dir = normalizeVec(player.getViewDirection());
+      const center = addVec(addVec(player.getHeadLocation(), scaleVec(dir, 0.85)), { x: 0, y: -0.25, z: 0 });
+      const { right, up } = getOrthoBasis(dir);
+      const orbitR = 1.1 - 0.78 * frac;
+      const ang = elapsed * 0.65;
+      for (let i = 0; i < 2; i++) {
+        const th = ang + i * Math.PI;
+        const p = addVec(center, addVec(scaleVec(right, Math.cos(th) * orbitR), scaleVec(up, Math.sin(th) * orbitR)));
+        if (i === 0) {
+          spawnColorDust(dim, p, 0.15, 1.0, 0.95, 0.2, 1);
+        } else {
+          spawnColorDust(dim, p, 0.05, 0.6, 0.65, 0.18, 1);
+        }
+        if (elapsed % 2 === 0) {
+          spawnColorDust(dim, p, 0.12, 1.0, 0.92, 0.18, 1);
+        }
       }
-      if (elapsed % 2 === 0) {
-        spawnColorDust(dim, p, 0.12, 1.0, 0.92, 0.18, 1);
+      if (elapsed % 3 === 0) {
+        spawnColorBurst(dim, center, 0.15, 1.0, 0.95, 0.18, 3, 0.2);
       }
-    }
-    if (elapsed % 3 === 0) {
-      spawnColorBurst(dim, center, 0.15, 1.0, 0.95, 0.18, 3, 0.2);
     }
     if (elapsed > 0 && elapsed % 6 === 0) {
       safePlaySound(dim, "mob.warden.heartbeat", player.location, { volume: 0.7, pitch: 1.0 + 0.55 * frac });
@@ -2765,12 +2812,165 @@ function tickWardenChargers() {
 }
 
 // ---------------------------------------------------------------------------
+// Blaze Gauntlets (Charge-Up 3x Fire Charge Volley)
+// ---------------------------------------------------------------------------
+const BLAZE_BURST_GAP_TICKS = 4;
+
+function isHoldingBlazeGauntlets(player) {
+  const held = getMainHandItem(player);
+  if (isBlazeGauntletsId(held?.typeId)) return true;
+  try {
+    const eq = player.getComponent(EntityComponentTypes.Equippable);
+    return isBlazeGauntletsId(eq?.getEquipment(EquipmentSlot.Offhand)?.typeId);
+  } catch {
+    return false;
+  }
+}
+
+function hasCloakedBlazeGauntlets(player) {
+  const held = getMainHandItem(player);
+  if (held?.typeId === "weird_mod:cloaked_blaze_gauntlets") return true;
+  if (held?.typeId === "weird_mod:blaze_gauntlets") return false;
+  try {
+    const eq = player.getComponent(EntityComponentTypes.Equippable);
+    return eq?.getEquipment(EquipmentSlot.Offhand)?.typeId === "weird_mod:cloaked_blaze_gauntlets";
+  } catch {
+    return false;
+  }
+}
+
+function fireBlazeVolleyShot(player, shotIndex, burstCount) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  const dim = player.dimension;
+  const dir = normalizeVec(player.getViewDirection());
+  const { right, up } = getOrthoBasis(dir);
+  const side = shotIndex % 2 === 0 ? 0.30 : -0.30;
+  const forwardDist = getRidingGolem(player) ? 1.35 : 0.85;
+  const eye = player.getHeadLocation();
+  const muzzle = addVec(
+    addVec(addVec(eye, scaleVec(dir, forwardDist)), scaleVec(right, side)),
+    { x: 0, y: -0.18, z: 0 }
+  );
+  const targetPoint = addVec(eye, scaleVec(dir, 24.0));
+  let shotDir = normalizeVec(subVec(targetPoint, muzzle));
+  if (burstCount > 3) {
+    const spreadX = (Math.random() - 0.5) * 0.055;
+    const spreadY = (Math.random() - 0.5) * 0.04;
+    shotDir = normalizeVec(addVec(addVec(shotDir, scaleVec(right, spreadX)), scaleVec(up, spreadY)));
+  }
+
+  const speed = getConfig("blaze_speed");
+  try {
+    const fb = dim.spawnEntity("minecraft:small_fireball", muzzle);
+    const proj = fb.getComponent(EntityComponentTypes.Projectile);
+    if (proj) {
+      proj.owner = player;
+      proj.shoot(scaleVec(shotDir, speed), { uncertainty: 0 });
+    }
+  } catch {}
+
+  safeSpawnParticle(dim, "minecraft:basic_flame_particle", muzzle);
+  spawnColorBurst(dim, muzzle, 1.0, 0.35, 0.0, 0.2, 4, 0.16);
+  safePlaySound(dim, "mob.blaze.shoot", player.location, { volume: 0.95, pitch: 1.05 + 0.08 * (shotIndex % 3) });
+  player.onScreenDisplay.setActionBar(`§6🔥 BLAZE VOLLEY! (${shotIndex + 1}/${burstCount})`);
+}
+
+function startBlazeCharge(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  if (player.getGameMode() === GameMode.Spectator) return;
+  if (getPlayerCooldown(player.id, "blaze_gauntlets")) return;
+
+  if (activeBlazeChargers.has(player.id)) return;
+  activeBlazeChargers.set(player.id, { player, startTick: system.currentTick, shotsFired: 0 });
+  safePlaySound(player.dimension, "mob.blaze.ambient", player.location, { volume: 0.75, pitch: 1.25 });
+  safePlaySound(player.dimension, "fire.fire", player.location, { volume: 0.65, pitch: 1.35 });
+}
+
+function releaseBlazeCharge(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  const state = activeBlazeChargers.get(player.id);
+  if (!state) return;
+  activeBlazeChargers.delete(player.id);
+
+  if (state.shotsFired > 0) {
+    if (!getPlayerCooldown(player.id, "blaze_gauntlets")) {
+      setPlayerCooldown(player.id, "blaze_gauntlets", getConfig("blaze_cooldown"));
+    }
+  } else {
+    player.onScreenDisplay.setActionBar(`§6Hold use to blast ${getConfig("blaze_burst_count")} Fire Charges!`);
+  }
+}
+
+function tickBlazeChargers() {
+  if (activeBlazeChargers.size === 0) return;
+  for (const [playerId, state] of activeBlazeChargers.entries()) {
+    const player = state.player;
+    if (!isValidEntity(player) || !(player instanceof Player) || !isHoldingBlazeGauntlets(player)) {
+      if (state.shotsFired > 0 && isValidEntity(player)) {
+        setPlayerCooldown(player.id, "blaze_gauntlets", getConfig("blaze_cooldown"));
+      }
+      activeBlazeChargers.delete(playerId);
+      continue;
+    }
+
+    const chargeTicks = Math.max(1, getConfig("blaze_charge_ticks"));
+    const burstCount = Math.max(1, getConfig("blaze_burst_count"));
+    const elapsed = system.currentTick - state.startTick;
+    const dim = player.dimension;
+
+    if (elapsed < chargeTicks) {
+      const frac = Math.min(1.0, elapsed / chargeTicks);
+      if (!hasCloakedBlazeGauntlets(player)) {
+        const dir = normalizeVec(player.getViewDirection());
+        const center = addVec(addVec(player.getHeadLocation(), scaleVec(dir, 0.85)), { x: 0, y: -0.2, z: 0 });
+        const { right, up } = getOrthoBasis(dir);
+        const orbitR = 0.72 - 0.35 * frac;
+        const ang = elapsed * 0.9;
+        for (let i = 0; i < 2; i++) {
+          const th = ang + i * Math.PI;
+          const p = addVec(center, addVec(scaleVec(right, Math.cos(th) * orbitR), scaleVec(up, Math.sin(th) * orbitR)));
+          if (i === 0) {
+            spawnColorDust(dim, p, 1.0, 0.35, 0.0, 0.22, 1);
+          } else {
+            spawnColorDust(dim, p, 1.0, 0.86, 0.37, 0.2, 1);
+          }
+          safeSpawnParticle(dim, "minecraft:basic_flame_particle", p);
+        }
+        if (elapsed % 2 === 0) {
+          safeSpawnParticle(dim, "minecraft:basic_smoke_particle", center);
+        }
+      }
+      if (elapsed > 0 && elapsed % 6 === 0) {
+        safePlaySound(dim, "fire.fire", player.location, { volume: 0.55, pitch: 1.0 + 0.55 * frac });
+      }
+      const filled = Math.round(frac * 8);
+      player.onScreenDisplay.setActionBar(`§6🔥 Heating Blaze Volley [${"█".repeat(filled)}${"░".repeat(8 - filled)}]`);
+      continue;
+    }
+
+    const burstOffset = elapsed - chargeTicks;
+    if (burstOffset % BLAZE_BURST_GAP_TICKS !== 0) continue;
+
+    const shotIndex = Math.floor(burstOffset / BLAZE_BURST_GAP_TICKS);
+    if (shotIndex < burstCount) {
+      fireBlazeVolleyShot(player, shotIndex, burstCount);
+      state.shotsFired = shotIndex + 1;
+    }
+    if (shotIndex + 1 >= burstCount) {
+      activeBlazeChargers.delete(playerId);
+      setPlayerCooldown(player.id, "blaze_gauntlets", getConfig("blaze_cooldown"));
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Jetpack (Ultra-Speed Twin-Thruster Flight + Level Hyper-Turbo)
 // ---------------------------------------------------------------------------
 function isWearingJetpack(player) {
   try {
     const eq = player.getComponent(EntityComponentTypes.Equippable);
-    return eq?.getEquipment(EquipmentSlot.Chest)?.typeId === "weird_mod:jetpack";
+    const id = eq?.getEquipment(EquipmentSlot.Chest)?.typeId;
+    return id === "weird_mod:jetpack" || id === "weird_mod:invisible_jetpack";
   } catch {
     return false;
   }
@@ -3709,12 +3909,40 @@ function tickHyperCreepers(onlinePlayerInfos, activeDimensions) {
   }
 }
 
+function toggleCloakHeldItem(player) {
+  if (!isValidEntity(player) || !(player instanceof Player)) return;
+  try {
+    const eq = player.getComponent(EntityComponentTypes.Equippable);
+    const slot = eq?.getEquipmentSlot(EquipmentSlot.Mainhand);
+    const held = slot?.getItem();
+    if (!held) {
+      player.sendMessage("§eHold Weird Armor, a Jetpack, Warden Gloves, or Blaze Gauntlets to toggle Glass Cloak!");
+      return;
+    }
+    const mapping = CLOAK_TOGGLE_MAP[held.typeId];
+    if (!mapping) {
+      player.sendMessage("§eHold Weird Armor, a Jetpack, Warden Gloves, or Blaze Gauntlets to toggle Glass Cloak!");
+      return;
+    }
+    const replacement = new ItemStack(mapping.next, held.amount);
+    if (held.nameTag) replacement.nameTag = held.nameTag;
+    const oldDur = held.getComponent(EntityComponentTypes.Durability);
+    const newDur = replacement.getComponent(EntityComponentTypes.Durability);
+    if (oldDur && newDur) {
+      newDur.damage = Math.min(newDur.maxDurability, oldDur.damage);
+    }
+    slot.setItem(replacement);
+    safePlaySound(player.dimension, "block.amethyst_block.chime", player.location, { volume: 0.9, pitch: mapping.cloaked ? 1.35 : 0.95 });
+    player.sendMessage(mapping.cloaked ? `§bGlass Cloak ON: ${mapping.label} hidden!` : `§aGlass Cloak OFF: ${mapping.label} visible!`);
+  } catch {}
+}
+
 // ---------------------------------------------------------------------------
 // Startup Registration: Custom Commands & Custom Item Components V2
 // ---------------------------------------------------------------------------
 system.beforeEvents.startup.subscribe((init) => {
   const cmdReg = init.customCommandRegistry;
-  cmdReg.registerEnum("weird_mod:action", ["set", "status", "reset", "stamp", "undo"]);
+  cmdReg.registerEnum("weird_mod:action", ["set", "status", "reset", "stamp", "undo", "cloak"]);
   cmdReg.registerEnum("weird_mod:setting", SETTING_KEYS);
 
   cmdReg.registerCommand(
@@ -3792,7 +4020,15 @@ system.beforeEvents.startup.subscribe((init) => {
         return { status: CustomCommandStatus.Success };
       }
 
-      return { status: CustomCommandStatus.Failure, message: "Usage: /weirdmod <set|status|reset|stamp|undo>" };
+      if (action === "cloak") {
+        if (!player) {
+          return { status: CustomCommandStatus.Failure, message: "Only players can toggle Glass Cloak!" };
+        }
+        system.run(() => toggleCloakHeldItem(player));
+        return { status: CustomCommandStatus.Success };
+      }
+
+      return { status: CustomCommandStatus.Failure, message: "Usage: /weirdmod <set|status|reset|stamp|undo|cloak>" };
     }
   );
 
@@ -3830,6 +4066,14 @@ system.beforeEvents.startup.subscribe((init) => {
     onUse(event) {
       if (event.source instanceof Player) {
         startWardenCharge(event.source);
+      }
+    },
+  });
+
+  items.registerCustomComponent("weird_mod:blaze_gauntlets_use", {
+    onUse(event) {
+      if (event.source instanceof Player) {
+        startBlazeCharge(event.source);
       }
     },
   });
@@ -4051,8 +4295,10 @@ world.afterEvents.itemStartUse.subscribe((event) => {
     triggerNerfUse(source, true);
   } else if (itemStack.typeId === "weird_mod:mech_laser_remote") {
     triggerMechLaserUse(source, true);
-  } else if (itemStack.typeId === "weird_mod:warden_gloves") {
+  } else if (isWardenGlovesId(itemStack.typeId)) {
     startWardenCharge(source);
+  } else if (isBlazeGauntletsId(itemStack.typeId)) {
+    startBlazeCharge(source);
   }
 });
 
@@ -4062,6 +4308,7 @@ function stopHeldItemLoops(player) {
     activeLaserPilots.delete(player.id);
     flushPendingGunAmmo(player);
     releaseWardenCharge(player);
+    releaseBlazeCharge(player);
   }
 }
 
@@ -4203,6 +4450,14 @@ world.afterEvents.entityHurt.subscribe((event) => {
     const state = getGolemState(hurtEntity);
     const hp = hurtEntity.getComponent(EntityComponentTypes.Health);
     if (hp) {
+      const pilot = getGolemPilot(hurtEntity);
+      if (pilot && damageSource.damagingEntity?.id === pilot.id && damage > 0 && hp.currentValue > 0) {
+        try {
+          hp.setCurrentValue(Math.min(hp.effectiveMax, hp.currentValue + damage));
+        } catch {}
+        updateGolemCrackiness(hurtEntity, state, hp);
+        return;
+      }
       const targetMaxHealth = getConfig("golem_health");
       if (Math.abs(targetMaxHealth - 120) > 0.5 && damage > 0 && hp.currentValue > 0) {
         if (targetMaxHealth > 120) {
@@ -4531,6 +4786,9 @@ system.runInterval(() => {
     for (const id of activeWardenChargers.keys()) {
       if (!onlineIds.has(id)) activeWardenChargers.delete(id);
     }
+    for (const id of activeBlazeChargers.keys()) {
+      if (!onlineIds.has(id)) activeBlazeChargers.delete(id);
+    }
     for (const id of hyperStates.keys()) {
       if (!knownHyperCreepers.has(id)) hyperStates.delete(id);
     }
@@ -4539,6 +4797,7 @@ system.runInterval(() => {
   tickRapidShooters();
   tickPendingGunSync();
   tickWardenChargers();
+  tickBlazeChargers();
   tickSkySpins();
   tickPrimedFireTnts();
   tickFireTntFireballs();

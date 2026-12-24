@@ -1,0 +1,22 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "weird_mod:cloaked_blaze_gauntlets",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/models/armor/weird_invisible",
+        "enchanted": "textures/models/armor/weird_invisible"
+      },
+      "geometry": {
+        "default": "geometry.weird_mod.warden_gloves"
+      },
+      "render_controllers": [
+        "controller.render.weird_mod.warden_gloves_hidden"
+      ]
+    }
+  }
+}

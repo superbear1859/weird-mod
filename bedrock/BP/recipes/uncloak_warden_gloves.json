@@ -1,0 +1,24 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "weird_mod:uncloak_warden_gloves"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "weird_mod:cloaked_warden_gloves"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "weird_mod:cloaked_warden_gloves"
+      }
+    ],
+    "result": {
+      "item": "weird_mod:warden_gloves"
+    }
+  }
+}
