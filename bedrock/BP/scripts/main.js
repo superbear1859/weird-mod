@@ -2471,10 +2471,70 @@ function safeGetBlock(dim, pos) {
   }
 }
 
-function trySummonWeirdGolem(block) {
+const CARDINAL_TO_YAW = {
+  south: 0,
+  west: 90,
+  north: 180,
+  east: -90,
+};
+
+function getPumpkinDirection(block) {
+  try {
+    const perm = block.permutation;
+    const cardinal = perm.getState("minecraft:cardinal_direction");
+    if (typeof cardinal === "string" && cardinal in CARDINAL_TO_YAW) {
+      return cardinal;
+    }
+    const legacy = perm.getState("direction");
+    if (legacy === 0) return "south";
+    if (legacy === 1) return "west";
+    if (legacy === 2) return "north";
+    if (legacy === 3) return "east";
+  } catch {}
+  return undefined;
+}
+
+function computeWeirdGolemYaw(body, arm, centerPos, pumpkinDir, player) {
+  const px = isValidEntity(player) ? player.location.x : undefined;
+  const pz = isValidEntity(player) ? player.location.z : undefined;
+  const cx = centerPos.x + 0.5;
+  const cz = centerPos.z + 0.5;
+
+  // Arms along East-West (X) -> golem chest faces South (0) or North (180)
+  if (arm.x !== 0) {
+    if (pumpkinDir === "south") return 0;
+    if (pumpkinDir === "north") return 180;
+    if (pz !== undefined) return pz >= cz ? 0 : 180;
+    return body.z > 0 ? 180 : 0;
+  }
+
+  // Arms along North-South (Z) -> golem chest faces East (-90) or West (90)
+  if (arm.z !== 0) {
+    if (pumpkinDir === "east") return -90;
+    if (pumpkinDir === "west") return 90;
+    if (px !== undefined) return px >= cx ? -90 : 90;
+    return body.x > 0 ? 90 : -90;
+  }
+
+  // Sideways on a wall (arms vertical)
+  if (pumpkinDir && pumpkinDir in CARDINAL_TO_YAW) {
+    return CARDINAL_TO_YAW[pumpkinDir];
+  }
+  if (px !== undefined && pz !== undefined) {
+    const dx = px - cx;
+    const dz = pz - cz;
+    if (Math.abs(dx) >= Math.abs(dz)) return dx >= 0 ? -90 : 90;
+    return dz >= 0 ? 0 : 180;
+  }
+  if (body.x !== 0) return body.x > 0 ? 90 : -90;
+  return body.z > 0 ? 180 : 0;
+}
+
+function trySummonWeirdGolem(block, player) {
   if (!block || !WEIRD_GOLEM_HEAD_IDS.has(block.typeId)) return false;
   const dim = block.dimension;
   const { x, y, z } = block.location;
+  const pumpkinDir = getPumpkinDirection(block);
 
   for (const [body, arm] of WEIRD_GOLEM_ORIENTATIONS) {
     const centerPos = { x: x + body.x, y: y + body.y, z: z + body.z };
@@ -2493,6 +2553,8 @@ function trySummonWeirdGolem(block) {
     if (!COPPER_BULB_IDS.has(arm1.typeId) || !COPPER_BULB_IDS.has(arm2.typeId)) continue;
 
     try {
+      const yaw = computeWeirdGolemYaw(body, arm, centerPos, pumpkinDir, player);
+
       block.setType("minecraft:air");
       center.setType("minecraft:air");
       base.setType("minecraft:air");
@@ -2503,6 +2565,10 @@ function trySummonWeirdGolem(block) {
       const spawnPos = { x: centerPos.x + 0.5, y: minY + 0.05, z: centerPos.z + 0.5 };
       const spawned = dim.spawnEntity("weird_mod:weird_golem", spawnPos);
       if (isValidEntity(spawned)) {
+        try {
+          spawned.teleport(spawnPos, { rotation: { x: 0, y: yaw } });
+          spawned.setRotation({ x: 0, y: yaw });
+        } catch {}
         knownGolems.set(spawned.id, spawned);
       }
       safePlaySound(dim, "block.copper_bulb.turn_on", spawnPos, { volume: 1.0, pitch: 1.2 });
@@ -2517,14 +2583,14 @@ function trySummonWeirdGolem(block) {
   return false;
 }
 
-function trySummonWeirdGolemNearCopperBulb(bulbBlock) {
+function trySummonWeirdGolemNearCopperBulb(bulbBlock, player) {
   if (!bulbBlock || !COPPER_BULB_IDS.has(bulbBlock.typeId)) return false;
   const dim = bulbBlock.dimension;
   const { x, y, z } = bulbBlock.location;
   for (const off of COPPER_BULB_TO_HEAD_OFFSETS) {
     const candidate = safeGetBlock(dim, { x: x + off.x, y: y + off.y, z: z + off.z });
     if (candidate && WEIRD_GOLEM_HEAD_IDS.has(candidate.typeId)) {
-      if (trySummonWeirdGolem(candidate)) return true;
+      if (trySummonWeirdGolem(candidate, player)) return true;
     }
   }
   return false;
@@ -4258,11 +4324,11 @@ world.afterEvents.projectileHitBlock.subscribe((event) => {
 world.afterEvents.playerPlaceBlock.subscribe((event) => {
   const typeId = event.block.typeId;
   if (WEIRD_GOLEM_HEAD_IDS.has(typeId)) {
-    trySummonWeirdGolem(event.block);
+    trySummonWeirdGolem(event.block, event.player);
     return;
   }
   if (COPPER_BULB_IDS.has(typeId)) {
-    trySummonWeirdGolemNearCopperBulb(event.block);
+    trySummonWeirdGolemNearCopperBulb(event.block, event.player);
     return;
   }
   if (typeId === "weird_mod:fire_tnt") {
@@ -4284,13 +4350,14 @@ world.afterEvents.playerInteractWithBlock.subscribe((event) => {
   if (WEIRD_GOLEM_HEAD_IDS.has(typeId) || COPPER_BULB_IDS.has(typeId) || itemId === "minecraft:shears") {
     const dim = block.dimension;
     const loc = { x: block.location.x, y: block.location.y, z: block.location.z };
+    const player = event.player;
     system.run(() => {
       const b = safeGetBlock(dim, loc);
       if (!b) return;
       if (WEIRD_GOLEM_HEAD_IDS.has(b.typeId)) {
-        trySummonWeirdGolem(b);
+        trySummonWeirdGolem(b, player);
       } else if (COPPER_BULB_IDS.has(b.typeId)) {
-        trySummonWeirdGolemNearCopperBulb(b);
+        trySummonWeirdGolemNearCopperBulb(b, player);
       }
     });
   }
