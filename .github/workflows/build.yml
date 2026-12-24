@@ -373,6 +373,13 @@ jobs:
                 fi
               fi
 
+              if [ \"\$(sudo docker inspect -f '{{.State.Running}}' weird-mod-java 2>/dev/null || true)\" = \"true\" ]; then
+                sudo docker exec weird-mod-java rcon-cli 'say [Weird Mod] Updating mod - server restarting in 10 seconds!' >/dev/null 2>&1 || true
+                sleep 5
+                sudo docker exec weird-mod-java rcon-cli 'say [Weird Mod] Server restarting in 5 seconds...' >/dev/null 2>&1 || true
+                sleep 5
+              fi
+
               sudo docker compose -f "\$COMPOSE_FILE" up -d --force-recreate"
           echo "Deployed ${JAR_NAME} (Minecraft ${MC_VERSION}) to GCP VM ${VM_NAME}!"
 
@@ -423,24 +430,111 @@ jobs:
         run: |
           if [ "$SYNC_ONLY" = "true" ]; then
             echo "deploy_packs=false" >> "$GITHUB_OUTPUT"
+            echo "deploy_mode=none" >> "$GITHUB_OUTPUT"
             echo "sync_access=true" >> "$GITHUB_OUTPUT"
             echo "Allowlist/OP sync-only mode — skipping Bedrock pack deploy and restart."
             exit 0
           fi
           if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
             echo "deploy_packs=true" >> "$GITHUB_OUTPUT"
+            echo "deploy_mode=full" >> "$GITHUB_OUTPUT"
             echo "sync_access=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          CHANGED="$(gh api "repos/${REPO}/compare/${BEFORE_SHA}...${AFTER_SHA}" --jq '.files[].filename')"
-          if printf '%s\n' "$CHANGED" | grep -q '^bedrock/'; then
-            echo "deploy_packs=true" >> "$GITHUB_OUTPUT"
-            echo "sync_access=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "deploy_packs=false" >> "$GITHUB_OUTPUT"
-            echo "sync_access=false" >> "$GITHUB_OUTPUT"
-            echo "No changes under bedrock/ — skipping live Bedrock server deploy."
-          fi
+
+          python3 - <<'PY'
+          import base64, json, os, re, subprocess
+
+          repo = os.environ["REPO"]
+          before_sha = os.environ["BEFORE_SHA"]
+          after_sha = os.environ["AFTER_SHA"]
+          out_path = os.environ["GITHUB_OUTPUT"]
+
+          def write_out(deploy_packs, deploy_mode, sync_access):
+              with open(out_path, "a", encoding="utf-8") as f:
+                  f.write(f"deploy_packs={deploy_packs}\n")
+                  f.write(f"deploy_mode={deploy_mode}\n")
+                  f.write(f"sync_access={sync_access}\n")
+
+          def gh_json(endpoint):
+              res = subprocess.run(["gh", "api", endpoint], capture_output=True, text=True, check=True)
+              return json.loads(res.stdout)
+
+          compare = gh_json(f"repos/{repo}/compare/{before_sha}...{after_sha}")
+          files = compare.get("files", [])
+          server_files = [
+              f for f in files
+              if f["filename"].startswith(("bedrock/BP/", "bedrock/RP/"))
+          ]
+
+          if not server_files:
+              print("No changes under bedrock/BP/ or bedrock/RP/ — skipping live Bedrock server deploy.")
+              write_out("false", "none", "false")
+              raise SystemExit(0)
+
+          def strip_version_fields(obj):
+              if isinstance(obj, dict):
+                  return {k: strip_version_fields(v) for k, v in obj.items() if k not in ("name", "version")}
+              if isinstance(obj, list):
+                  return [strip_version_fields(x) for x in obj]
+              return obj
+
+          def manifest_only_version_bump(path):
+              try:
+                  old_data = gh_json(f"repos/{repo}/contents/{path}?ref={before_sha}")
+                  new_data = gh_json(f"repos/{repo}/contents/{path}?ref={after_sha}")
+                  old_json = json.loads(base64.b64decode(old_data["content"]).decode("utf-8"))
+                  new_json = json.loads(base64.b64decode(new_data["content"]).decode("utf-8"))
+                  return strip_version_fields(old_json) == strip_version_fields(new_json)
+              except Exception:
+                  return False
+
+          def script_needs_restart(file_entry):
+              patch = file_entry.get("patch")
+              if not patch:
+                  return True
+              added_cfg_keys = set()
+              removed_cfg_keys = set()
+              for line in patch.splitlines():
+                  if not line or line.startswith(("+++", "---")):
+                      continue
+                  sign = line[0]
+                  if sign not in ("+", "-"):
+                      continue
+                  body = line[1:]
+                  if re.search(r"\b(registerCustomComponent|registerCommand|registerEnum)\b", body):
+                      return True
+                  m = re.match(r"^\s{2}([a-z][a-z0-9_]*):\s*\{\s*default:", body)
+                  if m:
+                      (added_cfg_keys if sign == "+" else removed_cfg_keys).add(m.group(1))
+              return added_cfg_keys != removed_cfg_keys
+
+          has_script = False
+          can_hot_reload = True
+          reasons = []
+
+          for f in server_files:
+              name = f["filename"]
+              if name.startswith("bedrock/BP/scripts/"):
+                  has_script = True
+                  if script_needs_restart(f):
+                      can_hot_reload = False
+                      reasons.append(f"startup/command registration changed in {name}")
+              elif name in ("bedrock/BP/manifest.json", "bedrock/RP/manifest.json"):
+                  if not manifest_only_version_bump(name):
+                      can_hot_reload = False
+                      reasons.append(f"non-version manifest change in {name}")
+              else:
+                  can_hot_reload = False
+                  reasons.append(f"non-script asset changed: {name}")
+
+          if has_script and can_hot_reload:
+              print("Script-only Bedrock change detected — using zero-restart hot reload!")
+              write_out("true", "scripts_only", "true")
+          else:
+              print("Full Bedrock deploy required (" + (", ".join(reasons) or "no script changes") + ").")
+              write_out("true", "full", "true")
+          PY
 
       - name: Authenticate to Google Cloud (WIF)
         if: steps.check.outputs.configured == 'true' && (steps.changes.outputs.deploy_packs == 'true' || steps.changes.outputs.sync_access == 'true')
@@ -609,12 +703,13 @@ jobs:
           name: weird-mod-bedrock
           path: dist-bedrock
 
-      - name: Upload Bedrock BP/RP via IAP & restart Bedrock container
+      - name: Upload Bedrock add-on via IAP (hot-reload scripts or restart)
         if: steps.check.outputs.configured == 'true' && steps.changes.outputs.deploy_packs == 'true' && steps.vm.outputs.running == 'true'
         env:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
           VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          DEPLOY_MODE: ${{ steps.changes.outputs.deploy_mode }}
         run: |
           set -euo pipefail
           MCADDON_PATH="dist-bedrock/WeirdMod.mcaddon"
@@ -623,7 +718,11 @@ jobs:
             exit 1
           fi
 
-          echo "Uploading WeirdMod.mcaddon to ${VM_NAME} via IAP..."
+          if [ "$DEPLOY_MODE" != "scripts_only" ] && [ "$DEPLOY_MODE" != "full" ]; then
+            DEPLOY_MODE="full"
+          fi
+
+          echo "Uploading WeirdMod.mcaddon to ${VM_NAME} via IAP (mode=${DEPLOY_MODE})..."
           gcloud compute scp "$MCADDON_PATH" "${VM_NAME}:/tmp/WeirdMod.mcaddon" \
             --project="$PROJECT_ID" \
             --zone="$ZONE" \
@@ -632,8 +731,9 @@ jobs:
             --quiet
 
           REMOTE_B64="$(base64 -w0 <<'PY'
-          import json, os, shutil, subprocess, sys, tempfile, zipfile
+          import json, os, shutil, subprocess, sys, tempfile, time, zipfile
 
+          deploy_mode = os.environ.get("DEPLOY_MODE", "full")
           compose = "/opt/weird-mod-bedrock/docker-compose.yml"
           if not os.path.exists(compose):
               print("Bedrock server not provisioned on VM (/opt/weird-mod-bedrock/docker-compose.yml missing) — skipping.")
@@ -646,10 +746,48 @@ jobs:
           rp_dest = os.path.join(data_dir, "resource_packs", "weird_mod_rp")
           world_dir = os.path.join(data_dir, "worlds", "Bedrock level")
 
+          def is_running():
+              st = subprocess.run(
+                  ["docker", "inspect", "-f", "{{.State.Running}}", "weird-mod-bedrock"],
+                  capture_output=True, text=True,
+              )
+              return st.returncode == 0 and st.stdout.strip() == "true"
+
+          def send_cmd(cmd):
+              return subprocess.run(
+                  ["docker", "exec", "weird-mod-bedrock", "send-command", cmd],
+                  capture_output=True, text=True,
+              )
+
           with tempfile.TemporaryDirectory() as tmp:
               with zipfile.ZipFile("/tmp/WeirdMod.mcaddon", "r") as zf:
                   zf.extractall(tmp)
               os.remove("/tmp/WeirdMod.mcaddon")
+
+              bp_scripts_src = os.path.join(tmp, "BP", "scripts")
+              bp_scripts_dest = os.path.join(bp_dest, "scripts")
+
+              if (
+                  deploy_mode == "scripts_only"
+                  and is_running()
+                  and os.path.isdir(bp_scripts_src)
+                  and os.path.isdir(bp_scripts_dest)
+              ):
+                  shutil.rmtree(bp_scripts_dest, ignore_errors=True)
+                  shutil.copytree(bp_scripts_src, bp_scripts_dest)
+                  res = send_cmd("reload")
+                  if res.returncode == 0:
+                      time.sleep(1)
+                      send_cmd("say [Weird Mod] Updated live! No restart needed.")
+                      print("Hot-reloaded Bedrock scripts live without restarting weird-mod-bedrock!")
+                      sys.exit(0)
+                  print(f"Live script reload failed (exit {res.returncode}); falling back to full restart deploy...")
+
+              if is_running():
+                  send_cmd("say [Weird Mod] Updating add-on - server restarting in 10 seconds!")
+                  time.sleep(5)
+                  send_cmd("say [Weird Mod] Server restarting in 5 seconds...")
+                  time.sleep(5)
 
               os.makedirs(os.path.dirname(bp_dest), exist_ok=True)
               os.makedirs(os.path.dirname(rp_dest), exist_ok=True)
@@ -684,7 +822,7 @@ jobs:
             --tunnel-through-iap \
             --ssh-key-expire-after=10m \
             --quiet \
-            --command="sudo python3 -c \"import base64; exec(base64.b64decode('${REMOTE_B64}').decode())\""
+            --command="sudo env DEPLOY_MODE='${DEPLOY_MODE}' python3 -c \"import base64; exec(base64.b64decode('${REMOTE_B64}').decode())\""
 
   publish-release:
     name: Publish Latest GitHub Release (Java + Bedrock)
