@@ -419,6 +419,25 @@ jobs:
               ' 2>/dev/null || echo 'unavailable')"
           fi
 
+          IP_TYPE="none"
+          RESERVED_IPS=""
+          if [ -n "$EXTERNAL_IP" ]; then
+            MATCHING_ADDR="$(gcloud compute addresses list \
+              --project="$PROJECT_ID" \
+              --filter="address=${EXTERNAL_IP}" \
+              --format='value(name,region,status)' 2>/dev/null || true)"
+            if [ -n "$MATCHING_ADDR" ]; then
+              IP_TYPE="STATIC / RESERVED (${MATCHING_ADDR})"
+            else
+              IP_TYPE="Ephemeral (free)"
+            fi
+          fi
+          if [ "$ACTION" = "status" ]; then
+            RESERVED_IPS="$(gcloud compute addresses list \
+              --project="$PROJECT_ID" \
+              --format='table(name,address,addressType,region,status,users)' 2>/dev/null || true)"
+          fi
+
           {
             echo "## Weird Mod Server Power (${ACTION})"
             echo ""
@@ -426,7 +445,7 @@ jobs:
             echo "| :--- | :--- |"
             echo "| **VM** | \`${VM_NAME}\` (${ZONE}) |"
             echo "| **VM Status** | **${STATUS}** |"
-            echo "| **External IP** | \`${EXTERNAL_IP:-none (stopped)}\` |"
+            echo "| **External IP** | \`${EXTERNAL_IP:-none (stopped)}\` (${IP_TYPE}) |"
             if [ "$DNS_CONFIGURED" = "true" ]; then
               echo "| **Cloud DNS A Record** | \`${DNS_IP}\` (TTL ${DNS_TTL}s${DNS_RESULT:+, ${DNS_RESULT}}) |"
             else
@@ -445,7 +464,11 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "VM Status: ${STATUS} | External IP: ${EXTERNAL_IP:-none} | Cloud DNS IP: ${DNS_IP}"
+          echo "VM Status: ${STATUS} | External IP: ${EXTERNAL_IP:-none} (${IP_TYPE}) | Cloud DNS IP: ${DNS_IP}"
+          if [ -n "$RESERVED_IPS" ]; then
+            echo "=== RESERVED GCP ADDRESSES ==="
+            printf '%s\n' "$RESERVED_IPS"
+          fi
           if [ -n "$SERVICES_STATUS" ]; then
             printf '%s\n' "$SERVICES_STATUS"
           fi
