@@ -71,7 +71,7 @@
           "*": false
         },
         {
-          "rightItem": "!v.wg_in_golem && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets')"
+          "rightItem": "!v.wg_in_golem && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets') && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:nerf_gun')"
         },
         {
           "leftItem": "!v.wg_in_golem && !query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:warden_gloves') && !query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:blaze_gauntlets')"

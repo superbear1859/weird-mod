@@ -97,15 +97,10 @@
         "rightItem": {
           "position": [
             "(v.wg_in_golem ?? 0.0) ? 6.0 : 3.2",
-            "(v.wg_in_golem ?? 0.0) ? 2.0 : ((v.wg_nerf ?? 0.0) ? -7.0 : -2.5)",
+            "(v.wg_in_golem ?? 0.0) ? 2.0 : -2.5",
             "(v.wg_in_golem ?? 0.0) ? 3.0 : 0.0"
           ],
-          "rotation": [
-            "(v.wg_nerf ?? 0.0) ? (-53.0 - this) : 0.0",
-            "(v.wg_nerf ?? 0.0) ? (0.0 - this) : 0.0",
-            "(v.wg_nerf ?? 0.0) ? (0.0 - this) : 0.0"
-          ],
-          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets')) ? 0.001 : 1.0"
+          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets') || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:nerf_gun')) ? 0.001 : 1.0"
         },
         "leftItem": {
           "position": [

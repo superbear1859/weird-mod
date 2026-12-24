@@ -1,0 +1,39 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.weird_mod.nerf_gun_3d": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "variable.is_enchanted ? Material.enchanted : Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default",
+        "Texture.enchanted"
+      ],
+      "part_visibility": [
+        {
+          "*": "!query.is_riding_any_entity_of_type('weird_mod:weird_golem')"
+        }
+      ]
+    },
+    "controller.render.weird_mod.nerf_gun_screen_3d": {
+      "geometry": "Geometry.screen",
+      "materials": [
+        {
+          "*": "Material.screen"
+        }
+      ],
+      "textures": [
+        "Texture.screen"
+      ],
+      "ignore_lighting": true,
+      "part_visibility": [
+        {
+          "*": "!query.is_riding_any_entity_of_type('weird_mod:weird_golem')"
+        }
+      ]
+    }
+  }
+}

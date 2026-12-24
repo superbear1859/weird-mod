@@ -1,0 +1,41 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.weird_mod.nerf_gun.first_person": {
+      "loop": true,
+      "bones": {
+        "nerf_gun": {
+          "position": [
+            1.18,
+            0.35,
+            -1.33
+          ],
+          "rotation": [
+            70.22,
+            59.95,
+            -63.52
+          ],
+          "scale": 0.92
+        }
+      }
+    },
+    "animation.weird_mod.nerf_gun.third_person": {
+      "loop": true,
+      "bones": {
+        "nerf_gun": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            "(v.wg_nerf ?? 0.0) ? 85.0 : 0.0",
+            0.0,
+            0.0
+          ],
+          "scale": 1.0
+        }
+      }
+    }
+  }
+}
