@@ -1,0 +1,422 @@
+name: Server Power & DNS
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Power action for the Weird Mod GCP server'
+        type: choice
+        required: true
+        default: start
+        options:
+          - start
+          - stop
+          - status
+          - sync-dns
+      idle_shutdown_minutes:
+        description: 'Auto-shutdown after N minutes with 0 players (0 = disable, used on start)'
+        type: string
+        required: false
+        default: '30'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: weird-mod-server-power
+  cancel-in-progress: false
+
+jobs:
+  server-power:
+    name: Manage GCP Server (${{ inputs.action }})
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        if: inputs.action == 'start'
+        uses: actions/checkout@v4
+
+      - name: Validate configuration
+        id: cfg
+        env:
+          WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          DNS_ZONE: ${{ secrets.GCP_DNS_ZONE || vars.GCP_DNS_ZONE }}
+          DNS_RECORD: ${{ secrets.GCP_DNS_RECORD || vars.GCP_DNS_RECORD }}
+          DNS_TTL: ${{ secrets.GCP_DNS_TTL || vars.GCP_DNS_TTL }}
+          IDLE_MINUTES: ${{ inputs.idle_shutdown_minutes }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$SERVICE_ACCOUNT" ] || [ -z "$PROJECT_ID" ] || [ -z "$ZONE" ] || [ -z "$VM_NAME" ]; then
+            echo "ERROR: Missing required GCP secrets/vars (GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT, GCP_PROJECT_ID, GCP_ZONE, GCP_VM_NAME)." >&2
+            exit 1
+          fi
+          if [[ ! "$IDLE_MINUTES" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: idle_shutdown_minutes must be a non-negative integer (got: '$IDLE_MINUTES')." >&2
+            exit 1
+          fi
+          TTL_VAL="${DNS_TTL:-30}"
+          if [[ ! "$TTL_VAL" =~ ^[0-9]+$ ]] || [ "$TTL_VAL" -lt 15 ]; then
+            TTL_VAL="30"
+          fi
+          echo "dns_ttl=${TTL_VAL}" >> "$GITHUB_OUTPUT"
+          if [ -n "$DNS_ZONE" ] && [ -n "$DNS_RECORD" ]; then
+            echo "dns_configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dns_configured=false" >> "$GITHUB_OUTPUT"
+            echo "Note: GCP_DNS_ZONE / GCP_DNS_RECORD not set — Cloud DNS update will be skipped."
+          fi
+
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud CLI
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+
+      - name: Start VM (if action=start)
+        id: start_vm
+        if: inputs.action == 'start'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          set -euo pipefail
+          STATUS="$(gcloud compute instances describe "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --format='value(status)')"
+          echo "Initial VM status: ${STATUS}"
+
+          if [ "$STATUS" = "STOPPING" ]; then
+            echo "VM is currently STOPPING; waiting for it to reach TERMINATED..."
+            for _ in $(seq 1 24); do
+              sleep 5
+              STATUS="$(gcloud compute instances describe "$VM_NAME" \
+                --project="$PROJECT_ID" \
+                --zone="$ZONE" \
+                --format='value(status)')"
+              if [ "$STATUS" = "TERMINATED" ] || [ "$STATUS" = "STOPPED" ]; then
+                break
+              fi
+            done
+          fi
+
+          if [ "$STATUS" != "RUNNING" ]; then
+            echo "Starting VM ${VM_NAME}..."
+            gcloud compute instances start "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --quiet
+          else
+            echo "VM ${VM_NAME} is already RUNNING."
+          fi
+
+          EXTERNAL_IP=""
+          for _ in $(seq 1 18); do
+            EXTERNAL_IP="$(gcloud compute instances describe "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --format='get(networkInterfaces[0].accessConfigs[0].natIP)')"
+            if [ -n "$EXTERNAL_IP" ]; then
+              break
+            fi
+            sleep 5
+          done
+          if [ -z "$EXTERNAL_IP" ]; then
+            echo "ERROR: VM started but no external IPv4 was assigned." >&2
+            exit 1
+          fi
+          echo "external_ip=${EXTERNAL_IP}" >> "$GITHUB_OUTPUT"
+          echo "VM ${VM_NAME} is RUNNING with external IP ${EXTERNAL_IP}"
+
+      - name: Stop VM cleanly (if action=stop)
+        id: stop_vm
+        if: inputs.action == 'stop'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+        run: |
+          set -euo pipefail
+          STATUS="$(gcloud compute instances describe "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --format='value(status)')"
+          echo "Initial VM status: ${STATUS}"
+
+          if [ "$STATUS" = "TERMINATED" ] || [ "$STATUS" = "STOPPED" ]; then
+            echo "VM ${VM_NAME} is already stopped."
+            echo "final_status=${STATUS}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$STATUS" = "RUNNING" ]; then
+            echo "Notifying players and flushing worlds before stopping VM..."
+            gcloud compute ssh "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --tunnel-through-iap \
+              --ssh-key-expire-after=10m \
+              --quiet \
+              --command='
+                if [ "$(sudo docker inspect -f "{{.State.Running}}" weird-mod-java 2>/dev/null || true)" = "true" ]; then
+                  sudo docker exec weird-mod-java rcon-cli "say [Weird Mod] Server shutting down in 10 seconds!" >/dev/null 2>&1 || true
+                  sudo docker exec weird-mod-java rcon-cli "save-all" >/dev/null 2>&1 || true
+                fi
+                if [ "$(sudo docker inspect -f "{{.State.Running}}" weird-mod-bedrock 2>/dev/null || true)" = "true" ]; then
+                  sudo docker exec weird-mod-bedrock send-command "say [Weird Mod] Server shutting down in 10 seconds!" >/dev/null 2>&1 || true
+                fi
+                sleep 10
+              ' || echo "Warning: could not reach VM via IAP SSH; proceeding with VM stop."
+          fi
+
+          echo "Stopping VM ${VM_NAME} (pausing compute billing)..."
+          gcloud compute instances stop "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --quiet
+
+          FINAL_STATUS="$(gcloud compute instances describe "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --format='value(status)')"
+          echo "final_status=${FINAL_STATUS}" >> "$GITHUB_OUTPUT"
+          echo "VM ${VM_NAME} is now ${FINAL_STATUS}."
+
+      - name: Update Cloud DNS A record (start / sync-dns)
+        id: dns
+        if: (inputs.action == 'start' || inputs.action == 'sync-dns') && steps.cfg.outputs.dns_configured == 'true'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          DNS_ZONE: ${{ secrets.GCP_DNS_ZONE || vars.GCP_DNS_ZONE }}
+          DNS_RECORD: ${{ secrets.GCP_DNS_RECORD || vars.GCP_DNS_RECORD }}
+          DNS_TTL: ${{ steps.cfg.outputs.dns_ttl }}
+          START_IP: ${{ steps.start_vm.outputs.external_ip }}
+        run: |
+          set -euo pipefail
+          EXTERNAL_IP="${START_IP}"
+          if [ -z "$EXTERNAL_IP" ]; then
+            STATUS="$(gcloud compute instances describe "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --format='value(status)')"
+            if [ "$STATUS" != "RUNNING" ]; then
+              echo "ERROR: VM is ${STATUS}, not RUNNING — cannot sync DNS." >&2
+              exit 1
+            fi
+            EXTERNAL_IP="$(gcloud compute instances describe "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --format='get(networkInterfaces[0].accessConfigs[0].natIP)')"
+          fi
+
+          DNS_NAME="${DNS_RECORD%.}."
+          CURRENT_IP="$(gcloud dns record-sets describe "$DNS_NAME" \
+            --type=A \
+            --zone="$DNS_ZONE" \
+            --project="$PROJECT_ID" \
+            --format='value(rrdatas[0])' 2>/dev/null || true)"
+          CURRENT_TTL="$(gcloud dns record-sets describe "$DNS_NAME" \
+            --type=A \
+            --zone="$DNS_ZONE" \
+            --project="$PROJECT_ID" \
+            --format='value(ttl)' 2>/dev/null || true)"
+
+          if [ -z "$CURRENT_IP" ]; then
+            echo "Creating Cloud DNS A record (TTL ${DNS_TTL}s) -> ${EXTERNAL_IP}..."
+            gcloud dns record-sets create "$DNS_NAME" \
+              --type=A \
+              --ttl="$DNS_TTL" \
+              --rrdatas="$EXTERNAL_IP" \
+              --zone="$DNS_ZONE" \
+              --project="$PROJECT_ID" \
+              --quiet
+            echo "result=created" >> "$GITHUB_OUTPUT"
+          elif [ "$CURRENT_IP" != "$EXTERNAL_IP" ] || [ "$CURRENT_TTL" != "$DNS_TTL" ]; then
+            echo "Updating Cloud DNS A record: ${CURRENT_IP} -> ${EXTERNAL_IP} (TTL ${DNS_TTL}s)..."
+            gcloud dns record-sets update "$DNS_NAME" \
+              --type=A \
+              --ttl="$DNS_TTL" \
+              --rrdatas="$EXTERNAL_IP" \
+              --zone="$DNS_ZONE" \
+              --project="$PROJECT_ID" \
+              --quiet
+            echo "result=updated" >> "$GITHUB_OUTPUT"
+          else
+            echo "Cloud DNS A record already points to ${EXTERNAL_IP} (TTL ${DNS_TTL}s)."
+            echo "result=unchanged" >> "$GITHUB_OUTPUT"
+          fi
+          echo "ip=${EXTERNAL_IP}" >> "$GITHUB_OUTPUT"
+
+      - name: Sync idle auto-shutdown timer & ensure Minecraft containers are up (start)
+        id: idle_setup
+        if: inputs.action == 'start'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          IDLE_MINUTES: ${{ inputs.idle_shutdown_minutes }}
+        run: |
+          set -euo pipefail
+          echo "Waiting for IAP SSH on ${VM_NAME}..."
+          for i in $(seq 1 24); do
+            if gcloud compute ssh "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --tunnel-through-iap \
+              --ssh-key-expire-after=10m \
+              --quiet \
+              --command="true" >/dev/null 2>&1; then
+              break
+            fi
+            if [ "$i" -eq 24 ]; then
+              echo "ERROR: Timed out waiting for IAP SSH on ${VM_NAME}." >&2
+              exit 1
+            fi
+            sleep 5
+          done
+
+          gcloud compute scp server/gcp/weird-mod-idle-shutdown.py "${VM_NAME}:/tmp/weird-mod-idle-shutdown.py" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet
+
+          gcloud compute ssh "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet \
+            --command="set -euo pipefail
+              sudo mv /tmp/weird-mod-idle-shutdown.py /usr/local/bin/weird-mod-idle-shutdown.py
+              sudo chmod 755 /usr/local/bin/weird-mod-idle-shutdown.py
+              sudo chown root:root /usr/local/bin/weird-mod-idle-shutdown.py
+
+              printf 'IDLE_MINUTES=%s\n' '${IDLE_MINUTES}' | sudo tee /etc/default/weird-mod-idle-shutdown >/dev/null
+              sudo chmod 644 /etc/default/weird-mod-idle-shutdown
+              date +%s | sudo tee /run/weird-mod-last-active >/dev/null
+
+              printf '%s\n' \
+                '[Unit]' \
+                'Description=Weird Mod Minecraft Idle Auto-Shutdown Check' \
+                'After=docker.service' \
+                '' \
+                '[Service]' \
+                'Type=oneshot' \
+                'ExecStart=/usr/bin/python3 /usr/local/bin/weird-mod-idle-shutdown.py' \
+                | sudo tee /etc/systemd/system/weird-mod-idle-shutdown.service >/dev/null
+
+              printf '%s\n' \
+                '[Unit]' \
+                'Description=Run Weird Mod Idle Auto-Shutdown Check every 5 minutes' \
+                '' \
+                '[Timer]' \
+                'OnBootSec=5min' \
+                'OnUnitActiveSec=5min' \
+                'AccuracySec=30s' \
+                '' \
+                '[Install]' \
+                'WantedBy=timers.target' \
+                | sudo tee /etc/systemd/system/weird-mod-idle-shutdown.timer >/dev/null
+
+              sudo systemctl daemon-reload
+              if [ '${IDLE_MINUTES}' -gt 0 ]; then
+                sudo systemctl enable --now weird-mod-idle-shutdown.timer
+                echo 'Idle auto-shutdown enabled (${IDLE_MINUTES} minutes of 0 players).'
+              else
+                sudo systemctl disable --now weird-mod-idle-shutdown.timer || true
+                echo 'Idle auto-shutdown disabled.'
+              fi
+
+              if [ -f /opt/weird-mod/docker-compose.yml ]; then
+                sudo docker compose -f /opt/weird-mod/docker-compose.yml up -d
+              fi
+              if [ -f /opt/weird-mod-bedrock/docker-compose.yml ]; then
+                sudo docker compose -f /opt/weird-mod-bedrock/docker-compose.yml up -d
+              fi
+            "
+
+      - name: Inspect status & write job summary
+        env:
+          ACTION: ${{ inputs.action }}
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          DNS_ZONE: ${{ secrets.GCP_DNS_ZONE || vars.GCP_DNS_ZONE }}
+          DNS_RECORD: ${{ secrets.GCP_DNS_RECORD || vars.GCP_DNS_RECORD }}
+          DNS_CONFIGURED: ${{ steps.cfg.outputs.dns_configured }}
+          DNS_TTL: ${{ steps.cfg.outputs.dns_ttl }}
+          DNS_RESULT: ${{ steps.dns.outputs.result }}
+          IDLE_MINUTES: ${{ inputs.idle_shutdown_minutes }}
+        run: |
+          set -euo pipefail
+          STATUS="$(gcloud compute instances describe "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --format='value(status)')"
+          EXTERNAL_IP="$(gcloud compute instances describe "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --format='get(networkInterfaces[0].accessConfigs[0].natIP)' || true)"
+
+          DNS_IP="<not configured>"
+          if [ "$DNS_CONFIGURED" = "true" ]; then
+            DNS_NAME="${DNS_RECORD%.}."
+            DNS_IP="$(gcloud dns record-sets describe "$DNS_NAME" \
+              --type=A \
+              --zone="$DNS_ZONE" \
+              --project="$PROJECT_ID" \
+              --format='value(rrdatas[0])' 2>/dev/null || echo '<missing>')"
+          fi
+
+          IDLE_STATUS=""
+          if [ "$ACTION" = "status" ] && [ "$STATUS" = "RUNNING" ]; then
+            IDLE_STATUS="$(gcloud compute ssh "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --tunnel-through-iap \
+              --ssh-key-expire-after=10m \
+              --quiet \
+              --command='if [ -x /usr/local/bin/weird-mod-idle-shutdown.py ]; then sudo /usr/bin/python3 /usr/local/bin/weird-mod-idle-shutdown.py --status; else echo "idle monitor not installed yet"; fi' 2>/dev/null || echo 'unavailable')"
+          fi
+
+          {
+            echo "## Weird Mod Server Power (${ACTION})"
+            echo ""
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| **VM** | \`${VM_NAME}\` (${ZONE}) |"
+            echo "| **VM Status** | **${STATUS}** |"
+            echo "| **External IP** | \`${EXTERNAL_IP:-none (stopped)}\` |"
+            if [ "$DNS_CONFIGURED" = "true" ]; then
+              echo "| **Cloud DNS A Record** | \`${DNS_IP}\` (TTL ${DNS_TTL}s${DNS_RESULT:+, ${DNS_RESULT}}) |"
+            else
+              echo "| **Cloud DNS** | Not configured (set \`GCP_DNS_ZONE\` and \`GCP_DNS_RECORD\`) |"
+            fi
+            if [ "$ACTION" = "start" ]; then
+              if [ "$IDLE_MINUTES" -gt 0 ]; then
+                echo "| **Idle Auto-Shutdown** | Enabled (${IDLE_MINUTES} min with 0 players) |"
+              else
+                echo "| **Idle Auto-Shutdown** | Disabled |"
+              fi
+              echo "| **Ports** | Java: \`25565\` (TCP) · Bedrock: \`19132\` (UDP/TCP) |"
+            fi
+            if [ -n "$IDLE_STATUS" ]; then
+              echo "| **Live Players / Idle** | \`${IDLE_STATUS}\` |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "VM Status: ${STATUS} | External IP: ${EXTERNAL_IP:-none} | Cloud DNS IP: ${DNS_IP}"
