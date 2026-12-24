@@ -415,14 +415,14 @@ jobs:
               --tunnel-through-iap \
               --ssh-key-expire-after=10m \
               --quiet \
-              --command='if [ -x /usr/local/bin/weird-mod-idle-shutdown.py ]; then sudo /usr/bin/python3 /usr/local/bin/weird-mod-idle-shutdown.py --status; else echo "idle monitor not installed yet"; fi' 2>/dev/null || echo 'unavailable')"
+              --command='if [ -x /usr/local/bin/weird-mod-idle-shutdown.py ]; then sudo /usr/bin/python3 /usr/local/bin/weird-mod-idle-shutdown.py --status; else echo "idle monitor not installed yet"; fi' 2>/dev/null | grep -E '^(java_players=|idle monitor)' | tail -n 1 || echo 'unavailable')"
             CONTAINERS_STATUS="$(gcloud compute ssh "$VM_NAME" \
               --project="$PROJECT_ID" \
               --zone="$ZONE" \
               --tunnel-through-iap \
               --ssh-key-expire-after=10m \
               --quiet \
-              --command='sudo docker ps -a --format "{{.Names}}: {{.Status}}" | sort' 2>/dev/null || echo 'unavailable')"
+              --command='sudo docker ps -a --format "{{.Names}}: {{.Status}}" | sort' 2>/dev/null | grep -E '^weird-mod-' || echo 'unavailable')"
           fi
 
           IP_TYPE="None (stopped)"

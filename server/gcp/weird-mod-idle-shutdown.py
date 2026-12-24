@@ -153,6 +153,66 @@ def raknet_ping_players(host: str = "127.0.0.1", port: int = 19132) -> Optional[
         sock.close()
 
 
+def container_ip(name: str) -> Optional[str]:
+    try:
+        res = subprocess.run(
+            [
+                "docker",
+                "inspect",
+                "-f",
+                "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+                name,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        ip = res.stdout.strip()
+        return ip if res.returncode == 0 and ip else None
+    except Exception:
+        return None
+
+
+def bedrock_console_list_players() -> Optional[int]:
+    """Query Bedrock Dedicated Server via `send-command list` and parse output/logs."""
+    list_re = re.compile(r"There are\s+(\d+)\s*(?:/|of a max of)\s*\d+\s*players online", re.IGNORECASE)
+    since_ts = str(int(time.time()) - 2)
+    try:
+        res = subprocess.run(
+            ["docker", "exec", "weird-mod-bedrock", "send-command", "list"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if res.returncode != 0:
+            log(f"weird-mod-bedrock send-command list failed (rc={res.returncode}).")
+            return None
+        direct = ANSI_RE.sub("", (res.stdout or "") + "\n" + (res.stderr or ""))
+        m_direct = list_re.findall(direct)
+        if m_direct:
+            return int(m_direct[-1])
+    except Exception as exc:
+        log(f"Error running weird-mod-bedrock send-command list ({exc}).")
+        return None
+
+    for _ in range(5):
+        time.sleep(0.5)
+        try:
+            logs = subprocess.run(
+                ["docker", "logs", "--since", since_ts, "--tail", "40", "weird-mod-bedrock"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            combined = ANSI_RE.sub("", (logs.stdout or "") + "\n" + (logs.stderr or ""))
+            matches = list_re.findall(combined)
+            if matches:
+                return int(matches[-1])
+        except Exception:
+            break
+    return None
+
+
 def get_bedrock_players() -> Optional[int]:
     """Return Bedrock player count, 0 if container stopped, or None if starting/unknown."""
     running, health = container_state("weird-mod-bedrock")
@@ -161,10 +221,24 @@ def get_bedrock_players() -> Optional[int]:
     if health == "starting":
         log("weird-mod-bedrock health is still starting; treating as active.")
         return None
-    players = raknet_ping_players("127.0.0.1", 19132)
+
+    # 1. Try fast UDP RakNet Unconnected Ping (localhost, then container IP)
+    hosts = ["127.0.0.1"]
+    cip = container_ip("weird-mod-bedrock")
+    if cip and cip not in hosts:
+        hosts.append(cip)
+    for host in hosts:
+        players = raknet_ping_players(host, 19132)
+        if players is not None:
+            return players
+
+    # 2. Fallback for Bedrock 26.60+ / NetherNet or disabled LAN visibility:
+    #    query BDS directly via `send-command list` and parse container logs.
+    players = bedrock_console_list_players()
     if players is not None:
         return players
-    log("weird-mod-bedrock did not respond to RakNet ping yet; treating as active.")
+
+    log("weird-mod-bedrock did not respond to RakNet ping or console list; treating as active.")
     return None
 
 
