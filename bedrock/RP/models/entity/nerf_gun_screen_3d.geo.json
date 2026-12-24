@@ -1,5 +1,5 @@
 {
-  "format_version": "1.12.0",
+  "format_version": "1.16.0",
   "minecraft:geometry": [
     {
       "description": {
@@ -16,77 +16,18 @@
       },
       "bones": [
         {
-          "name": "root",
-          "pivot": [
-            0,
-            0,
-            0
-          ]
-        },
-        {
-          "name": "waist",
-          "parent": "root",
-          "pivot": [
-            0,
-            12,
-            0
-          ]
-        },
-        {
-          "name": "body",
-          "parent": "waist",
-          "pivot": [
-            0,
-            24,
-            0
-          ]
-        },
-        {
-          "name": "rightArm",
-          "parent": "body",
-          "pivot": [
-            -2.6,
-            20.5,
-            0.0
-          ]
-        },
-        {
           "name": "nerf_gun",
-          "parent": "rightArm",
+          "binding": "q.item_slot_to_bone_name(c.item_slot)",
           "pivot": [
-            -2.6,
-            10.8,
+            0.0,
+            24.0,
             0.0
           ],
           "cubes": [
             {
               "origin": [
-                -4.85,
-                14.04,
-                -5.31
-              ],
-              "size": [
-                0.009,
-                2.16,
-                5.22
-              ],
-              "uv": {
-                "west": {
-                  "uv": [
-                    10,
-                    10
-                  ],
-                  "uv_size": [
-                    17,
-                    8
-                  ]
-                }
-              }
-            },
-            {
-              "origin": [
-                -0.359,
-                14.04,
+                -2.25,
+                27.24,
                 -5.31
               ],
               "size": [
@@ -109,8 +50,32 @@
             },
             {
               "origin": [
-                -4.175,
-                14.22,
+                2.241,
+                27.24,
+                -5.31
+              ],
+              "size": [
+                0.009,
+                2.16,
+                5.22
+              ],
+              "uv": {
+                "west": {
+                  "uv": [
+                    10,
+                    10
+                  ],
+                  "uv_size": [
+                    17,
+                    8
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -1.575,
+                27.42,
                 2.853
               ],
               "size": [
