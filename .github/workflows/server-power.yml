@@ -347,6 +347,9 @@ jobs:
               if [ -f /opt/weird-mod-bedrock/docker-compose.yml ]; then
                 sudo docker compose -f /opt/weird-mod-bedrock/docker-compose.yml up -d
               fi
+              if [ -f /opt/weird-mod-broadcaster/docker-compose.yml ]; then
+                sudo docker compose -f /opt/weird-mod-broadcaster/docker-compose.yml up -d
+              fi
             "
 
       - name: Inspect status & write job summary
