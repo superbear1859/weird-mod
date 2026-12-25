@@ -265,16 +265,36 @@ jobs:
             echo "result=unchanged" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Sync idle auto-shutdown timer & ensure Minecraft containers are up (start)
-        id: idle_setup
-        if: inputs.action == 'start'
+      - name: Sync Bedrock SERVER_PUBLIC_IP (start / sync-dns)
+        if: inputs.action == 'start' || inputs.action == 'sync-dns'
         env:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
           VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
-          IDLE_MINUTES: ${{ inputs.idle_shutdown_minutes }}
+          START_IP: ${{ steps.start_vm.outputs.external_ip }}
         run: |
           set -euo pipefail
+          EXTERNAL_IP="${START_IP}"
+          if [ -z "$EXTERNAL_IP" ]; then
+            STATUS="$(gcloud compute instances describe "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --format='value(status)')"
+            if [ "$STATUS" != "RUNNING" ]; then
+              echo "VM is ${STATUS} — skipping Bedrock SERVER_PUBLIC_IP sync."
+              exit 0
+            fi
+            EXTERNAL_IP="$(gcloud compute instances describe "$VM_NAME" \
+              --project="$PROJECT_ID" \
+              --zone="$ZONE" \
+              --format='get(networkInterfaces[0].accessConfigs[0].natIP)')"
+          fi
+          if [ -z "$EXTERNAL_IP" ]; then
+            echo "No external IP found — skipping Bedrock SERVER_PUBLIC_IP sync."
+            exit 0
+          fi
+          echo "::add-mask::${EXTERNAL_IP}"
+
           echo "Waiting for IAP SSH on ${VM_NAME}..."
           for i in $(seq 1 24); do
             if gcloud compute ssh "$VM_NAME" \
@@ -293,6 +313,71 @@ jobs:
             sleep 5
           done
 
+          SYNC_PY='
+            import os, re, subprocess, sys
+
+            cur_ip = os.environ["CUR_IP"].strip()
+            compose = "/opt/weird-mod-bedrock/docker-compose.yml"
+            props = "/opt/weird-mod-bedrock/data/server.properties"
+            if not os.path.exists(compose):
+                print("Bedrock compose file not found — skipping.")
+                sys.exit(0)
+
+            changed = False
+            with open(compose, "r", encoding="utf-8") as f:
+                text = f.read()
+
+            pat = re.compile(r"^([ \t]*SERVER_PUBLIC_IP:[ \t]*\"?)([^\"\n#]*)(\"?.*)$", re.MULTILINE)
+            m = pat.search(text)
+            if m:
+                old_ip = m.group(2).strip()
+                if old_ip != cur_ip:
+                    text = pat.sub(rf"\g<1>{cur_ip}\g<3>", text, count=1)
+                    with open(compose, "w", encoding="utf-8") as f:
+                        f.write(text)
+                    changed = True
+                    print("Updated SERVER_PUBLIC_IP in /opt/weird-mod-bedrock/docker-compose.yml.")
+                else:
+                    print("SERVER_PUBLIC_IP in docker-compose.yml already matches current VM IP.")
+            else:
+                print("No SERVER_PUBLIC_IP entry in docker-compose.yml; checking server.properties.")
+
+            if os.path.exists(props):
+                with open(props, "r", encoding="utf-8") as f:
+                    ptext = f.read()
+                ppat = re.compile(r"^(server-public-ip=)(.*)$", re.MULTILINE)
+                pm = ppat.search(ptext)
+                if pm and pm.group(2).strip() != cur_ip:
+                    ptext = ppat.sub(rf"\g<1>{cur_ip}", ptext, count=1)
+                    with open(props, "w", encoding="utf-8") as f:
+                        f.write(ptext)
+                    changed = True
+                    print("Updated server-public-ip in /opt/weird-mod-bedrock/data/server.properties.")
+
+            if changed:
+                print("Recreating weird-mod-bedrock so NetherNet advertises the new ephemeral IP...")
+                subprocess.run(["docker", "compose", "-f", compose, "up", "-d", "--force-recreate"], check=True)
+                print("weird-mod-bedrock updated and restarted cleanly!")
+          '
+          SYNC_B64="$(SYNC_PY="$SYNC_PY" python3 -c 'import base64, os, textwrap; print(base64.b64encode(textwrap.dedent(os.environ["SYNC_PY"]).lstrip().encode()).decode())')"
+          gcloud compute ssh "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$ZONE" \
+            --tunnel-through-iap \
+            --ssh-key-expire-after=10m \
+            --quiet \
+            --command="sudo env CUR_IP='${EXTERNAL_IP}' python3 -c \"import base64; exec(base64.b64decode('${SYNC_B64}').decode())\""
+
+      - name: Sync idle auto-shutdown timer & ensure Minecraft containers are up (start)
+        id: idle_setup
+        if: inputs.action == 'start'
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
+          VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          IDLE_MINUTES: ${{ inputs.idle_shutdown_minutes }}
+        run: |
+          set -euo pipefail
           gcloud compute scp server/gcp/weird-mod-idle-shutdown.py "${VM_NAME}:/tmp/weird-mod-idle-shutdown.py" \
             --project="$PROJECT_ID" \
             --zone="$ZONE" \
@@ -469,64 +554,21 @@ jobs:
           if [ -n "$CONTAINERS_STATUS" ]; then
             printf '%s\n' "$CONTAINERS_STATUS"
           fi
-          if [ "$ACTION" = "status" ] && [ "$STATUS" = "RUNNING" ]; then
-            DIAG_PY='
-              import os, re, subprocess
-
-              cur_ip = os.environ.get("CUR_IP", "").strip()
-              ip_re = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
-              xuid_re = re.compile(r"\b253\d{13}\b")
-              player_re = re.compile(r"(Player (?:connected|disconnected|Spawned): )([^,\n]+)", re.I)
-              friend_re = re.compile(r"((?:Added|Removed|Transferred bedrock client|friend) )([A-Za-z0-9 _-]{2,20})(\s*\(\d+\))?", re.I)
-
-              def redact(text):
-                  def repl_ip(m):
-                      ip = m.group(0)
-                      if ip in ("127.0.0.1", "0.0.0.0", "8.8.8.8", "8.8.4.4") or ip.startswith(("172.", "10.", "192.168.", "1.2", "1.21", "1.26", "26.")):
-                          return ip
-                      if cur_ip and ip == cur_ip:
-                          return "<CURRENT_VM_IP>"
-                      return "<OTHER_IP>"
-                  t = ip_re.sub(repl_ip, text)
-                  t = xuid_re.sub("<XUID>", t)
-                  t = player_re.sub(r"\1<PLAYER>", t)
-                  t = friend_re.sub(r"\1<USER>\3", t)
-                  return t
-
-              print("=== BEDROCK & BROADCASTER COMPOSE ===")
-              for path in ["/opt/weird-mod-bedrock/docker-compose.yml", "/opt/weird-mod-broadcaster/docker-compose.yml"]:
-                  print("---", path, "---")
-                  if os.path.exists(path):
-                      for ln in open(path, encoding="utf-8", errors="ignore"):
-                          if any(k in ln.lower() for k in ("allow_list", "ops:", "whitelist", "token", "secret", "password", "webhook")):
-                              continue
-                          print(redact(ln.rstrip()))
-
-              print("=== BEDROCK server.properties (NETWORK KEYS) ===")
-              props = "/opt/weird-mod-bedrock/data/server.properties"
-              if os.path.exists(props):
-                  for ln in open(props, encoding="utf-8", errors="ignore"):
-                      s = ln.strip()
-                      if not s or s.startswith("#"):
-                          continue
-                      k = s.split("=", 1)[0].strip().lower()
-                      if any(w in k for w in ("port", "ip", "transport", "lan", "online", "allow-list", "max-players", "server-name", "nethernet")):
-                          print(redact(s))
-
-              print("=== BROADCASTER LOGS (LAST 25, REDACTED) ===")
-              res = subprocess.run(["docker", "logs", "--tail", "25", "weird-mod-broadcaster"], capture_output=True, text=True)
-              print(redact((res.stdout or "") + (res.stderr or "")))
-
-              print("=== BEDROCK LOGS (LAST 20, REDACTED) ===")
-              res = subprocess.run(["docker", "logs", "--tail", "20", "weird-mod-bedrock"], capture_output=True, text=True)
-              print(redact((res.stdout or "") + (res.stderr or "")))
-            '
-            DIAG_B64="$(DIAG_PY="$DIAG_PY" python3 -c 'import base64, os, textwrap; print(base64.b64encode(textwrap.dedent(os.environ["DIAG_PY"]).lstrip().encode()).decode())')"
+          if [ "$ACTION" = "status" ] && [ "$STATUS" = "RUNNING" ] && [ -n "$EXTERNAL_IP" ]; then
             gcloud compute ssh "$VM_NAME" \
               --project="$PROJECT_ID" \
               --zone="$ZONE" \
               --tunnel-through-iap \
               --ssh-key-expire-after=10m \
               --quiet \
-              --command="sudo env CUR_IP='${EXTERNAL_IP}' python3 -c \"import base64; exec(base64.b64decode('${DIAG_B64}').decode())\"" 2>/dev/null || true
+              --command="
+                if [ -f /opt/weird-mod-bedrock/data/server.properties ]; then
+                  BEDROCK_IP=\"\$(sudo sed -n 's/^server-public-ip=//p' /opt/weird-mod-bedrock/data/server.properties | tr -d '[:space:]')\"
+                  if [ \"\$BEDROCK_IP\" = '${EXTERNAL_IP}' ]; then
+                    echo 'Bedrock server-public-ip: In sync'
+                  else
+                    echo 'Bedrock server-public-ip: OUT OF SYNC (run sync-dns or start)'
+                  fi
+                fi
+              " 2>/dev/null | grep -E '^Bedrock server-public-ip:' || true
           fi
