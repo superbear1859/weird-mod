@@ -422,9 +422,10 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, true));
 		this.goalSelector.addGoal(2, new FollowNearbyPlayerGoal(this, 1.0, 5.5, 3.8, 24.0));
-		this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.75));
-		this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 10.0F));
-		this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+		this.goalSelector.addGoal(3, new StopAndLookAtClosePlayerGoal(this, 4.0, 4.8));
+		this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.75));
+		this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 10.0F));
+		this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
 
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
 		this.targetSelector.addGoal(
@@ -1275,6 +1276,77 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 				this.recalcTicks = 10;
 				this.golem.getNavigation().moveTo(this.targetPlayer, this.speedModifier);
 			}
+		}
+	}
+
+	private static final class StopAndLookAtClosePlayerGoal extends Goal {
+		private final WeirdGolemEntity golem;
+		private final double startDistance;
+		private final double stopDistanceSqr;
+		private Player targetPlayer;
+		private int recheckTicks;
+
+		StopAndLookAtClosePlayerGoal(WeirdGolemEntity golem, double startDistance, double stopDistance) {
+			this.golem = golem;
+			this.startDistance = startDistance;
+			this.stopDistanceSqr = stopDistance * stopDistance;
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public boolean canUse() {
+			if (this.golem.isVehicle() || this.golem.getTarget() != null) {
+				return false;
+			}
+			Player nearest = this.golem.level().getNearestPlayer(this.golem, this.startDistance);
+			if (nearest == null || !nearest.isAlive() || nearest.isSpectator()) {
+				return false;
+			}
+			this.targetPlayer = nearest;
+			return true;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			if (this.golem.isVehicle() || this.golem.getTarget() != null) {
+				return false;
+			}
+			if (this.targetPlayer == null
+					|| !this.targetPlayer.isAlive()
+					|| this.targetPlayer.isSpectator()
+					|| this.targetPlayer.level() != this.golem.level()) {
+				return false;
+			}
+			return this.golem.distanceToSqr(this.targetPlayer) <= this.stopDistanceSqr;
+		}
+
+		@Override
+		public void start() {
+			this.recheckTicks = 10;
+			this.golem.getNavigation().stop();
+		}
+
+		@Override
+		public void stop() {
+			this.targetPlayer = null;
+		}
+
+		@Override
+		public void tick() {
+			this.golem.getNavigation().stop();
+			if (--this.recheckTicks <= 0) {
+				this.recheckTicks = 10;
+				Player nearest = this.golem.level().getNearestPlayer(this.golem, this.startDistance);
+				if (nearest != null && nearest.isAlive() && !nearest.isSpectator()) {
+					this.targetPlayer = nearest;
+				}
+			}
+			this.golem.getLookControl().setLookAt(this.targetPlayer, 15.0F, this.golem.getMaxHeadXRot());
 		}
 	}
 }

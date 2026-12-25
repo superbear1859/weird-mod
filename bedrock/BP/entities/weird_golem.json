@@ -34,6 +34,12 @@
           "type": "bool",
           "default": false,
           "client_sync": true
+        },
+        "weird_mod:close_look_state": {
+          "type": "int",
+          "range": [0, 2],
+          "default": 0,
+          "client_sync": false
         }
       }
     },
@@ -54,6 +60,26 @@
               }
             ]
           }
+        }
+      },
+      "weird_mod:patrol_stroll": {
+        "minecraft:behavior.random_stroll": {
+          "priority": 4,
+          "speed_multiplier": 0.75
+        },
+        "minecraft:behavior.look_at_player": {
+          "priority": 5,
+          "look_distance": 10.0
+        },
+        "minecraft:behavior.random_look_around": {
+          "priority": 6
+        }
+      },
+      "weird_mod:stop_to_look": {
+        "minecraft:behavior.look_at_player": {
+          "priority": 4,
+          "look_distance": 6.0,
+          "probability": 1.0
         }
       }
     },
@@ -195,19 +221,178 @@
           }
         ]
       },
-      "minecraft:behavior.random_stroll": {
-        "priority": 4,
-        "speed_multiplier": 0.75
-      },
-      "minecraft:behavior.look_at_player": {
-        "priority": 5,
-        "look_distance": 10.0
-      },
-      "minecraft:behavior.random_look_around": {
-        "priority": 6
+      "minecraft:entity_sensor": {
+        "find_players_only": true,
+        "relative_range": false,
+        "subsensors": [
+          {
+            "event": "weird_mod:on_player_close",
+            "cooldown": 0.2,
+            "range": [4.0, 3.0],
+            "minimum_count": 1,
+            "event_filters": {
+              "all_of": [
+                {
+                  "test": "is_vehicle_family",
+                  "subject": "other",
+                  "operator": "not",
+                  "value": "weird_golem"
+                },
+                {
+                  "test": "actor_health",
+                  "subject": "other",
+                  "operator": ">",
+                  "value": 0
+                }
+              ]
+            }
+          },
+          {
+            "event": "weird_mod:on_player_far",
+            "cooldown": 0.2,
+            "range": [4.8, 3.5],
+            "minimum_count": 0,
+            "maximum_count": 0,
+            "event_filters": {
+              "all_of": [
+                {
+                  "test": "is_vehicle_family",
+                  "subject": "other",
+                  "operator": "not",
+                  "value": "weird_golem"
+                },
+                {
+                  "test": "actor_health",
+                  "subject": "other",
+                  "operator": ">",
+                  "value": 0
+                }
+              ]
+            }
+          },
+          {
+            "event": "weird_mod:init_patrol",
+            "cooldown": 1.0,
+            "range": [4.0, 3.0],
+            "minimum_count": 0,
+            "maximum_count": 0,
+            "event_filters": {
+              "all_of": [
+                {
+                  "test": "is_vehicle_family",
+                  "subject": "other",
+                  "operator": "not",
+                  "value": "weird_golem"
+                },
+                {
+                  "test": "actor_health",
+                  "subject": "other",
+                  "operator": ">",
+                  "value": 0
+                }
+              ]
+            }
+          }
+        ]
       }
     },
     "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "weird_mod:patrol_stroll"
+          ]
+        },
+        "set_property": {
+          "weird_mod:close_look_state": 1
+        }
+      },
+      "weird_mod:init_patrol": {
+        "filters": {
+          "test": "int_property",
+          "domain": "weird_mod:close_look_state",
+          "operator": "==",
+          "value": 0
+        },
+        "add": {
+          "component_groups": [
+            "weird_mod:patrol_stroll"
+          ]
+        },
+        "set_property": {
+          "weird_mod:close_look_state": 1
+        }
+      },
+      "weird_mod:on_player_close": {
+        "sequence": [
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "int_property",
+                  "domain": "weird_mod:close_look_state",
+                  "operator": "!=",
+                  "value": 2
+                },
+                {
+                  "test": "rider_count",
+                  "subject": "self",
+                  "operator": "equals",
+                  "value": 0
+                },
+                {
+                  "test": "has_target",
+                  "subject": "self",
+                  "value": false
+                }
+              ]
+            },
+            "stop_movement": {}
+          },
+          {
+            "filters": {
+              "test": "int_property",
+              "domain": "weird_mod:close_look_state",
+              "operator": "!=",
+              "value": 2
+            },
+            "remove": {
+              "component_groups": [
+                "weird_mod:patrol_stroll"
+              ]
+            },
+            "add": {
+              "component_groups": [
+                "weird_mod:stop_to_look"
+              ]
+            },
+            "set_property": {
+              "weird_mod:close_look_state": 2
+            }
+          }
+        ]
+      },
+      "weird_mod:on_player_far": {
+        "filters": {
+          "test": "int_property",
+          "domain": "weird_mod:close_look_state",
+          "operator": "!=",
+          "value": 1
+        },
+        "remove": {
+          "component_groups": [
+            "weird_mod:stop_to_look"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "weird_mod:patrol_stroll"
+          ]
+        },
+        "set_property": {
+          "weird_mod:close_look_state": 1
+        }
+      },
       "weird_mod:enable_follow": {
         "add": {
           "component_groups": [
