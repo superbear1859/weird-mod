@@ -83,6 +83,7 @@ All environment-specific values are stored as GitHub Actions Secrets (never comm
 
 - **Git identity:** Always commit as `superbear1859 <275353669+superbear1859@users.noreply.github.com>`.
 - **Privacy (strict):** Never commit personal names, personal emails, custom domain names, server IP addresses, GCP project IDs, allowlist usernames/gamertags, local home directory paths, debug logs, `java/run/`, or `.mcaddon` binaries.
+- **No ad-hoc VM debugging via public GitHub Actions:** Because this repository is **public**, all GitHub Actions workflow runs and logs are publicly readable. Never edit workflows (`.github/workflows/server-power.yml`, `.github/workflows/build.yml`) to inspect live VM files, container logs, or server configs, and never print raw IPs, gamertags, XUIDs, or secrets in workflow output. Whenever live VM inspection or debugging is needed, give the user a copy-paste `gcloud` / `gcloud compute ssh --tunnel-through-iap` command to run privately in Google Cloud Shell instead.
 - **CI readiness:**
   - Java (`java/`): must build cleanly with `./gradlew build --no-daemon` (Java 25).
   - Bedrock (`bedrock/`): all JSON files must parse cleanly, `node --check BP/scripts/main.js` must pass, bump `version` in `BP/manifest.json`, `RP/manifest.json` (keep dependency-free), and `SP/manifest.json` when changing Bedrock, and keep zero Experimental toggles required.
