@@ -65,7 +65,7 @@ gh workflow run server-power.yml --repo superbear1859/weird-mod -f action=sync-d
   ```bash
   gh workflow run build.yml --repo superbear1859/weird-mod
   ```
-- To sync allowlists or OPs live without rebuilding or restarting containers:
+- Allowlists for both Java (`/whitelist add|remove`) and Bedrock (`/allowlist add|remove`) are managed **in-game** and persist on disk across VM restarts and deploys (normal `build.yml` deploys never overwrite `whitelist.json` or `allowlist.json`). To explicitly force-sync from the optional GitHub Secrets (`MC_WHITELIST` / `MC_BEDROCK_ALLOWLIST`) without rebuilding or restarting:
   ```bash
   gh workflow run build.yml --repo superbear1859/weird-mod -f sync_allowlist_only=true
   ```
@@ -75,7 +75,7 @@ gh workflow run server-power.yml --repo superbear1859/weird-mod -f action=sync-d
 All environment-specific values are stored as GitHub Actions Secrets (never committed to git):
 - **GCP auth & VM:** `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_PROJECT_ID`, `GCP_ZONE`, `GCP_VM_NAME`
 - **Cloud DNS:** `GCP_DNS_ZONE`, `GCP_DNS_RECORD` (optional `GCP_DNS_TTL`, defaults to `30`)
-- **Access lists:** `MC_WHITELIST`, `MC_OPS`, `MC_BEDROCK_ALLOWLIST`, `MC_BEDROCK_OPS`
+- **Access lists (optional):** `MC_OPS`, `MC_BEDROCK_OPS`, plus manual-only `MC_WHITELIST` / `MC_BEDROCK_ALLOWLIST` (only applied when `sync_allowlist_only=true`)
 
 *(Required IAM for the deploy service account: `roles/compute.osAdminLogin` and `roles/compute.instanceAdmin.v1` on the VM instance, `roles/iap.tunnelResourceAccessor` scoped to port 22, `roles/compute.viewer`, and `roles/dns.admin`.)*
 

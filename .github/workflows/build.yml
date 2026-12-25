@@ -201,12 +201,16 @@ jobs:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
           VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          SYNC_ALLOWLIST_ONLY: ${{ inputs.sync_allowlist_only || false }}
           MC_WHITELIST: ${{ secrets.MC_WHITELIST }}
           MC_OPS: ${{ secrets.MC_OPS }}
         run: |
           set -euo pipefail
+          if [ "$SYNC_ALLOWLIST_ONLY" != "true" ]; then
+            MC_WHITELIST=""
+          fi
           if [ -z "${MC_WHITELIST:-}" ] && [ -z "${MC_OPS:-}" ]; then
-            echo "MC_WHITELIST and MC_OPS secrets are not set — skipping access sync."
+            echo "Allowlist is managed in-game (MC_OPS not set) — skipping Java access sync."
             exit 0
           fi
 
@@ -575,12 +579,16 @@ jobs:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           ZONE: ${{ secrets.GCP_ZONE || vars.GCP_ZONE }}
           VM_NAME: ${{ secrets.GCP_VM_NAME || vars.GCP_VM_NAME }}
+          SYNC_ALLOWLIST_ONLY: ${{ inputs.sync_allowlist_only || false }}
           MC_BEDROCK_ALLOWLIST: ${{ secrets.MC_BEDROCK_ALLOWLIST }}
           MC_BEDROCK_OPS: ${{ secrets.MC_BEDROCK_OPS }}
         run: |
           set -euo pipefail
+          if [ "$SYNC_ALLOWLIST_ONLY" != "true" ]; then
+            MC_BEDROCK_ALLOWLIST=""
+          fi
           if [ -z "${MC_BEDROCK_ALLOWLIST:-}" ] && [ -z "${MC_BEDROCK_OPS:-}" ]; then
-            echo "MC_BEDROCK_ALLOWLIST and MC_BEDROCK_OPS secrets are not set — skipping Bedrock access sync."
+            echo "Bedrock allowlist is managed in-game (MC_BEDROCK_OPS not set) — skipping Bedrock access sync."
             exit 0
           fi
 
