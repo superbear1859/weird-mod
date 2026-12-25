@@ -29,6 +29,31 @@
           "type": "bool",
           "default": false,
           "client_sync": true
+        },
+        "weird_mod:follow_mode": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "weird_mod:follow_players": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 3,
+          "search_range": 24,
+          "stop_distance": 3.8,
+          "speed_multiplier": 1.0,
+          "preferred_actor_type": "player",
+          "filters": {
+            "all_of": [
+              {
+                "test": "is_family",
+                "subject": "other",
+                "value": "player"
+              }
+            ]
+          }
         }
       }
     },
@@ -68,6 +93,10 @@
       },
       "minecraft:attack": {
         "damage": 14
+      },
+      "minecraft:follow_range": {
+        "value": 28,
+        "max": 28
       },
       "minecraft:variable_max_auto_step": {
         "base_value": 1.2,
@@ -176,6 +205,28 @@
       },
       "minecraft:behavior.random_look_around": {
         "priority": 6
+      }
+    },
+    "events": {
+      "weird_mod:enable_follow": {
+        "add": {
+          "component_groups": [
+            "weird_mod:follow_players"
+          ]
+        },
+        "set_property": {
+          "weird_mod:follow_mode": true
+        }
+      },
+      "weird_mod:disable_follow": {
+        "remove": {
+          "component_groups": [
+            "weird_mod:follow_players"
+          ]
+        },
+        "set_property": {
+          "weird_mod:follow_mode": false
+        }
       }
     }
   }

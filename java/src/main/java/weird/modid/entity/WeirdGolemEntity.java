@@ -54,10 +54,12 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.CopperBulbBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -121,6 +123,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	private long lastLaserSoundTick = Long.MIN_VALUE / 4;
 	private long lastPilotPunchTick = Long.MIN_VALUE / 4;
 	private int lastChaosType;
+	private boolean followMode;
 
 	public WeirdGolemEntity(EntityType<? extends WeirdGolemEntity> entityType, Level level) {
 		super(entityType, level);
@@ -989,6 +992,23 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 				&& !entity.isSpectator();
 	}
 
+	private static boolean isCopperBulb(ItemStack stack) {
+		return !stack.isEmpty()
+				&& stack.getItem() instanceof BlockItem blockItem
+				&& blockItem.getBlock() instanceof CopperBulbBlock;
+	}
+
+	public boolean isFollowMode() {
+		return this.followMode;
+	}
+
+	public void setFollowMode(boolean followMode) {
+		this.followMode = followMode;
+		if (!followMode && this.getTarget() == null) {
+			this.getNavigation().stop();
+		}
+	}
+
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
@@ -1031,6 +1051,54 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 			return InteractionResult.SUCCESS;
 		}
 
+		if (isCopperBulb(stack) && player.getVehicle() != this) {
+			if (!this.level().isClientSide()) {
+				boolean nextFollow = !this.followMode;
+				this.setFollowMode(nextFollow);
+				this.playSound(
+						nextFollow ? SoundEvents.COPPER_BULB_TURN_ON : SoundEvents.COPPER_BULB_TURN_OFF,
+						1.0F,
+						nextFollow ? 1.25F : 0.95F
+				);
+				if (this.level() instanceof ServerLevel serverLevel) {
+					serverLevel.sendParticles(
+							nextFollow ? ParticleTypes.HEART : ParticleTypes.SMOKE,
+							this.getX(),
+							this.getY() + 2.0,
+							this.getZ(),
+							8,
+							0.45,
+							0.35,
+							0.45,
+							0.04
+					);
+					serverLevel.sendParticles(
+							ParticleTypes.ELECTRIC_SPARK,
+							this.getX(),
+							this.getY() + 1.4,
+							this.getZ(),
+							12,
+							0.5,
+							0.4,
+							0.5,
+							0.08
+					);
+				}
+				if (nextFollow) {
+					setExcited(18, CHAOS_BUBBLES);
+				}
+				if (player instanceof ServerPlayer serverPlayer) {
+					Component msg = nextFollow
+							? Component.literal("Weird Golem: FOLLOW MODE ON!")
+									.withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+							: Component.literal("Weird Golem: PATROL MODE (Follow OFF)")
+									.withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+					serverPlayer.sendOverlayMessage(msg);
+				}
+			}
+			return InteractionResult.SUCCESS;
+		}
+
 		if (player.isSecondaryUseActive() && stack.isEmpty()) {
 			if (!this.level().isClientSide()) {
 				this.playSound(SoundEvents.PANDA_SNEEZE, 0.85F, 1.45F);
@@ -1059,6 +1127,10 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 				this.firePilotRangedAttack(serverPlayer);
 				return InteractionResult.SUCCESS;
 			}
+			return InteractionResult.PASS;
+		}
+
+		if (hand == InteractionHand.MAIN_HAND && stack.isEmpty() && isCopperBulb(player.getOffhandItem())) {
 			return InteractionResult.PASS;
 		}
 
@@ -1120,12 +1192,14 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.putInt("LastChaosType", this.lastChaosType);
+		output.putBoolean("FollowMode", this.followMode);
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		this.lastChaosType = input.getIntOr("LastChaosType", 0);
+		this.followMode = input.getBooleanOr("FollowMode", false);
 	}
 
 	private static final class FollowNearbyPlayerGoal extends Goal {
@@ -1154,7 +1228,7 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 		@Override
 		public boolean canUse() {
-			if (this.golem.isVehicle() || this.golem.getTarget() != null) {
+			if (!this.golem.isFollowMode() || this.golem.isVehicle() || this.golem.getTarget() != null) {
 				return false;
 			}
 			Player nearest = this.golem.level().getNearestPlayer(this.golem, this.maxDistance);
@@ -1170,6 +1244,9 @@ public class WeirdGolemEntity extends AbstractGolem implements PolymerEntity {
 
 		@Override
 		public boolean canContinueToUse() {
+			if (!this.golem.isFollowMode()) {
+				return false;
+			}
 			if (this.targetPlayer == null || !this.targetPlayer.isAlive() || this.targetPlayer.isSpectator()) {
 				return false;
 			}

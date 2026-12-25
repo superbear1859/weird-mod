@@ -2043,6 +2043,7 @@ function getGolemState(golem) {
       lastChaosType: 0,
       lastLaserSoundTick: -9999,
       lastPilotPunchTick: -9999,
+      lastFollowToggleTick: -9999,
       lastCombatTick: -9999,
       lastExcited: null,
       lastAnimType: null,
@@ -2361,7 +2362,7 @@ function performMechPunch(pilot, golem, directTarget) {
   spawnColorBurst(dim, { x: target.location.x, y: ty, z: target.location.z }, 1.0, 0.8, 0.2, 0.22, 8, 0.4);
 }
 
-function tickWeirdGolems(onlinePlayerInfos, activeDimensions) {
+function tickWeirdGolems(activeDimensions) {
   if (activeDimensions && system.currentTick - lastGolemReconcileTick >= 120) {
     lastGolemReconcileTick = system.currentTick;
     for (const dim of activeDimensions.values()) {
@@ -2452,34 +2453,6 @@ function tickWeirdGolems(onlinePlayerInfos, activeDimensions) {
         }
         state.chaosCooldown = 45;
         executeGolemChaosAttack(golem, nearestEnemy, chosen);
-      }
-    }
-
-    // Gentle Follow Nearby Player when idle (every 8 ticks using cached onlinePlayerInfos)
-    if (
-      system.currentTick % 8 === 0 &&
-      system.currentTick - state.lastCombatTick > 40 &&
-      onlinePlayerInfos.length > 0 &&
-      golem.isOnGround
-    ) {
-      const gDimId = dim.id;
-      const gLoc = golem.location;
-      let nearestLoc = null;
-      let bestDistSq = 24 * 24;
-      for (const pInfo of onlinePlayerInfos) {
-        if (pInfo.dimId !== gDimId || pInfo.gameMode === GameMode.Spectator) continue;
-        const dx = pInfo.location.x - gLoc.x;
-        const dy = pInfo.location.y - gLoc.y;
-        const dz = pInfo.location.z - gLoc.z;
-        const dSq = dx * dx + dy * dy + dz * dz;
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
-          nearestLoc = pInfo.location;
-        }
-      }
-      if (nearestLoc && bestDistSq > 5.5 * 5.5) {
-        const d = horizontalDir(gLoc.x, gLoc.z, nearestLoc.x, nearestLoc.z);
-        applySafeKnockback(golem, d.x, d.z, 0.25 * golemSpeedMult, 0);
       }
     }
   }
@@ -4263,6 +4236,47 @@ world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
       return;
     }
 
+    if (itemStack && COPPER_BULB_IDS.has(itemStack.typeId) && getRidingGolem(player)?.id !== target.id) {
+      event.cancel = true;
+      system.run(() => {
+        if (!isValidEntity(target) || !isValidEntity(player)) return;
+        const state = getGolemState(target);
+        if (system.currentTick - state.lastFollowToggleTick < 5) return;
+        state.lastFollowToggleTick = system.currentTick;
+        let currentlyFollowing = false;
+        try {
+          currentlyFollowing = Boolean(target.getProperty("weird_mod:follow_mode"));
+        } catch {}
+        const nextFollow = !currentlyFollowing;
+        try {
+          target.triggerEvent(nextFollow ? "weird_mod:enable_follow" : "weird_mod:disable_follow");
+        } catch {}
+        const dim = target.dimension;
+        const loc = target.location;
+        safePlaySound(dim, nextFollow ? "block.copper_bulb.turn_on" : "block.copper_bulb.turn_off", loc, {
+          volume: 1.0,
+          pitch: nextFollow ? 1.25 : 0.95,
+        });
+        spawnParticleBurst(
+          dim,
+          nextFollow ? "minecraft:heart_particle" : "minecraft:basic_smoke_particle",
+          { x: loc.x, y: loc.y + 2.0, z: loc.z },
+          6,
+          0.45,
+          0.35,
+          0.45
+        );
+        spawnSparkBurst(dim, { x: loc.x, y: loc.y + 1.4, z: loc.z }, 10, 0.5);
+        if (nextFollow) {
+          setGolemExcited(target, 18, 3);
+        }
+        player.onScreenDisplay.setActionBar(
+          nextFollow ? "§b§lWeird Golem: FOLLOW MODE ON!" : "§6§lWeird Golem: PATROL MODE (Follow OFF)"
+        );
+      });
+      return;
+    }
+
     if (player.isSneaking && !itemStack) {
       event.cancel = true;
       system.run(() => {
@@ -4818,7 +4832,7 @@ system.runInterval(() => {
 
   const needPlayerLocs =
     (activeDarts.size > 0 && tick % 4 === 0) ||
-    ((knownGolems.size > 0 || knownHyperCreepers.size > 0) && tick % 8 === 0);
+    (knownHyperCreepers.size > 0 && tick % 8 === 0);
   const needActiveDims = tick - lastGolemReconcileTick >= 120 || tick - lastHyperReconcileTick >= 120;
   const doCleanup = tick % 100 === 0;
 
@@ -4903,6 +4917,6 @@ system.runInterval(() => {
   tickMechLasers();
   tickKnockbackStickFlights();
   tickActiveDarts(onlinePlayerInfos);
-  tickWeirdGolems(onlinePlayerInfos, activeDimensions);
+  tickWeirdGolems(activeDimensions);
   tickHyperCreepers(onlinePlayerInfos, activeDimensions);
 }, 1);
