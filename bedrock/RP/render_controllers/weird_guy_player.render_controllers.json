@@ -71,7 +71,7 @@
           "*": false
         },
         {
-          "rightItem": "!v.wg_in_golem && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets')"
+          "rightItem": "!v.wg_in_golem && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets') && !query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:nerf_gun')"
         },
         {
           "leftItem": "!v.wg_in_golem && !query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:warden_gloves') && !query.equipped_item_any_tag('slot.weapon.offhand', 'weird_mod:blaze_gauntlets')"
@@ -81,104 +81,164 @@
     "controller.render.weird_mod.warden_gloves_hidden": {
       "geometry": "Geometry.default",
       "materials": [
-        { "*": "Material.default" }
+        {
+          "*": "Material.default"
+        }
       ],
       "textures": [
         "Texture.default"
       ],
       "part_visibility": [
-        { "*": false }
+        {
+          "*": false
+        }
       ]
     },
     "controller.render.weird_mod.warden_gloves": {
       "geometry": "Geometry.warden_gloves",
       "materials": [
-        { "*": "Material.default" }
+        {
+          "*": "Material.default"
+        }
       ],
       "textures": [
         "Texture.wg_gloves"
       ],
       "part_visibility": [
-        { "*": false },
-        { "rightArm": true },
-        { "leftArm": "!variable.is_first_person || (v.wg_gloves ?? 0.0)" }
+        {
+          "*": false
+        },
+        {
+          "rightArm": true
+        },
+        {
+          "leftArm": "!variable.is_first_person || (v.wg_gloves ?? 0.0)"
+        }
       ]
     },
     "controller.render.weird_mod.warden_gloves_glow": {
       "geometry": "Geometry.warden_gloves",
       "materials": [
-        { "*": "Material.default" }
+        {
+          "*": "Material.default"
+        }
       ],
       "textures": [
         "Texture.wg_gloves_glow"
       ],
       "ignore_lighting": true,
       "part_visibility": [
-        { "*": false },
-        { "rightArm": true },
-        { "leftArm": "!variable.is_first_person || (v.wg_gloves ?? 0.0)" }
+        {
+          "*": false
+        },
+        {
+          "rightArm": true
+        },
+        {
+          "leftArm": "!variable.is_first_person || (v.wg_gloves ?? 0.0)"
+        }
       ]
     },
     "controller.render.weird_mod.blaze_gauntlets": {
       "geometry": "Geometry.warden_gloves",
       "materials": [
-        { "*": "Material.default" }
+        {
+          "*": "Material.default"
+        }
       ],
       "textures": [
         "Texture.wg_blaze_gloves"
       ],
       "part_visibility": [
-        { "*": false },
-        { "rightArm": true },
-        { "leftArm": "!variable.is_first_person || (v.wg_blaze_gloves ?? 0.0)" }
+        {
+          "*": false
+        },
+        {
+          "rightArm": true
+        },
+        {
+          "leftArm": "!variable.is_first_person || (v.wg_blaze_gloves ?? 0.0)"
+        }
       ]
     },
     "controller.render.weird_mod.blaze_gauntlets_glow": {
       "geometry": "Geometry.warden_gloves",
       "materials": [
-        { "*": "Material.default" }
+        {
+          "*": "Material.default"
+        }
       ],
       "textures": [
         "Texture.wg_blaze_gloves_glow"
       ],
       "ignore_lighting": true,
       "part_visibility": [
-        { "*": false },
-        { "rightArm": true },
-        { "leftArm": "!variable.is_first_person || (v.wg_blaze_gloves ?? 0.0)" }
+        {
+          "*": false
+        },
+        {
+          "rightArm": true
+        },
+        {
+          "leftArm": "!variable.is_first_person || (v.wg_blaze_gloves ?? 0.0)"
+        }
       ]
     },
     "controller.render.weird_mod.jetpack": {
       "geometry": "Geometry.jetpack",
       "materials": [
-        { "*": "Material.default" }
+        {
+          "*": "Material.default"
+        }
       ],
       "textures": [
         "Texture.wg_jetpack"
       ],
       "part_visibility": [
-        { "*": true },
-        { "jp_flame_left": false },
-        { "jp_flame_right": false },
-        { "jp_turbo_left": false },
-        { "jp_turbo_right": false }
+        {
+          "*": true
+        },
+        {
+          "jp_flame_left": false
+        },
+        {
+          "jp_flame_right": false
+        },
+        {
+          "jp_turbo_left": false
+        },
+        {
+          "jp_turbo_right": false
+        }
       ]
     },
     "controller.render.weird_mod.jetpack_glow": {
       "geometry": "Geometry.jetpack",
       "materials": [
-        { "*": "Material.default" }
+        {
+          "*": "Material.default"
+        }
       ],
       "textures": [
         "Texture.wg_jetpack_glow"
       ],
       "ignore_lighting": true,
       "part_visibility": [
-        { "*": true },
-        { "jp_flame_left": "(v.wg_jp_thrust ?? 0.0) && !(v.wg_jp_turbo ?? 0.0)" },
-        { "jp_flame_right": "(v.wg_jp_thrust ?? 0.0) && !(v.wg_jp_turbo ?? 0.0)" },
-        { "jp_turbo_left": "v.wg_jp_turbo ?? 0.0" },
-        { "jp_turbo_right": "v.wg_jp_turbo ?? 0.0" }
+        {
+          "*": true
+        },
+        {
+          "jp_flame_left": "(v.wg_jp_thrust ?? 0.0) && !(v.wg_jp_turbo ?? 0.0)"
+        },
+        {
+          "jp_flame_right": "(v.wg_jp_thrust ?? 0.0) && !(v.wg_jp_turbo ?? 0.0)"
+        },
+        {
+          "jp_turbo_left": "v.wg_jp_turbo ?? 0.0"
+        },
+        {
+          "jp_turbo_right": "v.wg_jp_turbo ?? 0.0"
+        }
       ]
     },
     "controller.render.weird_mod.weird_guy_first_person_spectator": {
@@ -250,6 +310,146 @@
         },
         {
           "eyebrow_right": true
+        }
+      ]
+    },
+    "controller.render.weird_mod.nerf_gun_3d": {
+      "geometry": "Geometry.nerf_gun",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.wg_nerf_3d"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        }
+      ]
+    },
+    "controller.render.weird_mod.nerf_gun_screen_3d": {
+      "arrays": {
+        "textures": {
+          "array.wg_nerf_screens": [
+            "Texture.wg_nerf_s0",
+            "Texture.wg_nerf_s1",
+            "Texture.wg_nerf_s2",
+            "Texture.wg_nerf_s3",
+            "Texture.wg_nerf_s4",
+            "Texture.wg_nerf_s5",
+            "Texture.wg_nerf_s6",
+            "Texture.wg_nerf_s7",
+            "Texture.wg_nerf_s8",
+            "Texture.wg_nerf_s9",
+            "Texture.wg_nerf_s10",
+            "Texture.wg_nerf_s11",
+            "Texture.wg_nerf_s12",
+            "Texture.wg_nerf_s13",
+            "Texture.wg_nerf_s14",
+            "Texture.wg_nerf_s15",
+            "Texture.wg_nerf_s16",
+            "Texture.wg_nerf_s17",
+            "Texture.wg_nerf_s18",
+            "Texture.wg_nerf_s19",
+            "Texture.wg_nerf_s20",
+            "Texture.wg_nerf_s21",
+            "Texture.wg_nerf_s22",
+            "Texture.wg_nerf_s23",
+            "Texture.wg_nerf_s24",
+            "Texture.wg_nerf_s25",
+            "Texture.wg_nerf_s26",
+            "Texture.wg_nerf_s27",
+            "Texture.wg_nerf_s28",
+            "Texture.wg_nerf_s29",
+            "Texture.wg_nerf_s30",
+            "Texture.wg_nerf_s31",
+            "Texture.wg_nerf_s32",
+            "Texture.wg_nerf_s33",
+            "Texture.wg_nerf_s34",
+            "Texture.wg_nerf_s35",
+            "Texture.wg_nerf_s36",
+            "Texture.wg_nerf_s37",
+            "Texture.wg_nerf_s38",
+            "Texture.wg_nerf_s39",
+            "Texture.wg_nerf_s40",
+            "Texture.wg_nerf_s41",
+            "Texture.wg_nerf_s42",
+            "Texture.wg_nerf_s43",
+            "Texture.wg_nerf_s44",
+            "Texture.wg_nerf_s45",
+            "Texture.wg_nerf_s46",
+            "Texture.wg_nerf_s47",
+            "Texture.wg_nerf_s48",
+            "Texture.wg_nerf_s49",
+            "Texture.wg_nerf_s50",
+            "Texture.wg_nerf_s51",
+            "Texture.wg_nerf_s52",
+            "Texture.wg_nerf_s53",
+            "Texture.wg_nerf_s54",
+            "Texture.wg_nerf_s55",
+            "Texture.wg_nerf_s56",
+            "Texture.wg_nerf_s57",
+            "Texture.wg_nerf_s58",
+            "Texture.wg_nerf_s59",
+            "Texture.wg_nerf_s60",
+            "Texture.wg_nerf_s61",
+            "Texture.wg_nerf_s62",
+            "Texture.wg_nerf_s63",
+            "Texture.wg_nerf_s64",
+            "Texture.wg_nerf_s65",
+            "Texture.wg_nerf_s66",
+            "Texture.wg_nerf_s67",
+            "Texture.wg_nerf_s68",
+            "Texture.wg_nerf_s69",
+            "Texture.wg_nerf_s70",
+            "Texture.wg_nerf_s71",
+            "Texture.wg_nerf_s72",
+            "Texture.wg_nerf_s73",
+            "Texture.wg_nerf_s74",
+            "Texture.wg_nerf_s75",
+            "Texture.wg_nerf_s76",
+            "Texture.wg_nerf_s77",
+            "Texture.wg_nerf_s78",
+            "Texture.wg_nerf_s79",
+            "Texture.wg_nerf_s80",
+            "Texture.wg_nerf_s81",
+            "Texture.wg_nerf_s82",
+            "Texture.wg_nerf_s83",
+            "Texture.wg_nerf_s84",
+            "Texture.wg_nerf_s85",
+            "Texture.wg_nerf_s86",
+            "Texture.wg_nerf_s87",
+            "Texture.wg_nerf_s88",
+            "Texture.wg_nerf_s89",
+            "Texture.wg_nerf_s90",
+            "Texture.wg_nerf_s91",
+            "Texture.wg_nerf_s92",
+            "Texture.wg_nerf_s93",
+            "Texture.wg_nerf_s94",
+            "Texture.wg_nerf_s95",
+            "Texture.wg_nerf_s96",
+            "Texture.wg_nerf_s97",
+            "Texture.wg_nerf_s98",
+            "Texture.wg_nerf_s99",
+            "Texture.wg_nerf_s100"
+          ]
+        }
+      },
+      "geometry": "Geometry.nerf_gun_screen",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "array.wg_nerf_screens[v.wg_nerf_idx ?? 0]"
+      ],
+      "ignore_lighting": true,
+      "part_visibility": [
+        {
+          "*": true
         }
       ]
     }

@@ -32,6 +32,19 @@
             0,
             0
           ]
+        },
+        "wg_nerf_gun": {
+          "position": [
+            0.07,
+            2.14,
+            -2.08
+          ],
+          "rotation": [
+            70.22,
+            59.95,
+            -63.52
+          ],
+          "scale": 0.92
         }
       }
     },
@@ -100,7 +113,7 @@
             "(v.wg_in_golem ?? 0.0) ? 2.0 : -2.5",
             "(v.wg_in_golem ?? 0.0) ? 3.0 : 0.0"
           ],
-          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets')) ? 0.001 : 1.0"
+          "scale": "((v.wg_in_golem ?? 0.0) || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:warden_gloves') || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:blaze_gauntlets') || query.equipped_item_any_tag('slot.weapon.mainhand', 'weird_mod:nerf_gun')) ? 0.001 : 1.0"
         },
         "leftItem": {
           "position": [
@@ -165,6 +178,19 @@
             "1.05 + 0.38 * math.sin(query.life_time * 1250.0 + 95.0)",
             "0.94 + 0.16 * math.cos(query.life_time * 1300.0 + 95.0)"
           ]
+        },
+        "wg_nerf_gun": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            "(v.wg_nerf ?? 0.0) ? 85.0 : 0.0",
+            0.0,
+            0.0
+          ],
+          "scale": 1.0
         }
       }
     }
