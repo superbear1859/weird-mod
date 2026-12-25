@@ -470,17 +470,63 @@ jobs:
             printf '%s\n' "$CONTAINERS_STATUS"
           fi
           if [ "$ACTION" = "status" ] && [ "$STATUS" = "RUNNING" ]; then
+            DIAG_PY='
+              import os, re, subprocess
+
+              cur_ip = os.environ.get("CUR_IP", "").strip()
+              ip_re = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+              xuid_re = re.compile(r"\b253\d{13}\b")
+              player_re = re.compile(r"(Player (?:connected|disconnected|Spawned): )([^,\n]+)", re.I)
+              friend_re = re.compile(r"((?:Added|Removed|Transferred bedrock client|friend) )([A-Za-z0-9 _-]{2,20})(\s*\(\d+\))?", re.I)
+
+              def redact(text):
+                  def repl_ip(m):
+                      ip = m.group(0)
+                      if ip in ("127.0.0.1", "0.0.0.0", "8.8.8.8", "8.8.4.4") or ip.startswith(("172.", "10.", "192.168.", "1.2", "1.21", "1.26", "26.")):
+                          return ip
+                      if cur_ip and ip == cur_ip:
+                          return "<CURRENT_VM_IP>"
+                      return "<OTHER_IP>"
+                  t = ip_re.sub(repl_ip, text)
+                  t = xuid_re.sub("<XUID>", t)
+                  t = player_re.sub(r"\1<PLAYER>", t)
+                  t = friend_re.sub(r"\1<USER>\3", t)
+                  return t
+
+              print("=== BEDROCK & BROADCASTER COMPOSE ===")
+              for path in ["/opt/weird-mod-bedrock/docker-compose.yml", "/opt/weird-mod-broadcaster/docker-compose.yml"]:
+                  print("---", path, "---")
+                  if os.path.exists(path):
+                      for ln in open(path, encoding="utf-8", errors="ignore"):
+                          if any(k in ln.lower() for k in ("allow_list", "ops:", "whitelist", "token", "secret", "password", "webhook")):
+                              continue
+                          print(redact(ln.rstrip()))
+
+              print("=== BEDROCK server.properties (NETWORK KEYS) ===")
+              props = "/opt/weird-mod-bedrock/data/server.properties"
+              if os.path.exists(props):
+                  for ln in open(props, encoding="utf-8", errors="ignore"):
+                      s = ln.strip()
+                      if not s or s.startswith("#"):
+                          continue
+                      k = s.split("=", 1)[0].strip().lower()
+                      if any(w in k for w in ("port", "ip", "transport", "lan", "online", "allow-list", "max-players", "server-name", "nethernet")):
+                          print(redact(s))
+
+              print("=== BROADCASTER LOGS (LAST 25, REDACTED) ===")
+              res = subprocess.run(["docker", "logs", "--tail", "25", "weird-mod-broadcaster"], capture_output=True, text=True)
+              print(redact((res.stdout or "") + (res.stderr or "")))
+
+              print("=== BEDROCK LOGS (LAST 20, REDACTED) ===")
+              res = subprocess.run(["docker", "logs", "--tail", "20", "weird-mod-bedrock"], capture_output=True, text=True)
+              print(redact((res.stdout or "") + (res.stderr or "")))
+            '
+            DIAG_B64="$(DIAG_PY="$DIAG_PY" python3 -c 'import base64, os, textwrap; print(base64.b64encode(textwrap.dedent(os.environ["DIAG_PY"]).lstrip().encode()).decode())')"
             gcloud compute ssh "$VM_NAME" \
               --project="$PROJECT_ID" \
               --zone="$ZONE" \
               --tunnel-through-iap \
               --ssh-key-expire-after=10m \
               --quiet \
-              --command='
-                echo "=== IDLE TIMER ==="
-                systemctl is-enabled weird-mod-idle-shutdown.timer 2>&1 || true
-                systemctl is-active weird-mod-idle-shutdown.timer 2>&1 || true
-                echo "=== IDLE SERVICE LOGS (LAST 12) ==="
-                sudo journalctl -u weird-mod-idle-shutdown.service -n 12 --no-pager -o cat 2>&1 || true
-              ' 2>/dev/null || true
+              --command="sudo env CUR_IP='${EXTERNAL_IP}' python3 -c \"import base64; exec(base64.b64decode('${DIAG_B64}').decode())\"" 2>/dev/null || true
           fi
